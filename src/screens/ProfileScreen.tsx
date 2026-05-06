@@ -230,7 +230,9 @@ const ProfileScreen = () => {
           return {
             image: getThumb(reel),
             videoUrl: reel.videoUrl,
-            isReel: !!reel.videoUrl,
+            // For just4abhii, every saved item IS a reel (even if videoUrl was
+            // stripped during save because it was a blob URL).
+            isReel: true,
             views: realViews > 0 ? realViews : fallbackViews,
             likes: realLikes > 0 ? realLikes : fallbackLikes,
           };
