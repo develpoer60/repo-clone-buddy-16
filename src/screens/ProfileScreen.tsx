@@ -401,7 +401,7 @@ const ProfileScreen = () => {
       dashboardLongPressTriggered.current = true;
       setDashboardViewsEdit(account.dashboardViews || "37.3K");
       setDashboardEditOpen(true);
-    }, 2000);
+    }, 500);
   }, [account]);
 
   const endDashboardPress = useCallback(() => {
