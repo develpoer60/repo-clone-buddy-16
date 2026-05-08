@@ -422,7 +422,7 @@ const ProfileScreen = () => {
     saveProfileOverrides();
   }, [activeUsername, dashboardViewsEdit]);
 
-  const handleSave = (data: { fullName: string; username: string; bio: string; website: string; posts: number; followers: number; following: number; storyNote: string; category: string; showCategory: boolean; isVerified: boolean; avatar?: string; postsDisplay?: string; followersDisplay?: string; followingDisplay?: string }) => {
+  const handleSave = (data: { fullName: string; username: string; bio: string; website: string; posts: number; followers: number; following: number; storyNote: string; category: string; showCategory: boolean; isVerified: boolean; avatar?: string; postsDisplay?: string; followersDisplay?: string; followingDisplay?: string; dashboardViews?: string }) => {
     // Update the account profile in-place for this session
     const acc = mockAccounts[activeUsername];
     if (acc) {
@@ -441,6 +441,7 @@ const ProfileScreen = () => {
       acc.postsDisplay = data.postsDisplay;
       acc.followersDisplay = data.followersDisplay;
       acc.followingDisplay = data.followingDisplay;
+      if (data.dashboardViews !== undefined) acc.dashboardViews = data.dashboardViews;
 
       // Sync reels count with posts count for just4abhii
       if (isJust4abhii) {
