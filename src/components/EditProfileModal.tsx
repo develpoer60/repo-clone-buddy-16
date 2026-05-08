@@ -233,6 +233,10 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
               <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourwebsite.com" className="h-10" />
             </div>
             <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Professional dashboard — views (last 30 days)</label>
+              <Input value={dashboardViews} onChange={(e) => setDashboardViews(e.target.value)} placeholder="e.g. 98.5M" className="h-10" />
+            </div>
+            <div>
               <label className="text-xs text-muted-foreground mb-1 block">Story Note</label>
               <Input value={storyNote} onChange={(e) => setStoryNote(e.target.value)} placeholder="e.g. Don't test my patience 💀" className="h-10" />
             </div>
