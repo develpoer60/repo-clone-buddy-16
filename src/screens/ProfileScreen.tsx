@@ -1023,7 +1023,7 @@ const ProfileScreen = () => {
         </div>
       )}
 
-      <EditProfileModal isOpen={editOpen} onClose={() => setEditOpen(false)} profile={profile} storyNote={account.storyNote} category={account.category} postsDisplay={account.postsDisplay} followersDisplay={account.followersDisplay} followingDisplay={account.followingDisplay} onSave={handleSave} showHighlights={showHighlights} onToggleHighlights={toggleHighlights} />
+      <EditProfileModal isOpen={editOpen} onClose={() => setEditOpen(false)} profile={profile} storyNote={account.storyNote} category={account.category} postsDisplay={account.postsDisplay} followersDisplay={account.followersDisplay} followingDisplay={account.followingDisplay} dashboardViews={account.dashboardViews} onSave={handleSave} showHighlights={showHighlights} onToggleHighlights={toggleHighlights} />
 
       {/* Reel Edit Modal */}
       <ReelEditModal
