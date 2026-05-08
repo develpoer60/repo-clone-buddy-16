@@ -22,6 +22,7 @@ interface EditProfileModalProps {
   postsDisplay?: string;
   followersDisplay?: string;
   followingDisplay?: string;
+  dashboardViews?: string;
   onSave: (data: {
     fullName: string;
     username: string;
@@ -38,12 +39,13 @@ interface EditProfileModalProps {
     postsDisplay?: string;
     followersDisplay?: string;
     followingDisplay?: string;
+    dashboardViews?: string;
   }) => void;
   showHighlights?: boolean;
   onToggleHighlights?: (val: boolean) => void;
 }
 
-const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNote, category: initialCategory, postsDisplay: initialPostsDisplay, followersDisplay: initialFollowersDisplay, followingDisplay: initialFollowingDisplay, onSave, showHighlights, onToggleHighlights }: EditProfileModalProps) => {
+const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNote, category: initialCategory, postsDisplay: initialPostsDisplay, followersDisplay: initialFollowersDisplay, followingDisplay: initialFollowingDisplay, dashboardViews: initialDashboardViews, onSave, showHighlights, onToggleHighlights }: EditProfileModalProps) => {
   const [fullName, setFullName] = useState(profile.fullName);
   const [username, setUsername] = useState(profile.username);
   const [bio, setBio] = useState(profile.bio);
@@ -56,6 +58,7 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
   const [showCategory, setShowCategory] = useState(!!initialCategory);
   const [isVerified, setIsVerified] = useState(!!profile.isVerified);
   const [avatarPreview, setAvatarPreview] = useState(profile.avatar);
+  const [dashboardViews, setDashboardViews] = useState(initialDashboardViews || "");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Reset all fields when modal opens or profile changes
@@ -73,6 +76,7 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
       setShowCategory(!!initialCategory);
       setIsVerified(!!profile.isVerified);
       setAvatarPreview(profile.avatar);
+      setDashboardViews(initialDashboardViews || "");
     }
   }, [isOpen]);
 
@@ -132,6 +136,7 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
       postsDisplay: posts,
       followersDisplay: followers,
       followingDisplay: following,
+      dashboardViews,
     });
     onClose();
   };
@@ -226,6 +231,10 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Website</label>
               <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourwebsite.com" className="h-10" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Professional dashboard — views (last 30 days)</label>
+              <Input value={dashboardViews} onChange={(e) => setDashboardViews(e.target.value)} placeholder="e.g. 98.5M" className="h-10" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Story Note</label>
