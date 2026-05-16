@@ -14,6 +14,61 @@ const SectionTitle = ({ children }: { children: string }) => (
   <h3 className="text-[14px] font-bold text-foreground mt-4 mb-2 uppercase tracking-wide">{children}</h3>
 );
 
+// Parse human-friendly numeric input like "1m", "10k", "1.5b", "2,000,000".
+// Returns NaN if the value cannot be parsed.
+const parseShortNumber = (raw: string): number => {
+  if (raw == null) return NaN;
+  const s = String(raw).trim().toLowerCase().replace(/,/g, "");
+  if (!s) return NaN;
+  const m = s.match(/^(-?\d*\.?\d+)\s*([kmb])?$/);
+  if (!m) return NaN;
+  const n = parseFloat(m[1]);
+  if (Number.isNaN(n)) return NaN;
+  const suffix = m[2];
+  if (suffix === "k") return n * 1_000;
+  if (suffix === "m") return n * 1_000_000;
+  if (suffix === "b") return n * 1_000_000_000;
+  return n;
+};
+
+// Y-axis input that accepts numbers OR short forms like "1m", "10k".
+const YAxisInput = ({
+  value,
+  onCommit,
+  placeholder,
+}: {
+  value: number | undefined;
+  onCommit: (n: number) => void;
+  placeholder?: string;
+}) => {
+  const [text, setText] = useState<string>(value != null ? String(value) : "");
+  useEffect(() => {
+    setText(value != null ? String(value) : "");
+  }, [value]);
+  return (
+    <Input
+      type="text"
+      inputMode="text"
+      value={text}
+      onChange={(e) => {
+        const v = e.target.value;
+        setText(v);
+        const n = parseShortNumber(v);
+        if (!Number.isNaN(n)) onCommit(n);
+      }}
+      onBlur={() => {
+        const n = parseShortNumber(text);
+        if (!Number.isNaN(n)) {
+          onCommit(n);
+          setText(String(n));
+        }
+      }}
+      className="flex-1 h-8 text-[13px] bg-secondary border-border text-right"
+      placeholder={placeholder}
+    />
+  );
+};
+
 const Field = ({ label, value, onChange, type = "number" }: { label: string; value: string | number; onChange: (v: string) => void; type?: string }) => (
   <div className="flex items-center justify-between gap-3 py-1.5">
     <span className="text-[13px] text-foreground flex-shrink-0">{label}</span>
@@ -644,22 +699,18 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
           <SectionTitle>Y-Axis Lines</SectionTitle>
           <div className="flex items-center gap-2 py-1">
             <span className="text-[12px] text-muted-foreground w-[80px]">Center</span>
-            <Input
-              type="number"
+            <YAxisInput
               value={data.yCenter ?? 500}
-              onChange={(e) => setData((prev) => prev ? { ...prev, yCenter: Number(e.target.value) } : prev)}
-              className="flex-1 h-8 text-[13px] bg-secondary border-border text-right"
-              placeholder="500"
+              onCommit={(n) => setData((prev) => prev ? { ...prev, yCenter: n } : prev)}
+              placeholder="500 or 500k"
             />
           </div>
           <div className="flex items-center gap-2 py-1">
             <span className="text-[12px] text-muted-foreground w-[80px]">Top</span>
-            <Input
-              type="number"
+            <YAxisInput
               value={data.yTop ?? 1000}
-              onChange={(e) => setData((prev) => prev ? { ...prev, yTop: Number(e.target.value) } : prev)}
-              className="flex-1 h-8 text-[13px] bg-secondary border-border text-right"
-              placeholder="1000"
+              onCommit={(n) => setData((prev) => prev ? { ...prev, yTop: n } : prev)}
+              placeholder="1000 or 1m"
             />
           </div>
 
