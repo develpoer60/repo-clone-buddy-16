@@ -224,6 +224,8 @@ const ReelInsightsScreen = () => {
   const [retentionEditorMode, setRetentionEditorMode] = useState<"retention" | "engagement">("retention");
   const [editYCenter, setEditYCenter] = useState(post?.yCenter ?? 500);
   const [editYTop, setEditYTop] = useState(post?.yTop ?? 1000);
+  const [editYCenterLabel, setEditYCenterLabel] = useState<string>("");
+  const [editYTopLabel, setEditYTopLabel] = useState<string>("");
   const [editEngagementYCenter, setEditEngagementYCenter] = useState((post as any)?.engagementYCenter ?? 35);
   const [editEngagementYTop, setEditEngagementYTop] = useState((post as any)?.engagementYTop ?? 70);
 
@@ -401,7 +403,7 @@ const ReelInsightsScreen = () => {
   }, [editStartDate]);
 
   // Edit modal state
-  const [editModal, setEditModal] = useState<{ label: string; value: string; onSave: (v: number) => void; isText?: boolean } | null>(null);
+  const [editModal, setEditModal] = useState<{ label: string; value: string; onSave: (v: number, raw?: string) => void; isText?: boolean } | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
 
@@ -788,7 +790,9 @@ const ReelInsightsScreen = () => {
                     typical: d.typical == null ? null : remap(d.typical),
                   }));
                   const fmt = (v: number) => v === 0 ? '0' : Math.round(v).toLocaleString('en-US');
-                  const tickLabel = (v: number) => v === 0 ? fmt(0) : v === 1 ? fmt(midVal) : fmt(topVal);
+                  const tickLabel = (v: number) => v === 0 ? fmt(0)
+                    : v === 1 ? (editYCenterLabel?.trim() ? editYCenterLabel : fmt(midVal))
+                    : (editYTopLabel?.trim() ? editYTopLabel : fmt(topVal));
                   return (
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={visualData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -817,12 +821,12 @@ const ReelInsightsScreen = () => {
                 {isEditMode && (
                   <>
                     <button
-                      onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Top value", value: String(editYTop), onSave: (v) => { setEditYTop(Math.max(1, v)); } }); }}
+                       onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Top value", value: editYTopLabel || String(editYTop), onSave: (v, raw) => { setEditYTop(Math.max(1, v)); setEditYTopLabel(raw ?? ""); } }); }}
                       className="absolute left-0 top-[6px] w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
                       aria-label="Edit top Y value"
                     />
                     <button
-                      onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Middle value", value: String(editYCenter), onSave: (v) => { setEditYCenter(Math.max(0, v)); } }); }}
+                       onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Middle value", value: editYCenterLabel || String(editYCenter), onSave: (v, raw) => { setEditYCenter(Math.max(0, v)); setEditYCenterLabel(raw ?? ""); } }); }}
                       className="absolute left-0 top-1/2 -translate-y-1/2 w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
                       aria-label="Edit middle Y value"
                     />
@@ -1288,7 +1292,7 @@ const ReelInsightsScreen = () => {
                        } else {
                          num = parseFloat(raw) || 0;
                        }
-                       editModal.onSave(Math.max(0, num));
+                       editModal.onSave(Math.max(0, num), String(editModal.value).trim());
                      }
                     setEditModal(null);
                     saveToSupabase();
