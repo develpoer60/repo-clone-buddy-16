@@ -1263,21 +1263,33 @@ const ReelInsightsScreen = () => {
             {editModal && !graphEditorOpen && (
               <>
                 <h3 className="text-base font-bold text-foreground text-center mb-4">{editModal.label}</h3>
-                <input
-                  value={editModal.value}
-                  onChange={(e) => setEditModal({ ...editModal, value: e.target.value })}
-                  type={editModal.isText || editModal.label.includes("Date") || editModal.label.includes("time") ? "text" : "number"}
-                  min="0"
-                  className="w-full bg-secondary rounded-lg px-4 py-2.5 text-[16px] text-foreground text-center outline-none"
-                  autoFocus
-                />
+                 <input
+                   value={editModal.value}
+                   onChange={(e) => setEditModal({ ...editModal, value: e.target.value })}
+                   type="text"
+                   inputMode={editModal.isText || editModal.label.includes("Date") || editModal.label.includes("time") ? "text" : "text"}
+                   className="w-full bg-secondary rounded-lg px-4 py-2.5 text-[16px] text-foreground text-center outline-none"
+                   autoFocus
+                 />
                 <button
                   onClick={() => {
-                    if (editModal.isText || editModal.label.includes("Date") || editModal.label.includes("time")) {
-                      (editModal.onSave as any)(editModal.value);
-                    } else {
-                      editModal.onSave(Math.max(0, parseFloat(editModal.value) || 0));
-                    }
+                     if (editModal.isText || editModal.label.includes("Date") || editModal.label.includes("time")) {
+                       (editModal.onSave as any)(editModal.value);
+                     } else {
+                       const raw = String(editModal.value).trim().replace(/,/g, '');
+                       const m = raw.match(/^(-?\d*\.?\d+)\s*([kmb])?$/i);
+                       let num = 0;
+                       if (m) {
+                         num = parseFloat(m[1]);
+                         const suf = (m[2] || '').toLowerCase();
+                         if (suf === 'k') num *= 1_000;
+                         else if (suf === 'm') num *= 1_000_000;
+                         else if (suf === 'b') num *= 1_000_000_000;
+                       } else {
+                         num = parseFloat(raw) || 0;
+                       }
+                       editModal.onSave(Math.max(0, num));
+                     }
                     setEditModal(null);
                     saveToSupabase();
                   }}
