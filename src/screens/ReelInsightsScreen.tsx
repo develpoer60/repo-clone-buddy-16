@@ -787,7 +787,7 @@ const ReelInsightsScreen = () => {
                     thisReel: d.thisReel == null ? null : remap(d.thisReel),
                     typical: d.typical == null ? null : remap(d.typical),
                   }));
-                  const fmt = (v: number) => v === 0 ? '0' : v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}K` : String(v);
+                  const fmt = (v: number) => v === 0 ? '0' : Math.round(v).toLocaleString('en-US');
                   const tickLabel = (v: number) => v === 0 ? fmt(0) : v === 1 ? fmt(midVal) : fmt(topVal);
                   return (
                     <ResponsiveContainer width="100%" height="100%">
@@ -1098,7 +1098,7 @@ const ReelInsightsScreen = () => {
                   </div>
                   <span className={cn("text-[14px] text-foreground w-[42px] text-right", isEditMode && "cursor-pointer active:opacity-60 bg-secondary/30 rounded px-1")}
                     onClick={() => isEditMode && setEditModal({ label: "Followers %", value: String(followerPct), onSave: (v) => setEditFollowerPct(Math.min(100, v)) })}
-                  >{followerPct}%</span>
+                  >{followerPct.toFixed(1)}%</span>
                 </div>
               </div>
               <div>
@@ -1109,7 +1109,7 @@ const ReelInsightsScreen = () => {
                   </div>
                   <span className={cn("text-[14px] text-foreground w-[42px] text-right", isEditMode && "cursor-pointer active:opacity-60 bg-secondary/30 rounded px-1")}
                     onClick={() => isEditMode && setEditModal({ label: "Non-followers % (auto = 100 - followers)", value: String(nonFollowerPct), onSave: (v) => setEditFollowerPct(100 - Math.min(100, v)) })}
-                  >{nonFollowerPct}%</span>
+                  >{nonFollowerPct.toFixed(1)}%</span>
                 </div>
               </div>
             </div>
