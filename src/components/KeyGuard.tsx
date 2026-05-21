@@ -6,11 +6,19 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export default function KeyGuard({ children }: { children: React.ReactNode }) {
     const failCountRef = useRef(0);
+    const lastCheckRef = useRef<number>(0);
 
     useEffect(() => {
         let mounted = true;
 
-        const checkKey = async () => {
+        const checkKey = async (force = false) => {
+            // Throttle: never run more than once every 5 minutes
+            const now = Date.now();
+            if (!force && now - lastCheckRef.current < 5 * 60 * 1000) return;
+            // Skip when tab not visible — saves massive load at scale
+            if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+            lastCheckRef.current = now;
+
             const session = getAuthSession();
             if (!session) {
                 clearAuthSession();
@@ -58,14 +66,21 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
             }
         };
 
-        checkKey();
+        checkKey(true);
 
-        // Check every 2 minutes instead of 60s to reduce unnecessary calls
-        const interval = setInterval(checkKey, 30000);
+        // Check every 5 minutes — heavy reduction in edge function + DB load at scale
+        const interval = setInterval(() => checkKey(false), 5 * 60 * 1000);
+
+        // Re-check when tab becomes visible again (if it's been a while)
+        const onVisible = () => {
+            if (document.visibilityState === "visible") checkKey(false);
+        };
+        document.addEventListener("visibilitychange", onVisible);
 
         return () => {
             mounted = false;
             clearInterval(interval);
+            document.removeEventListener("visibilitychange", onVisible);
         };
     }, []); // No dependencies — stable interval
 
