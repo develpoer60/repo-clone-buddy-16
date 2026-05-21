@@ -381,6 +381,43 @@ const ReelInsightsScreen = () => {
       }
     })();
   }, [reelsAccountKey, postIndex]);
+
+  // Live-sync: when ReelDetailScreen (or anywhere else) updates a reel's
+  // insights, mirror the changes here so the Summary "Views" card and metric
+  // icons reflect what the user sees on the thumbnail.
+  useEffect(() => {
+    const handler = (evt: Event) => {
+      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number> }>;
+      const detail = ce.detail || {};
+      if (detail.index != null && detail.index !== postIndex) return;
+      const u = detail.updates || {};
+      if (u.views != null) setEditViews(u.views);
+      if (u.likes != null) setEditLikes(u.likes);
+      if (u.comments != null) setEditComments(u.comments);
+      if (u.shares != null) setEditShares(u.shares);
+      if (u.saves != null) setEditSaves(u.saves);
+      if (u.reposts != null) setEditReposts(u.reposts);
+      // Fallback: re-read fresh data from localStorage in case detail.updates
+      // wasn't provided (e.g. older event shape).
+      if (!detail.updates) {
+        try {
+          const fresh = loadReelsData();
+          const reel = fresh?.[postIndex];
+          const ins = reel?.insights;
+          if (ins) {
+            if (typeof ins.views === "number") setEditViews(ins.views);
+            if (typeof ins.likes === "number") setEditLikes(ins.likes);
+            if (typeof ins.comments === "number") setEditComments(ins.comments);
+            if (typeof ins.shares === "number") setEditShares(ins.shares);
+            if (typeof ins.saves === "number") setEditSaves(ins.saves);
+            if (typeof ins.reposts === "number") setEditReposts(ins.reposts);
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener("reel-insights-updated", handler as EventListener);
+    return () => window.removeEventListener("reel-insights-updated", handler as EventListener);
+  }, [postIndex]);
   // If saved viewsOverTime has custom labels at ANY of the 3 positions, mark as manually edited
   const hasCustomLabels = (() => {
     const vot = ins?.viewsOverTime;
