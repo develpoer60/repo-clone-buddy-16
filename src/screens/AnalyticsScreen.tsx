@@ -59,7 +59,7 @@ const AnalyticsScreen = () => {
 
   const toolItems = [
     { label: "Monthly recap", icon: <History size={24} strokeWidth={2.2} />, badge: "New", subtitle: "See what you made happen last month." },
-    { label: "Best practices", icon: <GraduationCap size={24} strokeWidth={2.2} /> },
+    { label: "Best practices", icon: <GraduationCap size={24} strokeWidth={2.2} />, badge: "New" },
     { label: "Inspiration", icon: <Lightbulb size={24} strokeWidth={2.2} /> },
     { label: "Branded content", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/></svg> },
     { label: "Partnership ads", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5 6.2 11.7 10 7.9"/><circle cx="16" cy="7.5" r="3"/><path d="M10.5 19.5v-.8c0-3.15 2.55-5.7 5.7-5.7h.2c3.15 0 5.6 2.55 5.6 5.7v.8"/></svg> },
