@@ -521,7 +521,13 @@ const ReelInsightsScreen = () => {
   const computedInteractions = likes + comments + shares + saves;
   const [editInteractions, setEditInteractions] = useState<number | null>(null);
   const totalInteractions = editInteractions ?? computedInteractions;
-  const fmtNum = (n: number) => n >= 1000 ? n.toLocaleString() : String(n);
+  const fmtNum = (n: number) => {
+    if (!Number.isFinite(n)) return String(n);
+    const abs = Math.abs(n);
+    if (abs >= 1_000_000_000_000) return (n / 1_000_000_000_000).toFixed(abs >= 10_000_000_000_000 ? 0 : 1).replace(/\.0$/, '') + 'T';
+    if (abs >= 1_000_000_000) return (n / 1_000_000_000).toFixed(abs >= 10_000_000_000 ? 0 : 1).replace(/\.0$/, '') + 'B';
+    return n >= 1000 ? n.toLocaleString() : String(n);
+  };
 
   // Persist current edits back to localStorage
   const persistEdits = useCallback(() => {
@@ -1316,21 +1322,22 @@ const ReelInsightsScreen = () => {
                   onClick={() => {
                      if (editModal.isText || editModal.label.includes("Date") || editModal.label.includes("time")) {
                        (editModal.onSave as any)(editModal.value);
-                     } else {
-                       const raw = String(editModal.value).trim().replace(/,/g, '');
-                       const m = raw.match(/^(-?\d*\.?\d+)\s*([kmb])?$/i);
-                       let num = 0;
-                       if (m) {
-                         num = parseFloat(m[1]);
-                         const suf = (m[2] || '').toLowerCase();
-                         if (suf === 'k') num *= 1_000;
-                         else if (suf === 'm') num *= 1_000_000;
-                         else if (suf === 'b') num *= 1_000_000_000;
-                       } else {
-                         num = parseFloat(raw) || 0;
-                       }
-                       editModal.onSave(Math.max(0, num), String(editModal.value).trim());
-                     }
+                      } else {
+                        const raw = String(editModal.value).trim().replace(/,/g, '');
+                        const m = raw.match(/^(-?\d*\.?\d+)\s*([kmbt])?$/i);
+                        let num = 0;
+                        if (m) {
+                          num = parseFloat(m[1]);
+                          const suf = (m[2] || '').toLowerCase();
+                          if (suf === 'k') num *= 1_000;
+                          else if (suf === 'm') num *= 1_000_000;
+                          else if (suf === 'b') num *= 1_000_000_000;
+                          else if (suf === 't') num *= 1_000_000_000_000;
+                        } else {
+                          num = parseFloat(raw) || 0;
+                        }
+                        editModal.onSave(Math.max(0, num), String(editModal.value).trim());
+                      }
                     setEditModal(null);
                     saveToSupabase();
                   }}
