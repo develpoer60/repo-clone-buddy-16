@@ -490,8 +490,11 @@ const ProfileScreen = () => {
   };
 
   const formatCount = (n: number) => {
-    if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
-    if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    const trim = (s: string) => s.replace(/\.?0+$/, "");
+    if (n >= 1_000_000_000_000) return `${trim((n / 1_000_000_000_000).toFixed(3))}T`;
+    if (n >= 1_000_000_000) return `${trim((n / 1_000_000_000).toFixed(3))}B`;
+    if (n >= 1_000_000) return `${trim((n / 1_000_000).toFixed(3))}M`;
+    if (n >= 1_000) return `${trim((n / 1_000).toFixed(3))}K`;
     return String(n);
   };
 
