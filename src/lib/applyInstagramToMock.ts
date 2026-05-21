@@ -3,7 +3,7 @@ import { fetchInstagramData, proxyIgImage, setConnectedUsername, type InstaScrap
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 import { supabase } from "@/integrations/supabase/client";
 
-const MAX_REELS = 40;
+const MAX_REELS = 60;
 
 /**
  * Clone a real Instagram account's data into the local mock store
@@ -13,7 +13,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   const username = usernameRaw.trim().replace(/^@/, "");
   const force = username.toLowerCase() === "kick.byamh.7";
   // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
-  const data = await fetchInstagramData(username, "all", { pages: 6, force });
+  const data = await fetchInstagramData(username, "all", { pages: 8, force });
 
   const p = data.profile;
   if (!p?.username) throw new Error("Account not found");
