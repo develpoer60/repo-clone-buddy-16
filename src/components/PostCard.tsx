@@ -93,12 +93,14 @@ const PostCard = ({ post }: PostCardProps) => {
 
   const isLongCaption = caption.length > 80;
 
-  const formatCount = (n: number) =>
-    n >= 1000000
-      ? `${(n / 1000000).toFixed(1)}M`
-      : n >= 1000
-        ? `${(n / 1000).toFixed(1)}K`
-        : n.toLocaleString();
+  const formatCount = (n: number) => {
+    const trim = (s: string) => s.replace(/\.?0+$/, "");
+    if (n >= 1_000_000_000_000) return `${trim((n / 1_000_000_000_000).toFixed(3))}T`;
+    if (n >= 1_000_000_000) return `${trim((n / 1_000_000_000).toFixed(3))}B`;
+    if (n >= 1_000_000) return `${trim((n / 1_000_000).toFixed(3))}M`;
+    if (n >= 1_000) return `${trim((n / 1_000).toFixed(3))}K`;
+    return n.toLocaleString();
+  };
 
   return (
     <>
