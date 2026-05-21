@@ -22,22 +22,22 @@ const ReelsIcon = ({ size = 26, active = false }: { size?: number; active?: bool
   </svg>
 );
 
-// Instagram Messenger/DM icon - rounded downward triangle paper plane
+// Instagram Messenger/DM icon - classic paper plane outline
 const MessengerIcon = ({ size = 26, active = false }: { size?: number; active?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <path
-      d="M4 7.5 L20 7.5 L13 20 Q12 21.5 11 20 Z"
-      fill={active ? "currentColor" : "none"}
+      d="M22 2 L11 13"
+      fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth={active ? 2.2 : 1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <path
-      d="M17 8.5 L12 14.5 L12 20"
+      d="M22 2 L15 22 L11 13 L2 9 Z"
       fill="none"
-      stroke={active ? "hsl(var(--background))" : "currentColor"}
-      strokeWidth="1.8"
+      stroke="currentColor"
+      strokeWidth={active ? 2.2 : 1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
