@@ -167,12 +167,12 @@ const AnalyticsScreen = () => {
           <div>
             {toolItems.map((tool, i) => (
               <div key={i} className="flex items-center gap-4 h-[52px]">
-                <div className="text-foreground/70 w-[28px] flex items-center justify-center shrink-0">
+                <div className="text-foreground w-[28px] flex items-center justify-center shrink-0">
                   {tool.icon}
                 </div>
                 <div className="flex-1 flex items-center justify-between min-w-0">
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[14px] text-foreground">{tool.label}</span>
+                    <span className="text-[14px] font-semibold text-foreground">{tool.label}</span>
                     {tool.subtitle && (
                       <span className="text-[12px] text-muted-foreground leading-tight mt-0.5 truncate">
                         {tool.subtitle}
@@ -202,11 +202,11 @@ const AnalyticsScreen = () => {
           <div>
             {tipItems.map((tip, i) => (
               <div key={i} className="flex items-center gap-4 h-[52px]">
-                <div className="text-foreground/70 w-[28px] flex items-center justify-center shrink-0">
+                <div className="text-foreground w-[28px] flex items-center justify-center shrink-0">
                   {tip.icon}
                 </div>
                 <div className="flex-1 flex items-center justify-between">
-                  <span className="text-[14px] text-foreground">{tip.label}</span>
+                  <span className="text-[14px] font-semibold text-foreground">{tip.label}</span>
                   <ChevronRight size={15} className="text-muted-foreground/60" strokeWidth={2} />
                 </div>
               </div>
