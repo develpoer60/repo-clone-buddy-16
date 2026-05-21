@@ -134,7 +134,7 @@ const AnalyticsScreen = () => {
                 <div className="flex items-center gap-1">
                   {row.hasArrow && !isEditing && (
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-green-500">
-                      <line x1="6" y1="18" x2="18" y2="6" />
+                      <line x1="8" y1="16" x2="18" y2="6" />
                       <polyline points="12 6 18 6 18 12" />
                     </svg>
                   )}
