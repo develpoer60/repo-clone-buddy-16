@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { X, Camera } from "lucide-react";
+import { X, Camera, Moon, Sun } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -60,6 +60,23 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
   const [avatarPreview, setAvatarPreview] = useState(profile.avatar);
   const [dashboardViews, setDashboardViews] = useState(initialDashboardViews || "");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    }
+  }, [isOpen]);
+
+  const handleToggleTheme = () => {
+    const html = document.documentElement;
+    const next = !html.classList.contains("dark");
+    html.classList.toggle("dark", next);
+    localStorage.setItem("theme", next ? "dark" : "light");
+    setIsDark(next);
+  };
 
   // Reset all fields when modal opens or profile changes
   useEffect(() => {
@@ -270,6 +287,24 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
                 </button>
               </div>
               <p className="text-[10px] text-muted-foreground mt-1">Toggle off to hide highlights from profile</p>
+            </div>
+
+            {/* Theme Toggle */}
+            <div className="pt-2 border-t border-border">
+              <div className="flex items-center justify-between pt-3">
+                <div className="flex items-center gap-2">
+                  {isDark ? <Moon size={16} className="text-foreground" /> : <Sun size={16} className="text-foreground" />}
+                  <label className="text-sm font-medium text-foreground">Dark mode</label>
+                </div>
+                <button
+                  onClick={handleToggleTheme}
+                  aria-label="Toggle dark mode"
+                  className={`w-[40px] h-[22px] rounded-full transition-colors ${isDark ? 'bg-[hsl(var(--ig-blue))]' : 'bg-muted'}`}
+                >
+                  <div className={`w-[18px] h-[18px] rounded-full bg-white shadow transition-transform mx-[2px] ${isDark ? 'translate-x-[18px]' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1">Switch between light and dark theme</p>
             </div>
           </div>
         </div>
