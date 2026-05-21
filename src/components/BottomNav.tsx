@@ -107,7 +107,7 @@ const BottomNav = () => {
                     <path d="M5 21a2 2 0 01-2-2v-7.59a2 2 0 01.65-1.48L11.3 3.7a1 1 0 011.4 0l7.65 6.23a2 2 0 01.65 1.48V19a2 2 0 01-2 2h-4a1 1 0 01-1-1v-4.5a2 2 0 00-4 0V20a1 1 0 01-1 1H5z" />
                   </svg>
                 ) : (
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 21a1 1 0 01-1-1V11.4L12 4.5L20 11.4V20a1 1 0 01-1 1h-4v-6.5a2 2 0 00-2-2h-2a2 2 0 00-2 2V21H5z" fill="hsl(var(--background))" />
                   </svg>
                 )
@@ -122,7 +122,7 @@ const BottomNav = () => {
                 </div>
               )}
               {key === "search" && (
-                <Search size={26} strokeWidth={isActive ? 2.5 : 1.5} />
+                <Search size={26} strokeWidth={isActive ? 2.8 : 2.4} />
               )}
               {key === "profile" && (
                 <div className="relative">
