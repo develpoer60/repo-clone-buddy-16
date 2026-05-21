@@ -1,47 +1,39 @@
 import { SVGProps } from "react";
+import dmIcon from "@/assets/dm-icon.png";
 
 /**
- * Instagram-style share icon (paper-plane outline) sourced from uxwing.com.
- * Uses currentColor so it inherits text color via Tailwind.
+ * Instagram DM/share icon — uses the uploaded raster asset directly as a
+ * CSS mask so it inherits text color via `currentColor`.
  */
 const InstagramShareIcon = ({
   size = 24,
+  className,
+  style,
   ...props
-}: SVGProps<SVGSVGElement> & { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    width={size}
-    height={size}
-    fill="none"
+}: Omit<SVGProps<SVGSVGElement>, "style"> & {
+  size?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) => (
+  <span
     aria-hidden="true"
-    {...props}
-  >
-    <path
-      d="M3.2 6.8 Q3 6 3.8 6 L20.2 6 Q21 6 20.8 6.8 L12.9 20.4 Q12 21.9 11.1 20.4 Z"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M12 14 L16.5 8.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M12 14 L12 20.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
+    className={className}
+    style={{
+      display: "inline-block",
+      width: size,
+      height: size,
+      backgroundColor: "currentColor",
+      WebkitMaskImage: `url(${dmIcon})`,
+      maskImage: `url(${dmIcon})`,
+      WebkitMaskRepeat: "no-repeat",
+      maskRepeat: "no-repeat",
+      WebkitMaskPosition: "center",
+      maskPosition: "center",
+      WebkitMaskSize: "contain",
+      maskSize: "contain",
+      ...style,
+    }}
+  />
 );
 
 export default InstagramShareIcon;
