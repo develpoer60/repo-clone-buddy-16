@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { currentUser } from "@/data/mockData";
 import { useRef, useCallback, useState } from "react";
+import dmIcon from "@/assets/dm-icon.png";
 
 // Instagram Reels icon - rounded square with play triangle
 const ReelsIcon = ({ size = 26, active = false }: { size?: number; active?: boolean }) => (
@@ -22,34 +23,25 @@ const ReelsIcon = ({ size = 26, active = false }: { size?: number; active?: bool
   </svg>
 );
 
-// Instagram Messenger/DM icon - classic paper plane outline
-const MessengerIcon = ({ size = 26, active = false }: { size?: number; active?: boolean }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <path
-      d="M3.2 6.8 Q3 6 3.8 6 L20.2 6 Q21 6 20.8 6.8 L12.9 20.4 Q12 21.9 11.1 20.4 Z"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M12 14 L16.5 8.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M12 14 L12 20.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
+// Instagram Messenger/DM icon - uses the uploaded raster asset as a mask
+const MessengerIcon = ({ size = 26 }: { size?: number; active?: boolean }) => (
+  <span
+    aria-hidden="true"
+    style={{
+      display: "inline-block",
+      width: size,
+      height: size,
+      backgroundColor: "currentColor",
+      WebkitMaskImage: `url(${dmIcon})`,
+      maskImage: `url(${dmIcon})`,
+      WebkitMaskRepeat: "no-repeat",
+      maskRepeat: "no-repeat",
+      WebkitMaskPosition: "center",
+      maskPosition: "center",
+      WebkitMaskSize: "contain",
+      maskSize: "contain",
+    }}
+  />
 );
 
 const BottomNav = () => {
