@@ -12,7 +12,7 @@ const InstagramShareIcon = ({
     xmlns="http://www.w3.org/2000/svg"
     width={size}
     height={size}
-    viewBox="0 0 800 540"
+    viewBox="285 165 230 230"
     aria-hidden="true"
     {...props}
   >
