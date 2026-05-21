@@ -18,18 +18,26 @@ const InstagramShareIcon = ({
     {...props}
   >
     <path
-      d="M22 2 L11 13"
+      d="M3.2 6.8 Q3 6 3.8 6 L20.2 6 Q21 6 20.8 6.8 L12.9 20.4 Q12 21.9 11.1 20.4 Z"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <path
-      d="M22 2 L15 22 L11 13 L2 9 Z"
+      d="M12 14 L16.5 8.5"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12 14 L12 20.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
