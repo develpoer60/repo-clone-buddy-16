@@ -5,9 +5,12 @@ type TopReelMetric = "views" | "likes" | "follows";
 
 const fallbackDates = ["3 Apr", "1 Apr", "31 Mar", "16 Mar", "12 Mar", "8 Mar"];
 
+const trim = (s: string) => s.replace(/\.?0+$/, "");
 export const formatCompactMetric = (value: number) => {
-  if (value >= 1_000_000) return `${Number((value / 1_000_000).toFixed(1))}M`;
-  if (value >= 1_000) return `${Number((value / 1_000).toFixed(1))}K`;
+  if (value >= 1_000_000_000_000) return `${trim((value / 1_000_000_000_000).toFixed(3))}T`;
+  if (value >= 1_000_000_000) return `${trim((value / 1_000_000_000).toFixed(3))}B`;
+  if (value >= 1_000_000) return `${trim((value / 1_000_000).toFixed(3))}M`;
+  if (value >= 1_000) return `${trim((value / 1_000).toFixed(3))}K`;
   return String(Math.max(0, Math.round(value)));
 };
 
