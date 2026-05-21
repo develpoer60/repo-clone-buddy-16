@@ -5,20 +5,13 @@ import { motion } from "framer-motion";
 import { currentUser } from "@/data/mockData";
 import { useRef, useCallback, useState } from "react";
 
-// Instagram Reels icon - rounded square with play triangle
-const ReelsIcon = ({ size = 26, active = false }: { size?: number; active?: boolean }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-    {active ? (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" stroke="none" />
-        <polygon points="10,7.5 10,16.5 17,12" fill="hsl(var(--background))" stroke="none" />
-      </>
-    ) : (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="2" />
-        <polygon points="10,7.5 10,16.5 17,12" fill="none" stroke="currentColor" strokeWidth="2" />
-      </>
-    )}
+// Reels icon — vector traced from the uploaded reference PNG
+const ReelsIcon = ({ size = 26 }: { size?: number; active?: boolean }) => (
+  <svg width={size} height={size} viewBox="285 165 230 230" aria-hidden="true">
+    <g transform="translate(0,540) scale(0.1,-0.1)" fill="currentColor" stroke="currentColor" strokeWidth="55" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3475 3719 c-178 -26 -343 -175 -390 -354 -21 -82 -22 -1012 -1 -1090 42 -159 164 -286 326 -341 84 -29 1079 -29 1183 0 159 43 290 179 326 337 6 27 11 246 11 550 0 480 -1 510 -20 572 -53 173 -204 300 -385 327 -85 12 -965 11 -1050 -1z m1080 -114 c113 -30 200 -107 250 -223 19 -44 20 -73 23 -527 4 -595 -1 -631 -116 -736 -104 -96 -88 -94 -707 -94 -623 0 -611 -2 -718 103 -114 110 -119 144 -115 732 3 451 4 467 25 518 42 104 134 188 242 223 79 25 1021 28 1116 4z" />
+      <path d="M3705 3266 c-91 -42 -95 -61 -95 -459 0 -393 1 -397 90 -445 81 -43 101 -35 427 156 294 173 318 192 333 255 23 106 -3 131 -345 338 -250 150 -274 163 -325 166 -33 2 -67 -2 -85 -11z m375 -254 c256 -156 275 -169 278 -198 4 -40 9 -37 -292 -213 -291 -170 -291 -170 -329 -141 -27 21 -27 21 -27 351 0 454 -25 440 370 201z" />
+    </g>
   </svg>
 );
 
