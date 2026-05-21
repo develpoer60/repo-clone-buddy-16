@@ -434,6 +434,14 @@ const ReelDetailScreen = () => {
     const thumb = reelData?.thumbnail || post.thumbnail;
     const videoUrl = reelData?.videoUrl || post.videoUrl || "";
 
+    // Same seeded fallback as ProfileScreen so detail matches thumbnail when views=0/missing
+    const seed = (index * 9301 + 49297) % 233280;
+    const rand = seed / 233280;
+    const fallbackViews = Math.floor(12000 + rand * 13000);
+    const fallbackLikes = Math.floor(800 + rand * 2200);
+    const realViews = Number(ins?.views) || 0;
+    const realLikes = Number(ins?.likes) || 0;
+
     return {
       index,
       thumbnail: thumb,
@@ -441,12 +449,12 @@ const ReelDetailScreen = () => {
       caption: reelData?.caption || "",
       musicTitle: reelData?.musicTitle || (isMainAccount ? `Original audio · ${account.profile.username}` : ""),
       musicIcon: reelData?.musicIcon || "",
-      likes: ins?.likes ?? 725,
+      likes: realLikes > 0 ? realLikes : (isMainAccount ? fallbackLikes : (ins?.likes ?? 725)),
       comments: ins?.comments ?? 10,
       sends: ins?.shares ?? 24,
       saves: ins?.saves ?? 60,
       reposts: ins?.reposts ?? 0,
-      viewsNum: ins?.views ?? 7000,
+      viewsNum: realViews > 0 ? realViews : (isMainAccount ? fallbackViews : (ins?.views ?? 7000)),
       accountUsername: reelsAccountKey,
       profileAvatar: account.profile.avatar,
       profileUsername: account.profile.username,
