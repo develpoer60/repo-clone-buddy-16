@@ -92,9 +92,10 @@ const ViewsDetailScreen = () => {
   const [contentTab, setContentTab] = useState("All");
   const usernameVersion = useActiveUsernameVersion();
   const topContent = useMemo(() => {
-    // If user has saved custom edits OR is currently editing, use saved data so edits persist
-    if (isEditing || hasSavedRef.current) return data.topContent;
-    return getInsightTopReels("views", 4).map(item => ({ image: item.image, views: item.value, date: item.date }));
+    if (isEditing) return data.topContent;
+    const real = getInsightTopReels("views", 4).map(item => ({ image: item.image, views: item.value, date: item.date }));
+    if (real.length > 0) return real;
+    return data.topContent;
   }, [data.topContent, isEditing, usernameVersion]);
 
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
