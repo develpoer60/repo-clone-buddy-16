@@ -17,11 +17,21 @@ const InstagramShareIcon = ({
     aria-hidden="true"
     {...props}
   >
+    {/* Outer rounded downward triangle */}
     <path
-      d="M21.39 2.97c.46-.46.06-1.24-.56-1.06L2.42 6.86c-.56.16-.6.95-.06 1.18l6.93 2.97 6.18-4.47c.24-.18.5.1.3.32l-4.47 6.18 2.97 6.93c.22.54 1.02.5 1.18-.06l4.94-18.41c.04-.14.02-.28-.04-.4l.04-.13z"
+      d="M4 7.5 L20 7.5 L13 20 Q12 21.5 11 20 Z"
       fill="none"
       stroke="currentColor"
-       strokeWidth="2"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Inner arrow: from top-right edge down to apex */}
+    <path
+      d="M17 8.5 L12 14.5 L12 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
