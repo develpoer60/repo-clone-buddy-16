@@ -306,51 +306,63 @@ const HomeScreen = () => {
       {/* Connect Instagram Modal */}
       {connectOpen && (
         <div
-          className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center px-6"
+          className="fixed inset-0 z-[90] bg-black/80 flex items-center justify-center px-6"
           onClick={() => !connectLoading && setConnectOpen(false)}
         >
           <div
-            className="w-full max-w-[320px] rounded-2xl bg-background p-5"
+            className="w-full max-w-[340px] rounded-xl bg-black p-5 border border-[#22c55e]/40 shadow-[0_0_30px_rgba(34,197,94,0.25)] font-mono relative overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold text-foreground text-center mb-1">
-              Connect Instagram
-            </h3>
-            <p className="text-xs text-muted-foreground text-center mb-4">
-              Enter a public username to clone its profile
+            <div className="flex items-center gap-1.5 mb-3 pb-2 border-b border-[#22c55e]/20">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
+              <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]/80" />
+              <span className="ml-2 text-[11px] text-[#22c55e]/70 tracking-wider">root@insta:~$</span>
+            </div>
+            <p className="text-[12px] text-[#22c55e]/80 mb-1">
+              <span className="text-[#22c55e]">$</span> ./clone_profile.sh
             </p>
-            <div className="flex items-center gap-1 bg-secondary rounded-lg px-3">
-              <span className="text-muted-foreground text-[15px]">@</span>
+            <p className="text-[11px] text-[#22c55e]/60 mb-3">
+              &gt; enter target username to initialize clone...
+            </p>
+            <div className="flex items-center gap-1 bg-[#22c55e]/5 border border-[#22c55e]/30 rounded px-3">
+              <span className="text-[#22c55e] text-[15px]">&gt;</span>
+              <span className="text-[#22c55e] text-[15px]">@</span>
               <input
                 value={connectValue}
                 onChange={(e) => setConnectValue(e.target.value.replace(/^@/, ""))}
-                placeholder="username"
+                placeholder="target_user"
                 autoFocus
                 onKeyDown={(e) => e.key === "Enter" && !connectLoading && handleConnectInstagram()}
-                className="flex-1 bg-transparent py-2.5 text-[16px] text-foreground outline-none"
+                className="flex-1 bg-transparent py-2.5 text-[15px] text-[#22c55e] caret-[#22c55e] placeholder:text-[#22c55e]/30 outline-none font-mono"
               />
+              <span className="w-2 h-4 bg-[#22c55e] animate-pulse" />
             </div>
             <button
               onClick={handleConnectInstagram}
               disabled={connectLoading || !connectValue.trim()}
-              className="w-full mt-3 py-2.5 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[14px] font-semibold flex items-center justify-center disabled:opacity-60"
+              className="w-full mt-3 py-2.5 rounded bg-[#22c55e] text-black text-[13px] font-bold tracking-wider flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#16a34a] transition-colors shadow-[0_0_15px_rgba(34,197,94,0.4)]"
             >
-              {connectLoading ? <Loader2 size={16} className="animate-spin" /> : "Clone Account"}
+              {connectLoading ? (
+                <><Loader2 size={14} className="animate-spin" /> [ EXECUTING... ]</>
+              ) : (
+                <>[ EXECUTE CLONE ]</>
+              )}
             </button>
             <button
               onClick={handleRefreshInstagram}
               disabled={connectLoading || !(connectValue.trim() || getConnectedUsername())}
-              className="w-full mt-2 py-2.5 rounded-lg border border-border bg-background text-foreground text-[14px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+              className="w-full mt-2 py-2.5 rounded border border-[#22c55e]/40 bg-transparent text-[#22c55e] text-[13px] font-bold tracking-wider flex items-center justify-center gap-1.5 disabled:opacity-60 hover:bg-[#22c55e]/10 transition-colors"
               title="Clear cache and re-fetch live Instagram data"
             >
               <RefreshCw size={14} className={connectLoading ? "animate-spin" : ""} />
-              Refresh data
+              [ SYNC DATA ]
             </button>
             <button
               onClick={() => !connectLoading && setConnectOpen(false)}
-              className="w-full mt-2 py-2 text-[13px] text-muted-foreground"
+              className="w-full mt-2 py-2 text-[12px] text-[#22c55e]/50 hover:text-[#22c55e]/80 tracking-wider"
             >
-              Cancel
+              [ ABORT ]
             </button>
           </div>
         </div>
