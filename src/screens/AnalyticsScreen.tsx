@@ -133,7 +133,7 @@ const AnalyticsScreen = () => {
                 <span className="text-[14px] text-foreground">{row.label}</span>
                 <div className="flex items-center gap-1">
                   {row.hasArrow && !isEditing && (
-                    <ArrowUpRight size={15} strokeWidth={2.5} className="text-green-500" />
+                    <ArrowUpRight size={20} strokeWidth={1.6} className="text-green-500" />
                   )}
                   {isEditing ? (
                     <input 
