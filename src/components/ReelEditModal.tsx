@@ -20,7 +20,7 @@ const parseShortNumber = (raw: string): number => {
   if (raw == null) return NaN;
   const s = String(raw).trim().toLowerCase().replace(/,/g, "");
   if (!s) return NaN;
-  const m = s.match(/^(-?\d*\.?\d+)\s*([kmb])?$/);
+  const m = s.match(/^(-?\d*\.?\d+)\s*([kmbt])?$/);
   if (!m) return NaN;
   const n = parseFloat(m[1]);
   if (Number.isNaN(n)) return NaN;
@@ -28,6 +28,7 @@ const parseShortNumber = (raw: string): number => {
   if (suffix === "k") return n * 1_000;
   if (suffix === "m") return n * 1_000_000;
   if (suffix === "b") return n * 1_000_000_000;
+  if (suffix === "t") return n * 1_000_000_000_000;
   return n;
 };
 
