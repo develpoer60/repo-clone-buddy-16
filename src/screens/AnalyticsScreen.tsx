@@ -92,13 +92,7 @@ const AnalyticsScreen = () => {
         </div>
       </header>
 
-      <div 
-        onTouchStart={startPress}
-        onTouchEnd={endPress}
-        onMouseDown={startPress}
-        onMouseUp={endPress}
-        onMouseLeave={endPress}
-      >
+      <div>
         {/* Insights Section */}
         <div className="px-4 pt-5 pb-3">
           <div className="flex justify-between items-center mb-2">
