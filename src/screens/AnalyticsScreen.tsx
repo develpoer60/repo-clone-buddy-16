@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, Check, History, Gift, ArrowUpRight, Link2, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -30,19 +30,10 @@ const AnalyticsScreen = () => {
   });
 
   const [isEditing, setIsEditing] = useState(false);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const startPress = useCallback(() => {
-    if (isEditing) return;
-    longPressTimer.current = setTimeout(() => {
-      setIsEditing(true);
-      if (window.navigator.vibrate) window.navigator.vibrate(50);
-    }, 2000);
-  }, [isEditing]);
-
-  const endPress = useCallback(() => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-  }, []);
+  useEffect(() => {
+    localStorage.setItem("ig_dashboard_data_v2", JSON.stringify(data));
+  }, [data]);
 
   const saveChanges = () => {
     localStorage.setItem("ig_dashboard_data_v2", JSON.stringify(data));
