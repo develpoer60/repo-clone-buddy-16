@@ -62,11 +62,11 @@ const AnalyticsScreen = () => {
 
   const toolItems = [
     { label: "Monthly recap", icon: <History size={24} strokeWidth={2.2} />, badge: "New", subtitle: "See what you made happen last month." },
-    { label: "Best practices", icon: <img src={iconBestPractices} alt="" className="w-[40px] h-[40px] object-contain -m-2 dark:invert" />, badge: "New" },
-    { label: "Inspiration", icon: <img src={iconInspiration} alt="" className="w-[40px] h-[40px] object-contain -m-2 dark:invert" /> },
+    { label: "Best practices", icon: <img src={iconBestPractices} alt="" className="w-[24px] h-[24px] object-contain dark:invert" />, badge: "New" },
+    { label: "Inspiration", icon: <img src={iconInspiration} alt="" className="w-[24px] h-[24px] object-contain dark:invert" /> },
     { label: "Partnership ads", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5 6.2 11.7 10 7.9"/><circle cx="16" cy="7.5" r="3"/><path d="M10.5 19.5v-.8c0-3.15 2.55-5.7 5.7-5.7h.2c3.15 0 5.6 2.55 5.6 5.7v.8"/></svg> },
     { label: "Ad tools", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 16.5 8 12l3.3 3.2L18 8.5"/><path d="M14.7 8.5H18v3.3"/></svg> },
-    { label: "Branded content", icon: <img src={iconBranded} alt="" className="w-[40px] h-[40px] object-contain -m-2 dark:invert" />, subtitle: "Partner with a brand or creator for your next post" },
+    { label: "Branded content", icon: <img src={iconBranded} alt="" className="w-[24px] h-[24px] object-contain dark:invert" />, subtitle: "Partner with a brand or creator for your next post" },
     { label: "Trial reels", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><rect x="6" y="3" width="4" height="3" rx="1"/><rect x="14" y="3" width="4" height="3" rx="1"/><polygon points="10.5,11 10.5,16 15,13.5" fill="currentColor" stroke="none"/></svg>, badge: "New" },
     { label: "Gifts", icon: <Gift size={24} strokeWidth={2.2} /> },
     { label: "Saved replies", icon: <Send size={24} strokeWidth={2.2} />, subtitle: "Save replies to common questions" },
