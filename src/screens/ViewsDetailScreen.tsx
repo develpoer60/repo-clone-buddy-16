@@ -466,7 +466,7 @@ const ViewsDetailScreen = () => {
 
           <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-3">
             {/* Towns/Cities */}
-            <div className="flex-shrink-0 w-[82vw] bg-secondary/40 rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-4">Top towns/cities</h4>
               <div className="space-y-3">
                 {data.cities.map((city, i) => (
@@ -496,7 +496,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Countries */}
-            <div className="flex-shrink-0 w-[82vw] bg-secondary/40 rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-4">Top countries</h4>
               <div className="space-y-3">
                 {data.countries.map((country, i) => (
@@ -526,7 +526,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Age Ranges */}
-            <div className="flex-shrink-0 w-[82vw] bg-secondary/40 rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-4">Top age ranges</h4>
               <div className="space-y-3">
                 {data.ageRanges.map((range, i) => (
@@ -556,7 +556,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Gender */}
-            <div className="flex-shrink-0 w-[82vw] bg-secondary/40 rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-4">Gender</h4>
               <div className="space-y-3">
                 {data.gender.map((g, i) => (
