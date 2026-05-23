@@ -113,8 +113,19 @@ const ViewsDetailScreen = () => {
   }, []);
 
   const saveChanges = () => {
-    localStorage.setItem("ig_views_detail_data", JSON.stringify(data));
-    hasSavedRef.current = true;
+    try {
+      localStorage.setItem("ig_views_detail_data", JSON.stringify(data));
+      hasSavedRef.current = true;
+    } catch (e) {
+      console.warn("[ViewsDetail] save failed (likely quota):", e);
+      try {
+        const slim = { ...data, topContent: data.topContent.map(c => ({ ...c, image: c.image?.startsWith("data:") ? "" : c.image })) };
+        localStorage.setItem("ig_views_detail_data", JSON.stringify(slim));
+        hasSavedRef.current = true;
+      } catch (e2) {
+        console.error("[ViewsDetail] save retry failed:", e2);
+      }
+    }
     setIsEditing(false);
   };
 
@@ -143,15 +154,33 @@ const ViewsDetailScreen = () => {
     input.accept = 'image/*';
     input.onchange = (e: any) => {
       const file = e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (readerEvent) => {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (readerEvent) => {
+        const src = readerEvent.target?.result as string;
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 400;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx?.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL("image/jpeg", 0.75);
           const content = [...data.topContent];
-          content[index] = { ...content[index], image: readerEvent.target?.result as string };
+          content[index] = { ...content[index], image: compressed };
           updateField('topContent', content);
         };
-        reader.readAsDataURL(file);
-      }
+        img.onerror = () => {
+          const content = [...data.topContent];
+          content[index] = { ...content[index], image: src };
+          updateField('topContent', content);
+        };
+        img.src = src;
+      };
+      reader.readAsDataURL(file);
     };
     input.click();
   };
