@@ -59,7 +59,7 @@ const AnalyticsScreen = () => {
     { label: "Partnership ads", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5 6.2 11.7 10 7.9"/><circle cx="16" cy="7.5" r="3"/><path d="M10.5 19.5v-.8c0-3.15 2.55-5.7 5.7-5.7h.2c3.15 0 5.6 2.55 5.6 5.7v.8"/></svg> },
     { label: "Ad tools", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 16.5 8 12l3.3 3.2L18 8.5"/><path d="M14.7 8.5H18v3.3"/></svg> },
     { label: "Branded content", icon: <img src={iconBranded} alt="" className="w-[24px] h-[24px] object-contain dark:invert" />, subtitle: "Partner with a brand or creator for your next post" },
-    { label: "Trial reels", icon: <img src={iconTrialReels} alt="" style={{ filter: 'contrast(1.4)' }} className="w-[36px] h-[36px] object-contain -m-[6px] dark:invert" />, badge: "New" },
+    { label: "Trial reels", icon: <img src={iconTrialReels} alt="" className="w-[26px] h-[26px] object-contain dark:invert" />, badge: "New" },
     { label: "Gifts", icon: <Gift size={24} strokeWidth={2.2} /> },
     { label: "Saved replies", icon: <Send size={24} strokeWidth={2.2} />, subtitle: "Save replies to common questions" },
   ];
