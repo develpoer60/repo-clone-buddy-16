@@ -19,12 +19,12 @@ const LoadingRing = () => {
             cx="20"
             cy="20"
             r="18"
-            stroke="hsl(var(--border))"
+            stroke="#e5e5e5"
             strokeWidth="2"
           />
           <path
             d="M20 2a18 18 0 0 1 18 18"
-            stroke="hsl(var(--muted-foreground))"
+            stroke="#b0b0b0"
             strokeWidth="2"
             strokeLinecap="round"
           />
