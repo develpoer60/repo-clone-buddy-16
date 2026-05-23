@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import iconBestPractices from "@/assets/icon-bestpractices.png";
 import iconInspiration from "@/assets/icon-inspiration.png";
 import iconBranded from "@/assets/icon-branded.png";
+import iconTrialReels from "@/assets/icon-trial-reels.png";
 
 interface DashboardData {
   views: string;
@@ -58,7 +59,7 @@ const AnalyticsScreen = () => {
     { label: "Partnership ads", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5 6.2 11.7 10 7.9"/><circle cx="16" cy="7.5" r="3"/><path d="M10.5 19.5v-.8c0-3.15 2.55-5.7 5.7-5.7h.2c3.15 0 5.6 2.55 5.6 5.7v.8"/></svg> },
     { label: "Ad tools", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 16.5 8 12l3.3 3.2L18 8.5"/><path d="M14.7 8.5H18v3.3"/></svg> },
     { label: "Branded content", icon: <img src={iconBranded} alt="" className="w-[24px] h-[24px] object-contain dark:invert" />, subtitle: "Partner with a brand or creator for your next post" },
-    { label: "Trial reels", icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path strokeDasharray="3.4 2.6" d="M6 2.5h12a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 18V6A3.5 3.5 0 0 1 6 2.5Z"/><path d="M10.5 8.5c0-.8.87-1.3 1.55-.88l5 3.1c.65.4.65 1.36 0 1.76l-5 3.1c-.68.42-1.55-.08-1.55-.88V8.5Z"/></svg>, badge: "New" },
+    { label: "Trial reels", icon: <img src={iconTrialReels} alt="" className="w-[24px] h-[24px] object-contain dark:invert" />, badge: "New" },
     { label: "Gifts", icon: <Gift size={24} strokeWidth={2.2} /> },
     { label: "Saved replies", icon: <Send size={24} strokeWidth={2.2} />, subtitle: "Save replies to common questions" },
   ];
