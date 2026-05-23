@@ -487,7 +487,7 @@ const ViewsDetailScreen = () => {
                           const n = data.cities.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('cities', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{city.pct}%</span>
+                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{city.pct}%</span>
                       )}
                     </div>
                   </div>
@@ -517,7 +517,7 @@ const ViewsDetailScreen = () => {
                           const n = data.countries.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('countries', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{country.pct}%</span>
+                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{country.pct}%</span>
                       )}
                     </div>
                   </div>
@@ -547,7 +547,7 @@ const ViewsDetailScreen = () => {
                           const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('ageRanges', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{range.pct}%</span>
+                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{range.pct}%</span>
                       )}
                     </div>
                   </div>
@@ -577,7 +577,7 @@ const ViewsDetailScreen = () => {
                           const n = data.gender.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('gender', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{g.pct}%</span>
+                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{g.pct}%</span>
                       )}
                     </div>
                   </div>
