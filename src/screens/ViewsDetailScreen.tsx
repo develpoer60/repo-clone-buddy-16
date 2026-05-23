@@ -93,6 +93,7 @@ const ViewsDetailScreen = () => {
   const usernameVersion = useActiveUsernameVersion();
   const topContent = useMemo(() => {
     if (isEditing) return data.topContent;
+    if (hasSavedRef.current) return data.topContent;
     const real = getInsightTopReels("views", 4).map(item => ({ image: item.image, views: item.value, date: item.date }));
     if (real.length > 0) return real;
     return data.topContent;
