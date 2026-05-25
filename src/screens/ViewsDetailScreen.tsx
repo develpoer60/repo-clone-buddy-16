@@ -468,7 +468,7 @@ const ViewsDetailScreen = () => {
             {/* Towns/Cities */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top towns/cities</h4>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {data.cities.map((city, i) => (
                   <div key={`city-${i}`}>
                     {isEditing ? (
@@ -498,7 +498,7 @@ const ViewsDetailScreen = () => {
             {/* Countries */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top countries</h4>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {data.countries.map((country, i) => (
                   <div key={`country-${i}`}>
                     {isEditing ? (
@@ -528,7 +528,7 @@ const ViewsDetailScreen = () => {
             {/* Age Ranges */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top age ranges</h4>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {data.ageRanges.map((range, i) => (
                   <div key={`age-${i}`}>
                     {isEditing ? (
