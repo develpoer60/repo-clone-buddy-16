@@ -479,7 +479,7 @@ const ViewsDetailScreen = () => {
                       <p className="text-[13px] text-foreground truncate mb-0.5">{city.name}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(city.pct)} />
                       </div>
                       {isEditing ? (
@@ -509,7 +509,7 @@ const ViewsDetailScreen = () => {
                       <p className="text-[13px] text-foreground truncate mb-0.5">{country.name}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(country.pct)} />
                       </div>
                       {isEditing ? (
@@ -539,7 +539,7 @@ const ViewsDetailScreen = () => {
                       <p className="text-[13px] text-foreground truncate mb-0.5">{range.range}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(range.pct)} />
                       </div>
                       {isEditing ? (
