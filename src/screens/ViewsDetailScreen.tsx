@@ -468,7 +468,7 @@ const ViewsDetailScreen = () => {
             {/* Towns/Cities */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top towns/cities</h4>
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 {data.cities.map((city, i) => (
                   <div key={`city-${i}`}>
                     {isEditing ? (
@@ -476,7 +476,7 @@ const ViewsDetailScreen = () => {
                         const n = data.cities.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('cities', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1">{city.name}</p>
+                      <p className="text-[13px] text-foreground truncate mb-0.5">{city.name}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
@@ -498,7 +498,7 @@ const ViewsDetailScreen = () => {
             {/* Countries */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top countries</h4>
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 {data.countries.map((country, i) => (
                   <div key={`country-${i}`}>
                     {isEditing ? (
@@ -506,7 +506,7 @@ const ViewsDetailScreen = () => {
                         const n = data.countries.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('countries', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1">{country.name}</p>
+                      <p className="text-[13px] text-foreground truncate mb-0.5">{country.name}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
@@ -528,7 +528,7 @@ const ViewsDetailScreen = () => {
             {/* Age Ranges */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top age ranges</h4>
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 {data.ageRanges.map((range, i) => (
                   <div key={`age-${i}`}>
                     {isEditing ? (
@@ -536,7 +536,7 @@ const ViewsDetailScreen = () => {
                         const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, range: e.target.value } : item); updateField('ageRanges', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1">{range.range}</p>
+                      <p className="text-[13px] text-foreground truncate mb-0.5">{range.range}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
