@@ -464,9 +464,9 @@ const ViewsDetailScreen = () => {
             <Info size={16} strokeWidth={1.5} className="text-muted-foreground" />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-3">
+          <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-3">
             {/* Towns/Cities */}
-            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top towns/cities</h4>
               <div className="space-y-2.5">
                 {data.cities.map((city, i) => (
@@ -496,7 +496,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Countries */}
-            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top countries</h4>
               <div className="space-y-2.5">
                 {data.countries.map((country, i) => (
@@ -526,7 +526,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Age Ranges */}
-            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top age ranges</h4>
               <div className="space-y-2.5">
                 {data.ageRanges.map((range, i) => (
@@ -556,7 +556,7 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Gender */}
-            <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-4">Gender</h4>
               <div className="space-y-3">
                 {data.gender.map((g, i) => (
