@@ -459,15 +459,15 @@ const ViewsDetailScreen = () => {
 
         {/* Audience */}
         <div className="py-4">
-          <div className="px-4 flex items-center gap-2 mb-3">
+          <div className="px-4 flex items-center gap-2 mb-2">
             <h3 className="text-[15px] font-bold text-foreground">Audience</h3>
             <Info size={16} strokeWidth={1.5} className="text-muted-foreground" />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-3">
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-2">
             {/* Towns/Cities */}
-            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-3">Top towns/cities</h4>
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top towns/cities</h4>
               <div className="space-y-1.5">
                 {data.cities.map((city, i) => (
                   <div key={`city-${i}`}>
@@ -496,8 +496,8 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Countries */}
-            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-3">Top countries</h4>
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top countries</h4>
               <div className="space-y-1.5">
                 {data.countries.map((country, i) => (
                   <div key={`country-${i}`}>
@@ -526,8 +526,8 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Age Ranges */}
-            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-3">Top age ranges</h4>
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top age ranges</h4>
               <div className="space-y-1.5">
                 {data.ageRanges.map((range, i) => (
                   <div key={`age-${i}`}>
@@ -556,9 +556,9 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Gender */}
-            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-4">Gender</h4>
-              <div className="space-y-3">
+            <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-3">Gender</h4>
+              <div className="space-y-2">
                 {data.gender.map((g, i) => (
                   <div key={`gender-${i}`}>
                     {isEditing ? (
