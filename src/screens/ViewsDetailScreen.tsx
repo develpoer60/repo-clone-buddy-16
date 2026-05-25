@@ -558,7 +558,7 @@ const ViewsDetailScreen = () => {
             {/* Gender */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] px-4 py-3">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Gender</h4>
-              <div className="space-y-2">
+              <div className="space-y-0">
                 {data.gender.map((g, i) => (
                   <div key={`gender-${i}`}>
                     {isEditing ? (
@@ -566,7 +566,7 @@ const ViewsDetailScreen = () => {
                         const n = data.gender.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('gender', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1.5">{g.name}</p>
+                      <p className="text-[13px] text-foreground truncate -mb-1">{g.name}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
