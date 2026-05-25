@@ -464,7 +464,7 @@ const ViewsDetailScreen = () => {
             <Info size={16} strokeWidth={1.5} className="text-muted-foreground" />
           </div>
 
-          <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-3">
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-3">
             {/* Towns/Cities */}
             <div className="flex-shrink-0 w-[72vw] bg-background border border-border rounded-[14px] p-4">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Top towns/cities</h4>
