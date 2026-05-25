@@ -476,7 +476,7 @@ const ViewsDetailScreen = () => {
                         const n = data.cities.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('cities', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate -mb-0.5">{city.name}</p>
+                      <p className="text-[13px] text-foreground truncate -mb-1">{city.name}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
@@ -506,7 +506,7 @@ const ViewsDetailScreen = () => {
                         const n = data.countries.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('countries', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate -mb-0.5">{country.name}</p>
+                      <p className="text-[13px] text-foreground truncate -mb-1">{country.name}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
@@ -536,7 +536,7 @@ const ViewsDetailScreen = () => {
                         const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, range: e.target.value } : item); updateField('ageRanges', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate -mb-0.5">{range.range}</p>
+                      <p className="text-[13px] text-foreground truncate -mb-1">{range.range}</p>
                     )}
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
