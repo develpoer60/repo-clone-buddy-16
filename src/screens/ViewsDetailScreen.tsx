@@ -467,27 +467,27 @@ const ViewsDetailScreen = () => {
           <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-3">
             {/* Towns/Cities */}
             <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-4">Top towns/cities</h4>
-              <div className="space-y-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-3">Top towns/cities</h4>
+              <div className="space-y-2.5">
                 {data.cities.map((city, i) => (
                   <div key={`city-${i}`}>
                     {isEditing ? (
-                      <input className="w-full h-7 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1.5" value={city.name} onChange={e => {
+                      <input className="w-full h-6 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1" value={city.name} onChange={e => {
                         const n = data.cities.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('cities', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1.5">{city.name}</p>
+                      <p className="text-[13px] text-foreground truncate mb-1">{city.name}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(city.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-7 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={city.pct} onChange={e => {
+                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={city.pct} onChange={e => {
                           const n = data.cities.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('cities', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{city.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{city.pct}%</span>
                       )}
                     </div>
                   </div>
@@ -497,27 +497,27 @@ const ViewsDetailScreen = () => {
 
             {/* Countries */}
             <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-4">Top countries</h4>
-              <div className="space-y-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-3">Top countries</h4>
+              <div className="space-y-2.5">
                 {data.countries.map((country, i) => (
                   <div key={`country-${i}`}>
                     {isEditing ? (
-                      <input className="w-full h-7 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1.5" value={country.name} onChange={e => {
+                      <input className="w-full h-6 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1" value={country.name} onChange={e => {
                         const n = data.countries.map((item, idx) => idx === i ? { ...item, name: e.target.value } : item); updateField('countries', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1.5">{country.name}</p>
+                      <p className="text-[13px] text-foreground truncate mb-1">{country.name}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(country.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-7 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={country.pct} onChange={e => {
+                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={country.pct} onChange={e => {
                           const n = data.countries.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('countries', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{country.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{country.pct}%</span>
                       )}
                     </div>
                   </div>
@@ -527,27 +527,27 @@ const ViewsDetailScreen = () => {
 
             {/* Age Ranges */}
             <div className="flex-shrink-0 w-[82vw] bg-background border border-border rounded-[14px] p-4">
-              <h4 className="text-[14px] font-bold text-foreground mb-4">Top age ranges</h4>
-              <div className="space-y-3">
+              <h4 className="text-[14px] font-bold text-foreground mb-3">Top age ranges</h4>
+              <div className="space-y-2.5">
                 {data.ageRanges.map((range, i) => (
                   <div key={`age-${i}`}>
                     {isEditing ? (
-                      <input className="w-full h-7 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1.5" value={range.range} onChange={e => {
+                      <input className="w-full h-6 text-[13px] text-foreground bg-secondary rounded px-2 outline-none mb-1" value={range.range} onChange={e => {
                         const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, range: e.target.value } : item); updateField('ageRanges', n);
                       }} />
                     ) : (
-                      <p className="text-[13px] text-foreground truncate mb-1.5">{range.range}</p>
+                      <p className="text-[13px] text-foreground truncate mb-1">{range.range}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[4px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(range.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-7 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={range.pct} onChange={e => {
+                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={range.pct} onChange={e => {
                           const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('ageRanges', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{range.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{range.pct}%</span>
                       )}
                     </div>
                   </div>
