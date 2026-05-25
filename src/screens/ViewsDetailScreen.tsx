@@ -569,7 +569,7 @@ const ViewsDetailScreen = () => {
                       <p className="text-[13px] text-foreground truncate mb-1.5">{g.name}</p>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
+                      <div className="flex-1 h-[6px] bg-secondary rounded-full overflow-hidden">
                         <div className="h-full rounded-full" style={{ ...pctBarStyle(g.pct), backgroundColor: g.color }} />
                       </div>
                       {isEditing ? (
