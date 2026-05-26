@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { X, Camera, Moon, Sun } from "lucide-react";
+import { X, Camera, Moon, Sun, Link2, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { fetchInstagramData, setConnectedUsername } from "@/lib/instagramApi";
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -60,6 +62,7 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
   const [avatarPreview, setAvatarPreview] = useState(profile.avatar);
   const [dashboardViews, setDashboardViews] = useState(initialDashboardViews || "");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [connecting, setConnecting] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== "undefined" && document.documentElement.classList.contains("dark")
   );
@@ -99,6 +102,32 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
 
   const handlePhotoChange = () => {
     fileInputRef.current?.click();
+  };
+
+  const USERNAME_RE = /^[a-zA-Z0-9._]{1,30}$/;
+
+  const handleConnect = async () => {
+    const clean = username.trim().replace(/^@/, "");
+    if (!USERNAME_RE.test(clean)) {
+      toast.error("Invalid username");
+      return;
+    }
+    setConnecting(true);
+    try {
+      const res = await fetchInstagramData(clean, "profile");
+      if (!res.profileOk || !res.profile?.username) {
+        toast.error("Account not found");
+        return;
+      }
+      setConnectedUsername(clean);
+      toast.success(`Connected @${clean} — cloning account...`);
+      // Trigger account clone event so the rest of the app syncs
+      try { window.dispatchEvent(new CustomEvent("ig-account-cloned", { detail: { username: clean } })); } catch {}
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to connect");
+    } finally {
+      setConnecting(false);
+    }
   };
 
   const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -228,7 +257,18 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Username</label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} className="h-10" />
+              <div className="flex items-center gap-2">
+                <Input value={username} onChange={(e) => setUsername(e.target.value)} className="h-10 flex-1" />
+                <button
+                  type="button"
+                  onClick={handleConnect}
+                  disabled={connecting || !username.trim()}
+                  className="h-10 px-3 rounded-md bg-[hsl(var(--ig-blue))] text-primary-foreground text-xs font-bold flex items-center gap-1 disabled:opacity-50 shrink-0"
+                >
+                  {connecting ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />}
+                  {connecting ? "..." : "Connect"}
+                </button>
+              </div>
             </div>
             <div>
               <div className="flex items-center justify-between">
