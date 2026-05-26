@@ -3,7 +3,7 @@ import { X, Camera, Moon, Sun, Link2, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { fetchInstagramData, setConnectedUsername } from "@/lib/instagramApi";
+import { cloneInstagramAccount } from "@/lib/applyInstagramToMock";
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -114,17 +114,12 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
     }
     setConnecting(true);
     try {
-      const res = await fetchInstagramData(clean, "profile");
-      if (!res.profileOk || !res.profile?.username) {
-        toast.error("Account not found");
-        return;
-      }
-      setConnectedUsername(clean);
-      toast.success(`Connected @${clean} — cloning account...`);
-      // Trigger account clone event so the rest of the app syncs
-      try { window.dispatchEvent(new CustomEvent("ig-account-cloned", { detail: { username: clean } })); } catch {}
+      toast.loading(`Cloning @${clean}...`, { id: "edit-connect" });
+      await cloneInstagramAccount(clean);
+      toast.success(`Connected @${clean}`, { id: "edit-connect" });
+      onClose();
     } catch (e: any) {
-      toast.error(e?.message || "Failed to connect");
+      toast.error(e?.message || "Failed to connect", { id: "edit-connect" });
     } finally {
       setConnecting(false);
     }
