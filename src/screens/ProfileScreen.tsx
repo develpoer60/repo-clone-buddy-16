@@ -123,81 +123,8 @@ const ProfileScreen = () => {
     account.profile === currentUser ||
     activeUsername.toLowerCase() === (currentUser.username || "").toLowerCase();
 
-  // Load media (thumbnails, videos) from Supabase for cross-device sync
-  useEffect(() => {
-    if (!isJust4abhii) return;
-    const profileUsername = (profile.username || "").toLowerCase();
-    (async () => {
-      try {
-        const { data: rows } = await (supabase as any)
-          .from('reels_data')
-          .select('post_index, data')
-          .eq('account', 'just4abhii')
-          .order('post_index');
-        if (!rows || rows.length === 0) return;
-        setReelsData(prev => {
-          const updated = [...prev];
-          const hasProfileScopedRows = profileUsername !== "just4abhii" && rows.some((row: any) => {
-            const sourceUsername = typeof row.data?.sourceUsername === 'string' ? row.data.sourceUsername.toLowerCase() : "";
-            return sourceUsername === profileUsername;
-          });
-          for (const row of rows) {
-            const idx = row.post_index;
-            const d = row.data as Record<string, unknown>;
-            const sourceUsername = typeof d.sourceUsername === 'string' ? d.sourceUsername.toLowerCase() : "";
-            if (hasProfileScopedRows && sourceUsername !== profileUsername) continue;
-            if (idx >= 0 && idx < updated.length) {
-              updated[idx] = applyOverrideToReel(updated[idx], d);
-            }
-          }
-          saveReelsData(updated);
-          return updated;
-        });
-      } catch (err) {
-        console.warn('[Profile] Failed to load media from Supabase:', err);
-      }
-    })();
-  }, [isJust4abhii, profile.username]);
-
-  useEffect(() => {
-    const syncClonedInstagram = () => {
-      if (!isJust4abhii) return;
-      const profileUsername = (profile.username || "").toLowerCase();
-      (async () => {
-        const overrides = await getAllOverrides("just4abhii");
-        setReelsData(() => {
-          const updated = [...loadReelsData()];
-          const hasProfileScopedOverrides = profileUsername !== "just4abhii" && Object.values(overrides).some((override) => {
-            const sourceUsername = typeof override.sourceUsername === "string" ? override.sourceUsername.toLowerCase() : "";
-            return sourceUsername === profileUsername;
-          });
-          Object.entries(overrides).forEach(([idxKey, override]) => {
-            const idx = Number(idxKey);
-            const sourceUsername = typeof override.sourceUsername === "string" ? override.sourceUsername.toLowerCase() : "";
-            if (hasProfileScopedOverrides && sourceUsername !== profileUsername) return;
-            if (idx >= 0 && idx < updated.length) updated[idx] = applyOverrideToReel(updated[idx], override);
-          });
-          saveReelsData(updated);
-          return updated;
-        });
-      })();
-    };
-    const syncOnFocus = () => {
-      if (!isJust4abhii) return;
-      setReelsData(loadReelsData());
-    };
-
-    window.addEventListener("ig-account-cloned", syncClonedInstagram as EventListener);
-    window.addEventListener("reel-insights-updated", syncClonedInstagram as EventListener);
-    window.addEventListener("focus", syncOnFocus);
-    document.addEventListener("visibilitychange", syncOnFocus);
-    return () => {
-      window.removeEventListener("ig-account-cloned", syncClonedInstagram as EventListener);
-      window.removeEventListener("reel-insights-updated", syncClonedInstagram as EventListener);
-      window.removeEventListener("focus", syncOnFocus);
-      document.removeEventListener("visibilitychange", syncOnFocus);
-    };
-  }, [isJust4abhii, profile.username]);
+  // Remote sync disabled: edits persist locally and are not overwritten by
+  // Supabase fetches. Only the user's manual edits update state.
 
   const getThumb = (post: { thumbnail: string; videoUrl?: string }) => {
     // Always prioritize user-set thumbnail

@@ -325,62 +325,9 @@ const ReelInsightsScreen = () => {
     account.profile.username, reelsAccountKey, postIndex,
   ]);
 
-  // ── Load from Supabase on mount (non-blocking) ─────────────────────────────
-  useEffect(() => {
-    (async () => {
-      try {
-        const d = await getOverride(reelsAccountKey, postIndex);
-        if (!d) return;
-        setSavedOverride(d);
-        if (d.views != null) setEditViews(d.views as number);
-        if (d.likes != null) setEditLikes(d.likes as number);
-        if (d.comments != null) setEditComments(d.comments as number);
-        if (d.shares != null) setEditShares(d.shares as number);
-        if (d.saves != null) setEditSaves(d.saves as number);
-        if (d.reposts != null) setEditReposts(d.reposts as number);
-        if (d.followerViewsPct != null) setEditFollowerPct(d.followerViewsPct as number);
-        if (d.genderMale != null) setEditGenderMale(d.genderMale as number);
-        if (d.viewRatePast3Sec != null) setEditViewRate(d.viewRatePast3Sec as number);
-        if (d.graphStartDate) setEditStartDate(d.graphStartDate as string);
-        if (d.displayDate) setEditDisplayDate(d.displayDate as string);
-        if (d.duration) setEditDuration(d.duration as string);
-        if (d.watchTime) setEditWatchTime(d.watchTime as string);
-        if (d.avgWatchTime) setEditAvgWatchTime(d.avgWatchTime as string);
-        if (d.skipRate != null) setEditSkipRate(d.skipRate as number);
-        if (d.typicalSkipRate != null) setEditTypicalSkipRate(d.typicalSkipRate as number);
-        if (d.typicalViewRate != null) setEditTypicalViewRate(d.typicalViewRate as number);
-        if (d.monetisationStatus && typeof d.monetisationStatus === 'string') setMonetisationStatus(d.monetisationStatus);
-        if (d.retentionCurve) setEditRetentionCurve(d.retentionCurve as { t: string; pct: number }[]);
-        if (d.engagementCurve) setEditEngagementCurve(d.engagementCurve as { t: string; pct: number }[]);
-        if (d.typicalRetentionCurve) setTypicalRetentionCurve(d.typicalRetentionCurve as { t: string; pct: number }[]);
-        if (d.customGraphData) setCustomGraphData(d.customGraphData as { day: string; thisReel: number; typical: number }[]);
-        if (d.yCenter != null) setEditYCenter(d.yCenter as number);
-        if (d.yTop != null) setEditYTop(d.yTop as number);
-        if (d.engagementYCenter != null) setEditEngagementYCenter(d.engagementYCenter as number);
-        if (d.engagementYTop != null) setEditEngagementYTop(d.engagementYTop as number);
-        if (d.editTypicalTop != null) setEditTypicalTop(d.editTypicalTop as number);
-        if (d.xDate1) setEditXDate1(d.xDate1 as string);
-        if (d.xDate2) setEditXDate2(d.xDate2 as string);
-        if (d.xDate3) setEditXDate3(d.xDate3 as string);
-        if (d.timeRangeMode) setTimeRangeMode(d.timeRangeMode as 'custom' | '12h' | '24h');
-        if (d.showGraph != null) setShowGraph(d.showGraph as boolean);
-        if (d.graphYMax != null) setEditGraphYMax(d.graphYMax as number);
-        if (Array.isArray(d.sources) && (d.sources as unknown[]).length > 0) setEditSources((d.sources as { name: string; pct: number }[]).slice(0, 4));
-        if (Array.isArray(d.countries) && (d.countries as unknown[]).length > 0) setEditCountries(d.countries as { name: string; pct: number }[]);
-        if (Array.isArray(d.ageGroups) && (d.ageGroups as unknown[]).length > 0) setEditAgeGroups(d.ageGroups as { range: string; pct: number }[]);
-        if (d.accountsReached != null) setEditAccountsReached(d.accountsReached as number);
-        if (d.follows != null) setEditFollows(d.follows as number);
-        if (d.thumbnail) setPostImage(d.thumbnail as string);
-        if (d.videoUrl) setPostVideoUrl(d.videoUrl as string);
-        if (d.caption) setPostCaption(d.caption as string);
-        if (d.retentionImage) setRetentionImageUrl(d.retentionImage as string);
-        if (d.audienceText) setEditAudienceText(d.audienceText as string);
-        if (d.profileVisits != null) setEditProfileVisits(d.profileVisits as number);
-      } catch (e) {
-        console.warn('[Supabase] Load failed, using localStorage data:', e);
-      }
-    })();
-  }, [reelsAccountKey, postIndex]);
+  // Remote Supabase load disabled: user's local edits should persist and
+  // never be overwritten by remote fetches. State is hydrated from
+  // localStorage via initial useState defaults only.
 
   // Live-sync: when ReelDetailScreen (or anywhere else) updates a reel's
   // insights, mirror the changes here so the Summary "Views" card and metric
