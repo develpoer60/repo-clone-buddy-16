@@ -876,8 +876,11 @@ const compactNum = (v: unknown): number => {
   return Math.round(base * mult);
 };
 
-async function callRapid(path: string, init: RequestInit, ctx?: ReqCtx) {
-  const url = `https://${RAPIDAPI_HOST}${path}`;
+const LOOTER2_HOST = "instagram-looter2.p.rapidapi.com";
+
+async function callRapid(path: string, init: RequestInit, ctx?: ReqCtx, hostOverride?: string) {
+  const host = hostOverride || RAPIDAPI_HOST;
+  const url = `https://${host}${path}`;
   const startedAt = Date.now();
   let status: "ok" | "err" = "ok";
   let errMsg: string | undefined;
@@ -888,7 +891,7 @@ async function callRapid(path: string, init: RequestInit, ctx?: ReqCtx) {
       headers: {
         ...(init.headers ?? {}),
         "x-rapidapi-key": activeKey,
-        "x-rapidapi-host": RAPIDAPI_HOST,
+        "x-rapidapi-host": host,
       },
       signal: AbortSignal.timeout(40000),
     });
@@ -931,20 +934,21 @@ async function callRapid(path: string, init: RequestInit, ctx?: ReqCtx) {
 
 // Try multiple endpoint shapes (different RapidAPI providers use different paths/params)
 async function tryEndpoints(
-  variants: Array<{ path: string; method?: "GET" | "POST"; query?: Record<string, string>; body?: Record<string, string> }>,
+  variants: Array<{ path: string; method?: "GET" | "POST"; query?: Record<string, string>; body?: Record<string, string>; host?: string }>,
   ctx?: ReqCtx,
-): Promise<{ data: any; variant: { path: string; method?: "GET" | "POST"; query?: Record<string, string>; body?: Record<string, string> } }> {
+): Promise<{ data: any; variant: { path: string; method?: "GET" | "POST"; query?: Record<string, string>; body?: Record<string, string>; host?: string } }> {
   let lastErr: any;
   for (const v of variants) {
     try {
-      const u = new URL(`https://${RAPIDAPI_HOST}${v.path}`);
+      const host = v.host || RAPIDAPI_HOST;
+      const u = new URL(`https://${host}${v.path}`);
       Object.entries(v.query ?? {}).forEach(([k, val]) => u.searchParams.set(k, val));
       const init: RequestInit = { method: v.method ?? "GET" };
       if (v.body) {
         init.body = JSON.stringify(v.body);
         init.headers = { "Content-Type": "application/json" };
       }
-      return { data: await callRapid(u.pathname + u.search, init, ctx), variant: v };
+      return { data: await callRapid(u.pathname + u.search, init, ctx, v.host), variant: v };
     } catch (e) {
       lastErr = e;
     }
