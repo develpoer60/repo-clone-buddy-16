@@ -1395,6 +1395,7 @@ async function fetchProfile(username: string, ctx?: ReqCtx) {
   let webRaw: any = null;
   try {
     const raw = await tryEndpoints([
+      { path: "/profile", query: { username }, host: LOOTER2_HOST },
       { path: "/api/instagram/userInfo", method: "POST", body: { username } },
       { path: "/api/instagram/userInfoByUsername", method: "POST", body: { username } },
       { path: "/v1/info", query: { username_or_id_or_url: username } },
