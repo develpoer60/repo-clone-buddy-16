@@ -402,11 +402,17 @@ const ProfileScreen = () => {
         saveReelsData(currentReels);
       }
 
-      // If username changed, update active
-      if (data.username !== activeUsername) {
-        mockAccounts[data.username] = acc;
-        delete mockAccounts[activeUsername];
-        setActiveUsername(data.username);
+      // If username actually changed (user ne khud edit kiya), tab hi rename
+      // Note: compare with profile.username (modal me jo initially tha) — activeUsername
+      // slot key ho sakta hai jo profile.username se already alag ho.
+      const prevUsername = profile.username;
+      if (data.username && data.username !== prevUsername && data.username !== activeUsername) {
+        // Don't clobber an existing account with the same username
+        if (!mockAccounts[data.username]) {
+          mockAccounts[data.username] = acc;
+          delete mockAccounts[activeUsername];
+          setActiveUsername(data.username);
+        }
       }
     }
     // Also update currentUser if it's the main account
