@@ -96,10 +96,16 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   if (slot) {
     Object.assign(slot.profile, profilePatch);
     slot.posts = postItems;
-    // Clear stale display overrides so cloned counts are shown
-    (slot as any).postsDisplay = undefined;
-    (slot as any).followersDisplay = undefined;
-    (slot as any).followingDisplay = undefined;
+    // Set display strings to formatted Instagram-style counts (e.g. 11.3K)
+    const fmt = (n: number) => {
+      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+      return String(n);
+    };
+    (slot as any).postsDisplay = fmt(profilePatch.posts);
+    (slot as any).followersDisplay = fmt(profilePatch.followers);
+    (slot as any).followingDisplay = fmt(profilePatch.following);
     (slot as any).dashboardViews = undefined;
     slot.highlights = highlights.length
       ? highlights.slice(0, 8).map((h) => ({
