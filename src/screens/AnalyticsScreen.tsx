@@ -71,7 +71,7 @@ const AnalyticsScreen = () => {
   ];
 
   return (
-    <div className="pb-24 min-h-screen bg-background select-none overflow-x-hidden relative text-foreground">
+    <div className="pb-4 min-h-screen bg-background select-none overflow-x-hidden relative text-foreground">
       {/* Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between px-4 h-[48px] bg-background">
         <div className="flex items-center gap-4">
