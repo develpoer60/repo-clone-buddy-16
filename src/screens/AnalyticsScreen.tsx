@@ -86,8 +86,8 @@ const AnalyticsScreen = () => {
               <Check size={18} strokeWidth={3} />
             </button>
           )}
-          <button onClick={() => navigate('/analytics/settings')} className="w-[26px] h-[26px] flex items-center justify-center">
-            <img src={iconSettingsGear} alt="Settings" className="w-[24px] h-[24px] object-contain dark:invert" />
+          <button onClick={() => navigate('/analytics/settings')} className="w-[32px] h-[32px] flex items-center justify-center">
+            <img src={iconSettingsGear} alt="Settings" className="w-[30px] h-[30px] object-contain dark:invert" />
           </button>
         </div>
       </header>
