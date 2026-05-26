@@ -1497,6 +1497,7 @@ async function fetchPosts(
   // so we don't burn quota & latency. Retry the real endpoint a few times with
   // small backoff on transient 500s before giving up.
   const variants = [
+    { path: "/profile", query: { username }, host: LOOTER2_HOST },
     { path: "/api/instagram/posts", method: "POST" as const, body: { username } },
   ];
   let lastErr: any;
