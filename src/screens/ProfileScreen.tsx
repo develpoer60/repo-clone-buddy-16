@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearAuthSession } from "@/lib/auth";
 import HugeRepostIcon from "@/components/icons/RepostIcon";
 import { applyOverrideToReel, getAllOverrides } from "@/lib/reelsDataStore";
+import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 
 const ProfileScreen = () => {
   const [activeTab, setActiveTab] = useState("posts");
@@ -99,9 +100,19 @@ const ProfileScreen = () => {
   // Settings menu state
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  // Bump on ig-account-cloned / username changes so memos recompute
+  const cloneVersion = useActiveUsernameVersion();
+
+  // Reload local reels when an account is cloned so posts grid refreshes
+  useEffect(() => {
+    const onCloned = () => setReelsData(loadReelsData());
+    window.addEventListener("ig-account-cloned", onCloned);
+    return () => window.removeEventListener("ig-account-cloned", onCloned);
+  }, []);
+
   const account: MockAccount = useMemo(() => {
     return mockAccounts[activeUsername] || mockAccounts["b4by_4ngel_"];
-  }, [activeUsername, highlightVersion, dashboardVersion]);
+  }, [activeUsername, highlightVersion, dashboardVersion, cloneVersion]);
 
   const profile = account.profile;
   const highlights = account.highlights;
