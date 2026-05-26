@@ -49,7 +49,34 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     const views = Math.max(0, Number(m.views) || 0);
     const likes = Math.max(0, Number(m.likes) || 0);
     const comments = Math.max(0, Number(m.comments) || 0);
-    const shares = Math.max(0, Number(m.shares) || 0);
+    const scrapedShares = Math.max(0, Number(m.shares) || 0);
+
+    // Instagram's public API does NOT expose saves / shares / reposts publicly.
+ // Real IG dashboard mein ye values hoti hain, isliye realistic estimates banate hain
+    // based on typical engagement ratios (views & likes ke hisaab se).
+    // Per-post deterministic jitter so same post always shows same value.
+    const seed = (Number(m.takenAt) || index + 1) >>> 0;
+    const rand = (salt: number) => {
+      const x = Math.sin(seed * 9301 + salt * 49297) * 233280;
+      return x - Math.floor(x); // 0..1
+    };
+    // Saves: ~4-9% of views (reels save rate)
+    const saveRate = 0.04 + rand(1) * 0.05;
+    const saves = views > 0
+      ? Math.round(views * saveRate)
+      : Math.round(likes * (0.18 + rand(1) * 0.12));
+    // Shares: use scraped if available, else ~1.5-3.5% of views
+    const shareRate = 0.015 + rand(2) * 0.02;
+    const shares = scrapedShares > 0
+      ? scrapedShares
+      : views > 0
+        ? Math.round(views * shareRate)
+        : Math.round(likes * (0.08 + rand(2) * 0.06));
+    // Reposts: ~0.4-1.2% of views
+    const repostRate = 0.004 + rand(3) * 0.008;
+    const reposts = views > 0
+      ? Math.round(views * repostRate)
+      : Math.round(likes * (0.02 + rand(3) * 0.03));
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl || undefined,
@@ -62,8 +89,8 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
         likes,
         comments,
         shares,
-        reposts: 0,
-        saves: 0,
+        reposts,
+        saves,
         watchTime: "0m",
         avgWatchTime: "0s",
         followerViewsPct: [42, 38, 55, 48, 35, 60, 45, 50, 40, 52, 36, 58, 44, 39, 47, 53, 41, 56, 43, 49][index % 20] || 45,
