@@ -80,14 +80,17 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
 
   // Apply to the canonical "just4abhii" slot which the UI uses everywhere.
   // We REPLACE posts entirely (no padding from previous account) to avoid leakage.
+  const realPosts = p.postsCount || 0;
+  const realFollowers = p.followers || 0;
+  const realFollowing = p.following || 0;
   const profilePatch = {
     username: p.username,
     fullName: p.fullName || p.username,
     avatar: proxyIgImage(p.avatarUrl) || p.avatarUrl || currentUser.avatar,
     bio: p.bio || "",
-    posts: Math.max(p.postsCount || 0, postItems.length),
-    followers: p.followers || 0,
-    following: p.following || 0,
+    posts: realPosts || postItems.length,
+    followers: realFollowers,
+    following: realFollowing,
     isVerified: !!p.isVerified,
     website: p.externalUrl || "",
   };
@@ -103,9 +106,9 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
       if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
       return String(n);
     };
-    (slot as any).postsDisplay = fmt(profilePatch.posts);
-    (slot as any).followersDisplay = fmt(profilePatch.followers);
-    (slot as any).followingDisplay = fmt(profilePatch.following);
+    (slot as any).postsDisplay = fmt(realPosts || postItems.length);
+    (slot as any).followersDisplay = fmt(realFollowers);
+    (slot as any).followingDisplay = fmt(realFollowing);
     (slot as any).dashboardViews = undefined;
     slot.highlights = highlights.length
       ? highlights.slice(0, 8).map((h) => ({
