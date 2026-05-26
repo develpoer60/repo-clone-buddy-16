@@ -1187,6 +1187,7 @@ function pickItems(rawIn: any): any[] {
     raw?.user?.edge_owner_to_timeline_media?.edges ??
     raw?.user?.media?.nodes ??
     raw?.graphql?.user?.edge_owner_to_timeline_media?.edges ??
+    raw?.edge_owner_to_timeline_media?.edges ??
     raw?.data?.items ??
     raw?.data?.posts ??
     raw?.data?.reels ??
