@@ -466,9 +466,9 @@ const ViewsDetailScreen = () => {
 
           <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-2">
             {/* Towns/Cities */}
-            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-3">
+            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-5">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top towns/cities</h4>
-              <div className="space-y-0">
+              <div className="space-y-2">
                 {data.cities.map((city, i) => (
                   <div key={`city-${i}`}>
                     {isEditing ? (
@@ -496,9 +496,9 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Countries */}
-            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-3">
+            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-5">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top countries</h4>
-              <div className="space-y-0">
+              <div className="space-y-2">
                 {data.countries.map((country, i) => (
                   <div key={`country-${i}`}>
                     {isEditing ? (
@@ -526,9 +526,9 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Age Ranges */}
-            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-3">
+            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-5">
               <h4 className="text-[14px] font-bold text-foreground mb-2.5">Top age ranges</h4>
-              <div className="space-y-0">
+              <div className="space-y-2">
                 {data.ageRanges.map((range, i) => (
                   <div key={`age-${i}`}>
                     {isEditing ? (
@@ -556,9 +556,9 @@ const ViewsDetailScreen = () => {
             </div>
 
             {/* Gender */}
-            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-3">
+            <div className="flex-shrink-0 w-[92%] bg-background border border-border rounded-[14px] px-4 py-5">
               <h4 className="text-[14px] font-bold text-foreground mb-3">Gender</h4>
-              <div className="space-y-0">
+              <div className="space-y-2">
                 {data.gender.map((g, i) => (
                   <div key={`gender-${i}`}>
                     {isEditing ? (
