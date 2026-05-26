@@ -160,7 +160,7 @@ const ReelInsightsScreen = () => {
 
   const [viewsFilter, setViewsFilter] = useState("All");
   const filterOrder = ["All", "Followers", "Non-followers"];
-  const [audienceTab, setAudienceTab] = useState("Gender");
+  const [audienceTab, setAudienceTab] = useState("Age");
 
   // Editable state - all values can be long-pressed to edit
   const [editViews, setEditViews] = useState(ins?.views && ins.views > 0 ? ins.views : fallbackViews);
