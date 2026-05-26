@@ -57,8 +57,8 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
   const [following, setFollowing] = useState(initialFollowingDisplay || String(profile.following));
   const [storyNote, setStoryNote] = useState(initialStoryNote || "");
   const [category, setCategory] = useState(initialCategory || "");
-  // Default OFF — user explicitly toggle karega tab hi category dikhegi
-  const [showCategory, setShowCategory] = useState(false);
+  // Agar category pehle se set hai to ON, warna OFF (user explicitly enable kare)
+  const [showCategory, setShowCategory] = useState(!!initialCategory);
   const [isVerified, setIsVerified] = useState(!!profile.isVerified);
   const [avatarPreview, setAvatarPreview] = useState(profile.avatar);
   const [dashboardViews, setDashboardViews] = useState(initialDashboardViews || "");
@@ -94,7 +94,7 @@ const EditProfileModal = ({ isOpen, onClose, profile, storyNote: initialStoryNot
       setFollowing(initialFollowingDisplay || String(profile.following));
       setStoryNote(initialStoryNote || "");
       setCategory(initialCategory || "");
-      setShowCategory(false);
+      setShowCategory(!!initialCategory);
       setIsVerified(!!profile.isVerified);
       setAvatarPreview(profile.avatar);
       setDashboardViews(initialDashboardViews || "");
