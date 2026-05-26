@@ -103,6 +103,13 @@ const ProfileScreen = () => {
   // Bump on ig-account-cloned / username changes so memos recompute
   const cloneVersion = useActiveUsernameVersion();
 
+  // Reload local reels when an account is cloned so posts grid refreshes
+  useEffect(() => {
+    const onCloned = () => setReelsData(loadReelsData());
+    window.addEventListener("ig-account-cloned", onCloned);
+    return () => window.removeEventListener("ig-account-cloned", onCloned);
+  }, []);
+
   const account: MockAccount = useMemo(() => {
     return mockAccounts[activeUsername] || mockAccounts["b4by_4ngel_"];
   }, [activeUsername, highlightVersion, dashboardVersion, cloneVersion]);
