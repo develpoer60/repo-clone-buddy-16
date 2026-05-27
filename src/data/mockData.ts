@@ -521,7 +521,7 @@ const loadProfileOverrides = () => {
           // Username was changed — create entry with saved data
           acc = {
             profile: { ...currentUser, ...d.profile },
-            posts: mockAccounts["just4abhii"]?.posts || [],
+            posts: d.posts || mockAccounts["just4abhii"]?.posts || [],
             highlights: d.highlights || [],
             storyNote: d.storyNote,
             category: d.category,
@@ -534,6 +534,7 @@ const loadProfileOverrides = () => {
         }
         if (acc) {
           if (d.profile) Object.assign(acc.profile, d.profile);
+          if (Array.isArray(d.posts) && d.posts.length) acc.posts = d.posts;
           if (d.storyNote !== undefined) acc.storyNote = d.storyNote;
           if (d.category !== undefined) acc.category = d.category;
           if (d.dashboardViews !== undefined) acc.dashboardViews = d.dashboardViews;
@@ -566,6 +567,7 @@ export const saveProfileOverrides = () => {
     for (const [username, acc] of Object.entries(mockAccounts)) {
       overrides[username] = {
         profile: { ...acc.profile },
+        posts: acc.posts,
         storyNote: acc.storyNote,
         category: acc.category,
         dashboardViews: acc.dashboardViews,
