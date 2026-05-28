@@ -139,6 +139,19 @@ const ViewsDetailScreen = () => {
     setData(prev => ({ ...prev, [field]: value }));
   };
 
+  // Auto-calc helpers: keep follower/non-follower percentages summing to 100
+  // as the user types, so the editor reflects real-time math.
+  const updateFollowerPct = (raw: number) => {
+    const v = clampPct(Number.isFinite(raw) ? raw : 0);
+    const other = Math.round((100 - v) * 10) / 10;
+    setData(prev => ({ ...prev, followerPct: v, nonFollowerPct: other }));
+  };
+  const updateNonFollowerPct = (raw: number) => {
+    const v = clampPct(Number.isFinite(raw) ? raw : 0);
+    const other = Math.round((100 - v) * 10) / 10;
+    setData(prev => ({ ...prev, nonFollowerPct: v, followerPct: other }));
+  };
+
   const handleImageUpload = (index: number) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -285,7 +298,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateField('followerPct', parseFloat(e.target.value) || 0)} />
+              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
               <span className="text-[14px] text-foreground">{data.followerPct}%</span>
             )}
@@ -296,7 +309,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Non-followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateField('nonFollowerPct', parseFloat(e.target.value) || 0)} />
+              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateNonFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
               <span className="text-[14px] text-foreground">{data.nonFollowerPct}%</span>
             )}
