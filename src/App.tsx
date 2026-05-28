@@ -65,18 +65,20 @@ const App = () => {
     }
   }, [authed]);
 
-  // Allow toggling dark mode via ?theme=dark or ?theme=light in the URL
+  // Allow toggling dark mode via ?theme=dark or ?theme=light in the URL.
+  // Otherwise honor any persisted preference from localStorage so the
+  // selected theme survives page reloads.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const theme = params.get("theme");
+    const urlTheme = params.get("theme");
+    const stored = (() => { try { return localStorage.getItem("theme"); } catch { return null; } })();
+    const theme = urlTheme || stored;
     if (theme === "dark") {
       document.documentElement.classList.add("dark");
+      try { localStorage.setItem("theme", "dark"); } catch {}
     } else if (theme === "light") {
       document.documentElement.classList.remove("dark");
-    } else {
-      // Default: light mode. Clear any stale persisted dark setting.
-      document.documentElement.classList.remove("dark");
-      localStorage.removeItem("theme");
+      try { localStorage.setItem("theme", "light"); } catch {}
     }
   }, []);
 
