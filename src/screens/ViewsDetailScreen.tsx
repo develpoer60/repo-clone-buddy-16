@@ -98,19 +98,10 @@ const ViewsDetailScreen = () => {
     return data.topContent;
   }, [data.topContent, isEditing, usernameVersion]);
 
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const startPress = useCallback(() => {
-    if (isEditing) return;
-    longPressTimer.current = setTimeout(() => {
-      setIsEditing(true);
-      if (window.navigator.vibrate) window.navigator.vibrate(50);
-    }, 2000);
-  }, [isEditing]);
-
-  const endPress = useCallback(() => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-  }, []);
+  // Edit mode is only entered intentionally via a double-click/tap on the
+  // screen title. We deliberately avoid long-press body triggers so that
+  // screen recordings or normal scrolling never flip the screen into the
+  // editor.
 
   const saveChanges = () => {
     try {
@@ -146,6 +137,19 @@ const ViewsDetailScreen = () => {
 
   const updateField = (field: keyof ViewsData, value: any) => {
     setData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Auto-calc helpers: keep follower/non-follower percentages summing to 100
+  // as the user types, so the editor reflects real-time math.
+  const updateFollowerPct = (raw: number) => {
+    const v = clampPct(Number.isFinite(raw) ? raw : 0);
+    const other = Math.round((100 - v) * 10) / 10;
+    setData(prev => ({ ...prev, followerPct: v, nonFollowerPct: other }));
+  };
+  const updateNonFollowerPct = (raw: number) => {
+    const v = clampPct(Number.isFinite(raw) ? raw : 0);
+    const other = Math.round((100 - v) * 10) / 10;
+    setData(prev => ({ ...prev, nonFollowerPct: v, followerPct: other }));
   };
 
   const handleImageUpload = (index: number) => {
@@ -203,7 +207,10 @@ const ViewsDetailScreen = () => {
             <button onClick={() => navigate('/analytics')} className="text-foreground">
               <ArrowLeft size={24} strokeWidth={2} />
             </button>
-            <h1 className="text-[16px] font-bold text-foreground cursor-pointer" onClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}>Views</h1>
+            <h1
+              className="text-[16px] font-bold text-foreground select-none"
+              onDoubleClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}
+            >Views</h1>
           </div>
           <div className="flex items-center gap-3">
             {isEditing && (
@@ -233,13 +240,7 @@ const ViewsDetailScreen = () => {
         <div className="h-[0.5px] bg-border" />
       </header>
 
-      <div
-        onTouchStart={startPress}
-        onTouchEnd={endPress}
-        onMouseDown={startPress}
-        onMouseUp={endPress}
-        onMouseLeave={endPress}
-      >
+      <div>
         {/* Donut Chart */}
         <div className="flex justify-center pt-4 pb-6">
           <div className="relative w-[210px] h-[210px]">
@@ -297,7 +298,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateField('followerPct', parseFloat(e.target.value) || 0)} />
+              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
               <span className="text-[14px] text-foreground">{data.followerPct}%</span>
             )}
@@ -308,7 +309,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Non-followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateField('nonFollowerPct', parseFloat(e.target.value) || 0)} />
+              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateNonFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
               <span className="text-[14px] text-foreground">{data.nonFollowerPct}%</span>
             )}
@@ -376,13 +377,19 @@ const ViewsDetailScreen = () => {
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#D946EF]" />
                       <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].followerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                        const n = [...data.contentTypes];
+                        const f = parseFloat(e.target.value) || 0;
+                        n[i] = { ...n[i], followerPct: f, total: Math.round((f + n[i].nonFollowerPct) * 10) / 10 };
+                        updateField('contentTypes', n);
                       }} />
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#6C3AED]" />
                       <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].nonFollowerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                        const n = [...data.contentTypes];
+                        const nf = parseFloat(e.target.value) || 0;
+                        n[i] = { ...n[i], nonFollowerPct: nf, total: Math.round((n[i].followerPct + nf) * 10) / 10 };
+                        updateField('contentTypes', n);
                       }} />
                     </div>
                   </div>

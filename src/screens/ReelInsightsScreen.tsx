@@ -182,7 +182,19 @@ const ReelInsightsScreen = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const [graphEditorOpen, setGraphEditorOpen] = useState(false);
-  const [customGraphData, setCustomGraphData] = useState<{ day: string; thisReel: number; typical: number }[] | null>(null);
+  // Restore a previously-saved custom graph from localStorage on mount so
+  // user-drawn views graphs persist across refreshes.
+  const [customGraphData, setCustomGraphData] = useState<{ day: string; thisReel: number; typical: number }[] | null>(() => {
+    const vot: any = ins?.viewsOverTime;
+    if (Array.isArray(vot) && vot.length >= 5 && vot.some((d: any) => typeof d?.thisReel === "number")) {
+      return vot.map((d: any) => ({
+        day: d.day ?? "",
+        thisReel: typeof d.thisReel === "number" ? d.thisReel : 0,
+        typical: typeof d.typical === "number" ? d.typical : 0,
+      }));
+    }
+    return null;
+  });
   const [editTypicalTop, setEditTypicalTop] = useState(Math.round((ins?.views ?? 1000) * 0.55));
   const [editGraphYMax, setEditGraphYMax] = useState<number | null>(null);
 

@@ -56,19 +56,8 @@ const InteractionsDetailScreen = () => {
   const usernameVersion = useActiveUsernameVersion();
   const topReels = useMemo(() => isEditing ? data.topReels : getInsightTopReels("likes", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topReels, isEditing, usernameVersion]);
 
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const startPress = useCallback(() => {
-    if (isEditing) return;
-    longPressTimer.current = setTimeout(() => {
-      setIsEditing(true);
-      if (window.navigator.vibrate) window.navigator.vibrate(50);
-    }, 2000);
-  }, [isEditing]);
-
-  const endPress = useCallback(() => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
-  }, []);
+  // Edit mode only via double-click on the title — no body long-press so
+  // screen recordings and normal interaction never auto-enter edit mode.
 
   const saveChanges = () => {
     localStorage.setItem("ig_interactions_detail_data_v2", JSON.stringify(data));
@@ -116,7 +105,10 @@ const InteractionsDetailScreen = () => {
             <button onClick={() => navigate('/analytics')} className="text-foreground">
               <ArrowLeft size={24} strokeWidth={2} />
             </button>
-            <h1 className="text-[16px] font-bold text-foreground cursor-pointer" onClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}>Interactions</h1>
+            <h1
+              className="text-[16px] font-bold text-foreground select-none"
+              onDoubleClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}
+            >Interactions</h1>
           </div>
           <div className="flex items-center gap-3">
             {isEditing && (
@@ -146,13 +138,7 @@ const InteractionsDetailScreen = () => {
         <div className="h-[0.5px] bg-border" />
       </header>
 
-      <div
-        onTouchStart={startPress}
-        onTouchEnd={endPress}
-        onMouseDown={startPress}
-        onMouseUp={endPress}
-        onMouseLeave={endPress}
-      >
+      <div>
         {/* Donut Chart */}
         <div className="flex justify-center pt-4 pb-6">
           <div className="relative w-[210px] h-[210px]">
