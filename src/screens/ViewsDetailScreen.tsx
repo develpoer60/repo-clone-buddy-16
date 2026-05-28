@@ -307,7 +307,7 @@ const ViewsDetailScreen = () => {
             {isEditing ? (
               <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
-              <span className="text-[14px] text-foreground">{data.followerPct}%</span>
+              <span className="text-[14px] text-foreground">{fmtPct(data.followerPct)}%</span>
             )}
           </div>
           <div className="flex items-center justify-between">
@@ -318,7 +318,7 @@ const ViewsDetailScreen = () => {
             {isEditing ? (
               <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateNonFollowerPct(parseFloat(e.target.value) || 0)} />
             ) : (
-              <span className="text-[14px] text-foreground">{data.nonFollowerPct}%</span>
+              <span className="text-[14px] text-foreground">{fmtPct(data.nonFollowerPct)}%</span>
             )}
           </div>
         </div>
@@ -372,7 +372,7 @@ const ViewsDetailScreen = () => {
                       <input className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={e => {
                         const n = [...data.contentTypes]; n[i].total = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
                       }} />
-                    ) : `${type.total}%`}
+                    ) : `${fmtPct(type.total)}%`}
                   </span>
                 </div>
                 <div className="h-[8px] w-full bg-secondary rounded-full flex overflow-hidden">
@@ -500,7 +500,7 @@ const ViewsDetailScreen = () => {
                           const n = data.cities.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('cities', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{city.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(city.pct)}%</span>
                       )}
                     </div>
                   </div>
@@ -530,7 +530,7 @@ const ViewsDetailScreen = () => {
                           const n = data.countries.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('countries', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{country.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(country.pct)}%</span>
                       )}
                     </div>
                   </div>
@@ -560,7 +560,7 @@ const ViewsDetailScreen = () => {
                           const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('ageRanges', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{range.pct}%</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(range.pct)}%</span>
                       )}
                     </div>
                   </div>
@@ -590,7 +590,7 @@ const ViewsDetailScreen = () => {
                           const n = data.gender.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('gender', n);
                         }} />
                       ) : (
-                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{g.pct}%</span>
+                        <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{fmtPct(g.pct)}%</span>
                       )}
                     </div>
                   </div>
