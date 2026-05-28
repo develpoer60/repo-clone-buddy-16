@@ -177,7 +177,7 @@ const InteractionsDetailScreen = () => {
             {isEditing ? (
               <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateField('followerPct', parseFloat(e.target.value) || 0)} />
             ) : (
-              <span className="text-[14px] text-foreground">{data.followerPct}%</span>
+              <span className="text-[14px] text-foreground">{(Number(data.followerPct)||0).toFixed(1)}%</span>
             )}
           </div>
           <div className="flex items-center justify-between">
@@ -188,7 +188,7 @@ const InteractionsDetailScreen = () => {
             {isEditing ? (
               <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateField('nonFollowerPct', parseFloat(e.target.value) || 0)} />
             ) : (
-              <span className="text-[14px] text-foreground">{data.nonFollowerPct}%</span>
+              <span className="text-[14px] text-foreground">{(Number(data.nonFollowerPct)||0).toFixed(1)}%</span>
             )}
           </div>
         </div>
@@ -221,7 +221,7 @@ const InteractionsDetailScreen = () => {
                       <input className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={e => {
                         const n = [...data.contentTypes]; n[i].total = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
                       }} />
-                    ) : `${type.total}%`}
+                    ) : `${(Number(type.total)||0).toFixed(1)}%`}
                   </span>
                 </div>
                 <div className="h-[8px] w-full bg-secondary rounded-full flex overflow-hidden">
