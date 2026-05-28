@@ -377,13 +377,19 @@ const ViewsDetailScreen = () => {
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#D946EF]" />
                       <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].followerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                        const n = [...data.contentTypes];
+                        const f = parseFloat(e.target.value) || 0;
+                        n[i] = { ...n[i], followerPct: f, total: Math.round((f + n[i].nonFollowerPct) * 10) / 10 };
+                        updateField('contentTypes', n);
                       }} />
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#6C3AED]" />
                       <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].nonFollowerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                        const n = [...data.contentTypes];
+                        const nf = parseFloat(e.target.value) || 0;
+                        n[i] = { ...n[i], nonFollowerPct: nf, total: Math.round((n[i].followerPct + nf) * 10) / 10 };
+                        updateField('contentTypes', n);
                       }} />
                     </div>
                   </div>
