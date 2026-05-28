@@ -100,6 +100,8 @@ const ViewsDetailScreen = () => {
   const usernameVersion = useActiveUsernameVersion();
   const topContent = useMemo(() => {
     if (isEditing) return data.topContent;
+    // If user has saved their own edits, always show the saved data.
+    if (hasSavedRef.current) return data.topContent;
     const real = getInsightTopReels("views", 4).map(item => ({ image: item.image, views: item.value, date: item.date }));
     if (real.length > 0) return real;
     return data.topContent;
