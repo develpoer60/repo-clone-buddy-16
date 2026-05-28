@@ -7,6 +7,13 @@ import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 
+// Format percentages Instagram-style: always 1 decimal (6 -> "6.0", 42.5 -> "42.5")
+const fmtPct = (n: number | string) => {
+  const num = typeof n === "number" ? n : parseFloat(String(n));
+  if (!isFinite(num)) return "0.0";
+  return num.toFixed(1);
+};
+
 interface ViewsData {
   views: number;
   followerPct: number;
