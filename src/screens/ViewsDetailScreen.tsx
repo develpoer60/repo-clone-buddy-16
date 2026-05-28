@@ -148,6 +148,14 @@ const ViewsDetailScreen = () => {
     setData(prev => ({ ...prev, [field]: value }));
   };
 
+  const toggleEditMode = () => {
+    if (!isEditing) {
+      setData(prev => ({ ...prev, topContent: topContent.map(item => ({ ...item })) }));
+    }
+    setIsEditing(e => !e);
+    if (window.navigator.vibrate) window.navigator.vibrate(50);
+  };
+
   // Auto-calc helpers: keep follower/non-follower percentages summing to 100
   // as the user types, so the editor reflects real-time math.
   const updateFollowerPct = (raw: number) => {
@@ -218,7 +226,7 @@ const ViewsDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
-              onDoubleClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}
+              onDoubleClick={toggleEditMode}
             >Views</h1>
           </div>
           <div className="flex items-center gap-3">
