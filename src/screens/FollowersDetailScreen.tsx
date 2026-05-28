@@ -349,7 +349,7 @@ const FollowersDetailScreen = () => {
                   <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
                     <div className="h-full bg-[#D946EF] rounded-full" style={{ width: `${item.pct}%` }} />
                   </div>
-                  <span className="text-[13px] text-foreground w-10 text-right">{item.pct}%</span>
+                  <span className="text-[13px] text-foreground w-10 text-right">{(Number(item.pct)||0).toFixed(1)}%</span>
                 </div>
                 {isEditing && (
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -394,7 +394,7 @@ const FollowersDetailScreen = () => {
                   <div className="flex-1 h-[8px] bg-secondary rounded-full overflow-hidden">
                     <div className="h-full bg-[#D946EF] rounded-full" style={{ width: `${age.pct}%` }} />
                   </div>
-                  <span className="text-[13px] text-foreground w-10 text-right">{age.pct}%</span>
+                  <span className="text-[13px] text-foreground w-10 text-right">{(Number(age.pct)||0).toFixed(1)}%</span>
                 </div>
                 {isEditing && (
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -429,7 +429,7 @@ const FollowersDetailScreen = () => {
                       <input className="w-10 bg-secondary rounded text-right text-[13px] outline-none text-foreground" type="number" value={g.pct} onChange={e => {
                         const n = [...data.gender]; n[i].pct = parseFloat(e.target.value) || 0; updateField('gender', n);
                       }} />
-                    ) : `${g.pct}%`}
+                    ) : `${(Number(g.pct)||0).toFixed(1)}%`}
                   </span>
                 </div>
               </div>
