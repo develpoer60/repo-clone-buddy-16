@@ -99,6 +99,7 @@ const ViewsDetailScreen = () => {
   const [contentTab, setContentTab] = useState("All");
   const usernameVersion = useActiveUsernameVersion();
   const topContent = useMemo(() => {
+    void usernameVersion;
     if (isEditing) return data.topContent;
     // If user has saved their own edits, always show the saved data.
     if (hasSavedRef.current) return data.topContent;
@@ -144,8 +145,16 @@ const ViewsDetailScreen = () => {
     return "text-muted-foreground";
   };
 
-  const updateField = (field: keyof ViewsData, value: any) => {
+  const updateField = <K extends keyof ViewsData>(field: K, value: ViewsData[K]) => {
     setData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const toggleEditMode = () => {
+    if (!isEditing) {
+      setData(prev => ({ ...prev, topContent: topContent.map(item => ({ ...item })) }));
+    }
+    setIsEditing(e => !e);
+    if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
   // Auto-calc helpers: keep follower/non-follower percentages summing to 100
@@ -165,8 +174,8 @@ const ViewsDetailScreen = () => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.onchange = (e: any) => {
-      const file = e.target.files[0];
+    input.onchange = (e: Event) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (readerEvent) => {
@@ -218,7 +227,7 @@ const ViewsDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
-              onDoubleClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}
+              onDoubleClick={toggleEditMode}
             >Views</h1>
           </div>
           <div className="flex items-center gap-3">
