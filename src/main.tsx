@@ -5,9 +5,17 @@ import "./index.css";
 
 // Anti-inspect protection disabled for Lovable preview compatibility
 
-// Force light theme
-localStorage.setItem("theme", "light");
-document.documentElement.classList.remove("dark");
+// Restore persisted theme (defaults to light if none stored)
+(() => {
+  try {
+    const stored = localStorage.getItem("theme");
+    if (stored === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  } catch {}
+})();
 
 const shouldRegisterServiceWorker = import.meta.env.PROD;
 
