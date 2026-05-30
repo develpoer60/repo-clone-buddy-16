@@ -7,6 +7,7 @@ import iconInspiration from "@/assets/icon-inspiration.png";
 import iconBranded from "@/assets/icon-branded.png";
 import iconTrialReels from "@/assets/icon-trial-reels.png";
 import iconSettingsGear from "@/assets/icon-settings-gear.png";
+import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
 interface DashboardData {
   views: string;
@@ -26,19 +27,16 @@ const defaultData: DashboardData = {
 
 const AnalyticsScreen = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState<DashboardData>(() => {
-    const saved = localStorage.getItem("ig_dashboard_data_v2");
-    return saved ? JSON.parse(saved) : defaultData;
-  });
+  const [data, setData] = useState<DashboardData>(() => getPersistentJson("ig_dashboard_data_v2", defaultData));
 
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("ig_dashboard_data_v2", JSON.stringify(data));
+    setPersistentJson("ig_dashboard_data_v2", data);
   }, [data]);
 
   const saveChanges = () => {
-    localStorage.setItem("ig_dashboard_data_v2", JSON.stringify(data));
+    setPersistentJson("ig_dashboard_data_v2", data);
     setIsEditing(false);
   };
 
