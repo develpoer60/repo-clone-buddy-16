@@ -45,7 +45,7 @@ export const getPersistentItem = (baseKey: string): string | null => {
     if (scoped !== null) return scoped;
 
     const legacy = localStorage.getItem(baseKey);
-    if (legacy !== null) {
+    if (legacy !== null && getAccountKey() === "default-account") {
       try {
         localStorage.setItem(scopedKey, legacy);
       } catch {}
