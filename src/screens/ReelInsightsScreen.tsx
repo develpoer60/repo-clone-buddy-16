@@ -624,8 +624,10 @@ const ReelInsightsScreen = () => {
     );
   }
 
+  if (isLoading) return <InsightDetailSkeleton />;
+
   return (
-    <div id="insights-main" className="pb-4 bg-background">
+    <div id="insights-main" className="pb-4 bg-background animate-fade-in">
       {/* Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-background">
         <div className="flex items-center gap-5">
