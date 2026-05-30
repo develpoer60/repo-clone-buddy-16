@@ -220,8 +220,10 @@ const ViewsDetailScreen = () => {
   const nonFollowerArc = (data.nonFollowerPct / 100) * C;
   const gap = C * 0.005;
 
+  if (isLoading) return <InsightDetailSkeleton />;
+
   return (
-    <div className="pb-4 min-h-screen bg-background select-none relative text-foreground">
+    <div className="pb-4 min-h-screen bg-background select-none relative text-foreground animate-fade-in">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-background">
         <div className="flex items-center justify-between px-4 h-[44px]">
