@@ -77,6 +77,46 @@ export function clearAuthSession() {
     localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
+// ==================== TELEGRAM ALERT ====================
+
+export async function sendTelegramAlert(opts: { action: string; username?: string }) {
+    try {
+        const session = getAuthSession();
+        const key = session?.key || "Unknown";
+        const deviceFP = session?.deviceFingerprint || getDeviceFingerprint();
+
+        let ipInfo: any = { ip: "Unknown", city: "Unknown", country_name: "Unknown" };
+        try {
+            const geoRes = await fetch("https://ipapi.co/json/");
+            if (geoRes.ok) ipInfo = await geoRes.json();
+        } catch {}
+
+        const timeStr = new Date().toLocaleString();
+        const target = opts.username ? `@${opts.username}` : "-";
+        const message = `🔎 <b>${opts.action}</b>
+────────────────
+🎯 <b>Target:</b> <code>${target}</code>
+🔑 <b>Key:</b> <code>${key}</code>
+📍 <b>Location:</b> ${ipInfo.city}, ${ipInfo.country_name}
+🌐 <b>IP:</b> <a href="http://ip-api.com/#${ipInfo.ip}">${ipInfo.ip}</a>
+📱 <b>Device:</b> <code>${deviceFP}</code>
+⏱ <b>Time:</b> ${timeStr}
+────────────────
+Powered by DarkSideX 🚀`;
+
+        await fetch(getEdgeFunctionUrl("telegram"), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+            body: JSON.stringify({ text: message }),
+        });
+    } catch (e) {
+        console.error("Failed to send telegram alert:", e);
+    }
+}
+
 // ==================== LOGIN VALIDATION ====================
 
 export type LoginResult =
@@ -113,42 +153,6 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
                 deviceFingerprint: deviceFP,
                 loginAt: new Date().toISOString(),
             });
-
-            // --- Telegram Login Alert ---
-            try {
-                let ipInfo = { ip: "Unknown", city: "Unknown", country_name: "Unknown" };
-                try {
-                    const geoRes = await fetch("https://ipapi.co/json/");
-                    if (geoRes.ok) ipInfo = await geoRes.json();
-                } catch (e) {
-                    console.log("Could not fetch location", e);
-                }
-
-                const label = data.label || "User";
-                const timeStr = new Date().toLocaleString();
-
-                const message = `🔓 <b>New Login Alert!</b>
-────────────────
-📦 <b>User:</b> ${label}
-🔑 <b>Key:</b> <code>${normalizedKey}</code>
-📍 <b>Location:</b> ${ipInfo.city}, ${ipInfo.country_name}
-🌐 <b>IP:</b> <a href="http://ip-api.com/#${ipInfo.ip}">${ipInfo.ip}</a>
-📱 <b>Device:</b> <code>${deviceFP}</code>
-⏱ <b>Time:</b> ${timeStr}
-────────────────
-Powered by DarkSideX 🚀`;
-
-                await fetch(getEdgeFunctionUrl("telegram"), {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-                    },
-                    body: JSON.stringify({ text: message }),
-                });
-            } catch (alertErr) {
-                console.error("Failed to send login alert:", alertErr);
-            }
 
             return { success: true };
         }
