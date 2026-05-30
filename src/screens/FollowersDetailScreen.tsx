@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
+import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
 interface FollowersData {
   totalFollowers: string;
@@ -84,24 +85,29 @@ const defaultData: FollowersData = {
 
 const FollowersDetailScreen = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState<FollowersData>(() => {
-    const saved = localStorage.getItem("ig_followers_detail_data_v3");
-    return saved ? JSON.parse(saved) : defaultData;
-  });
+  const hasSavedRef = useRef<boolean>(typeof window !== "undefined" && !!getPersistentItem("ig_followers_detail_data_v3"));
+  const [data, setData] = useState<FollowersData>(() => getPersistentJson("ig_followers_detail_data_v3", defaultData));
   const [isEditing, setIsEditing] = useState(false);
   const [detailTab, setDetailTab] = useState("Overall");
   const [ageTab, setAgeTab] = useState("All");
   const [locationTab, setLocationTab] = useState("Towns/cities");
   const [activeDayTab, setActiveDayTab] = useState("Su");
   const usernameVersion = useActiveUsernameVersion();
-  const topContent = useMemo(() => isEditing ? data.topContent : getInsightTopReels("follows", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topContent, isEditing, usernameVersion]);
+  const topContent = useMemo(() => isEditing || hasSavedRef.current ? data.topContent : getInsightTopReels("follows", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topContent, isEditing, usernameVersion]);
 
   // Edit mode only via double-click on the title — no body long-press so
   // screen recordings and normal interaction never auto-enter edit mode.
 
   const saveChanges = () => {
-    localStorage.setItem("ig_followers_detail_data_v3", JSON.stringify(data));
+    setPersistentJson("ig_followers_detail_data_v3", data);
+    hasSavedRef.current = true;
     setIsEditing(false);
+  };
+
+  const toggleEditMode = () => {
+    if (!isEditing) setData(prev => ({ ...prev, topContent: topContent.map(item => ({ ...item })) }));
+    setIsEditing(e => !e);
+    if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
   const updateField = (field: keyof FollowersData, value: any) => {
