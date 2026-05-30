@@ -8,6 +8,7 @@ import iconBranded from "@/assets/icon-branded.png";
 import iconTrialReels from "@/assets/icon-trial-reels.png";
 import iconSettingsGear from "@/assets/icon-settings-gear.png";
 import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 
 interface DashboardData {
   views: string;
@@ -30,6 +31,11 @@ const AnalyticsScreen = () => {
   const [data, setData] = useState<DashboardData>(() => getPersistentJson("ig_dashboard_data_v2", defaultData));
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 550);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     setPersistentJson("ig_dashboard_data_v2", data);
@@ -67,6 +73,8 @@ const AnalyticsScreen = () => {
     { label: "Trending audio", icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 17 7 13 11 16 17 7 21 11"/></svg> },
     { label: "Other helpful resources", icon: <Link2 size={24} strokeWidth={2.2} /> },
   ];
+
+  if (isLoading) return <InsightDetailSkeleton />;
 
   return (
     <div className="pb-4 min-h-screen bg-background select-none overflow-x-hidden relative text-foreground">
