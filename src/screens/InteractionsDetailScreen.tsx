@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
+import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
 interface InteractionsData {
   interactions: number;
@@ -47,21 +48,26 @@ const defaultData: InteractionsData = {
 
 const InteractionsDetailScreen = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState<InteractionsData>(() => {
-    const saved = localStorage.getItem("ig_interactions_detail_data_v2");
-    return saved ? JSON.parse(saved) : defaultData;
-  });
+  const hasSavedRef = useRef<boolean>(typeof window !== "undefined" && !!getPersistentItem("ig_interactions_detail_data_v2"));
+  const [data, setData] = useState<InteractionsData>(() => getPersistentJson("ig_interactions_detail_data_v2", defaultData));
   const [isEditing, setIsEditing] = useState(false);
   const [contentTab, setContentTab] = useState("All");
   const usernameVersion = useActiveUsernameVersion();
-  const topReels = useMemo(() => isEditing ? data.topReels : getInsightTopReels("likes", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topReels, isEditing, usernameVersion]);
+  const topReels = useMemo(() => isEditing || hasSavedRef.current ? data.topReels : getInsightTopReels("likes", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topReels, isEditing, usernameVersion]);
 
   // Edit mode only via double-click on the title — no body long-press so
   // screen recordings and normal interaction never auto-enter edit mode.
 
   const saveChanges = () => {
-    localStorage.setItem("ig_interactions_detail_data_v2", JSON.stringify(data));
+    setPersistentJson("ig_interactions_detail_data_v2", data);
+    hasSavedRef.current = true;
     setIsEditing(false);
+  };
+
+  const toggleEditMode = () => {
+    if (!isEditing) setData(prev => ({ ...prev, topReels: topReels.map(item => ({ ...item })) }));
+    setIsEditing(e => !e);
+    if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
   const updateField = (field: keyof InteractionsData, value: any) => {
