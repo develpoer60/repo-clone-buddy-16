@@ -146,7 +146,7 @@ const FollowersDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
-              onDoubleClick={() => { setIsEditing(e => !e); if (window.navigator.vibrate) window.navigator.vibrate(50); }}
+              onDoubleClick={toggleEditMode}
             >Followers</h1>
           </div>
           <div className="flex items-center gap-3">
