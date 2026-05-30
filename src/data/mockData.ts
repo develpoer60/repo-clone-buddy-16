@@ -604,8 +604,7 @@ const FEED_VIDEOS_KEY = "ig_feed_videos";
 
 export const loadFeedVideos = (): FeedVideo[] => {
   try {
-    const saved = localStorage.getItem(FEED_VIDEOS_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return getPersistentJson(FEED_VIDEOS_KEY, []);
   } catch { return []; }
 };
 
@@ -613,13 +612,13 @@ export const saveFeedVideo = (video: FeedVideo) => {
   try {
     const existing = loadFeedVideos();
     existing.unshift(video);
-    localStorage.setItem(FEED_VIDEOS_KEY, JSON.stringify(existing));
+    setPersistentJson(FEED_VIDEOS_KEY, existing);
   } catch { }
 };
 
 export const removeFeedVideo = (id: string) => {
   try {
     const existing = loadFeedVideos().filter(v => v.id !== id);
-    localStorage.setItem(FEED_VIDEOS_KEY, JSON.stringify(existing));
+    setPersistentJson(FEED_VIDEOS_KEY, existing);
   } catch { }
 };
