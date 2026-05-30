@@ -116,6 +116,17 @@ const FollowersDetailScreen = () => {
     if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
+  const lastTapRef = useRef<number>(0);
+  const handleTitleTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 400) {
+      lastTapRef.current = 0;
+      toggleEditMode();
+    } else {
+      lastTapRef.current = now;
+    }
+  };
+
   const updateField = (field: keyof FollowersData, value: any) => {
     setData(prev => ({ ...prev, [field]: value }));
   };
@@ -154,6 +165,7 @@ const FollowersDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
+              onClick={handleTitleTap}
               onDoubleClick={toggleEditMode}
             >Followers</h1>
           </div>
