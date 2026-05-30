@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import { loadFeedVideos, currentUser, mockAccounts } from "@/data/mockData";
+import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
 interface Reel {
   id: string;
@@ -101,8 +102,7 @@ const CUSTOM_REELS_KEY = "ig_custom_reels";
 
 const loadCustomReels = (): Reel[] => {
   try {
-    const saved = localStorage.getItem(CUSTOM_REELS_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return getPersistentJson(CUSTOM_REELS_KEY, []);
   } catch {
     return [];
   }
@@ -110,7 +110,7 @@ const loadCustomReels = (): Reel[] => {
 
 const saveCustomReels = (reels: Reel[]) => {
   try {
-    localStorage.setItem(CUSTOM_REELS_KEY, JSON.stringify(reels));
+    setPersistentJson(CUSTOM_REELS_KEY, reels);
   } catch { }
 };
 
