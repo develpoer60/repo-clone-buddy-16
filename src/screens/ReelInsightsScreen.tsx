@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import * as React from "react";
 
 import { ArrowLeft, MoreVertical, Heart, MessageCircle, Bookmark, Info, Pencil, X, Plus, TrendingUp, ChevronRight, Clock, RefreshCw } from "lucide-react";
@@ -119,6 +120,11 @@ const hasAudienceRows = <T,>(items: T[] | undefined): items is T[] => Array.isAr
 const ReelInsightsScreen = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 550);
+    return () => clearTimeout(t);
+  }, []);
   const searchParams = new URLSearchParams(window.location.search);
   const accountUsername = searchParams.get("account") || "just4abhii";
   const account = mockAccounts[accountUsername] || mockAccounts["just4abhii"] || Object.values(mockAccounts)[0];
@@ -619,8 +625,10 @@ const ReelInsightsScreen = () => {
     );
   }
 
+  if (isLoading) return <InsightDetailSkeleton />;
+
   return (
-    <div id="insights-main" className="pb-4 bg-background">
+    <div id="insights-main" className="pb-4 bg-background animate-fade-in">
       {/* Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-background">
         <div className="flex items-center gap-5">
