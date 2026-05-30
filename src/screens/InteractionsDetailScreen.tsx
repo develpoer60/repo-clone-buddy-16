@@ -8,6 +8,7 @@ import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import DecimalInput from "@/components/DecimalInput";
 
 interface InteractionsData {
   interactions: number;
@@ -201,7 +202,7 @@ const InteractionsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateField('followerPct', parseFloat(e.target.value) || 0)} />
+              <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={(v) => updateField('followerPct', v)} />
             ) : (
               <span className="text-[14px] text-foreground">{(Number(data.followerPct)||0).toFixed(1)}%</span>
             )}
@@ -212,7 +213,7 @@ const InteractionsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Non-followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateField('nonFollowerPct', parseFloat(e.target.value) || 0)} />
+              <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={(v) => updateField('nonFollowerPct', v)} />
             ) : (
               <span className="text-[14px] text-foreground">{(Number(data.nonFollowerPct)||0).toFixed(1)}%</span>
             )}
@@ -244,8 +245,8 @@ const InteractionsDetailScreen = () => {
                   <span className="text-[13px] text-foreground">{type.name}</span>
                   <span className="text-[13px] font-semibold text-foreground">
                     {isEditing ? (
-                      <input className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].total = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                      <DecimalInput className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={(v) => {
+                        const n = [...data.contentTypes]; n[i].total = v; updateField('contentTypes', n);
                       }} />
                     ) : `${(Number(type.total)||0).toFixed(1)}%`}
                   </span>
@@ -258,14 +259,14 @@ const InteractionsDetailScreen = () => {
                   <div className="mt-2 grid grid-cols-2 gap-4">
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#D946EF]" />
-                      <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].followerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                      <DecimalInput className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={(v) => {
+                        const n = [...data.contentTypes]; n[i].followerPct = v; updateField('contentTypes', n);
                       }} />
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#6C3AED]" />
-                      <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].nonFollowerPct = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                      <DecimalInput className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={(v) => {
+                        const n = [...data.contentTypes]; n[i].nonFollowerPct = v; updateField('contentTypes', n);
                       }} />
                     </div>
                   </div>

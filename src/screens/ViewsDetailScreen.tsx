@@ -8,6 +8,7 @@ import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import DecimalInput from "@/components/DecimalInput";
 
 // Format percentages Instagram-style: always 1 decimal (6 -> "6.0", 42.5 -> "42.5")
 const fmtPct = (n: number | string) => {
@@ -334,7 +335,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={e => updateFollowerPct(parseFloat(e.target.value) || 0)} />
+              <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.followerPct} onChange={updateFollowerPct} />
             ) : (
               <span className="text-[14px] text-foreground">{fmtPct(data.followerPct)}%</span>
             )}
@@ -345,7 +346,7 @@ const ViewsDetailScreen = () => {
               <span className="text-[14px] text-foreground">Non-followers</span>
             </div>
             {isEditing ? (
-              <input className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={e => updateNonFollowerPct(parseFloat(e.target.value) || 0)} />
+              <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] outline-none text-foreground" value={data.nonFollowerPct} onChange={updateNonFollowerPct} />
             ) : (
               <span className="text-[14px] text-foreground">{fmtPct(data.nonFollowerPct)}%</span>
             )}
@@ -398,8 +399,8 @@ const ViewsDetailScreen = () => {
                   <span className="text-[13px] text-foreground">{type.name}</span>
                   <span className="text-[13px] font-semibold text-foreground">
                     {isEditing ? (
-                      <input className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={e => {
-                        const n = [...data.contentTypes]; n[i].total = parseFloat(e.target.value) || 0; updateField('contentTypes', n);
+                      <DecimalInput className="w-12 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground" value={type.total} onChange={(v) => {
+                        const n = [...data.contentTypes]; n[i].total = v; updateField('contentTypes', n);
                       }} />
                     ) : `${fmtPct(type.total)}%`}
                   </span>
@@ -412,18 +413,16 @@ const ViewsDetailScreen = () => {
                   <div className="mt-2 grid grid-cols-2 gap-4">
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#D946EF]" />
-                      <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={e => {
+                      <DecimalInput className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.followerPct} onChange={(f) => {
                         const n = [...data.contentTypes];
-                        const f = parseFloat(e.target.value) || 0;
                         n[i] = { ...n[i], followerPct: f, total: Math.round((f + n[i].nonFollowerPct) * 10) / 10 };
                         updateField('contentTypes', n);
                       }} />
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-[#6C3AED]" />
-                      <input className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={e => {
+                      <DecimalInput className="w-12 bg-secondary rounded text-[11px] font-bold outline-none text-foreground" value={type.nonFollowerPct} onChange={(nf) => {
                         const n = [...data.contentTypes];
-                        const nf = parseFloat(e.target.value) || 0;
                         n[i] = { ...n[i], nonFollowerPct: nf, total: Math.round((n[i].followerPct + nf) * 10) / 10 };
                         updateField('contentTypes', n);
                       }} />
@@ -525,8 +524,8 @@ const ViewsDetailScreen = () => {
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(city.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={city.pct} onChange={e => {
-                          const n = data.cities.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('cities', n);
+                        <DecimalInput className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" value={city.pct} onChange={(v) => {
+                          const n = data.cities.map((item, idx) => idx === i ? { ...item, pct: clampPct(v) } : item); updateField('cities', n);
                         }} />
                       ) : (
                         <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(city.pct)}%</span>
@@ -555,8 +554,8 @@ const ViewsDetailScreen = () => {
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(country.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={country.pct} onChange={e => {
-                          const n = data.countries.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('countries', n);
+                        <DecimalInput className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" value={country.pct} onChange={(v) => {
+                          const n = data.countries.map((item, idx) => idx === i ? { ...item, pct: clampPct(v) } : item); updateField('countries', n);
                         }} />
                       ) : (
                         <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(country.pct)}%</span>
@@ -585,8 +584,8 @@ const ViewsDetailScreen = () => {
                         <div className="h-full bg-[#D946EF] rounded-full" style={pctBarStyle(range.pct)} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={range.pct} onChange={e => {
-                          const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('ageRanges', n);
+                        <DecimalInput className="shrink-0 h-6 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" value={range.pct} onChange={(v) => {
+                          const n = data.ageRanges.map((item, idx) => idx === i ? { ...item, pct: clampPct(v) } : item); updateField('ageRanges', n);
                         }} />
                       ) : (
                         <span className="shrink-0 text-[13px] font-semibold text-foreground text-right">{fmtPct(range.pct)}%</span>
@@ -615,8 +614,8 @@ const ViewsDetailScreen = () => {
                         <div className="h-full rounded-full" style={{ ...pctBarStyle(g.pct), backgroundColor: g.color }} />
                       </div>
                       {isEditing ? (
-                        <input className="shrink-0 h-7 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" type="number" inputMode="decimal" value={g.pct} onChange={e => {
-                          const n = data.gender.map((item, idx) => idx === i ? { ...item, pct: clampPct(parseFloat(e.target.value)) } : item); updateField('gender', n);
+                        <DecimalInput className="shrink-0 h-7 bg-secondary rounded text-[13px] outline-none text-foreground w-14 text-right px-2 font-semibold" value={g.pct} onChange={(v) => {
+                          const n = data.gender.map((item, idx) => idx === i ? { ...item, pct: clampPct(v) } : item); updateField('gender', n);
                         }} />
                       ) : (
                         <span className="shrink-0 text-[14px] font-bold text-foreground text-right">{fmtPct(g.pct)}%</span>

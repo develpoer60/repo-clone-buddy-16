@@ -8,6 +8,7 @@ import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import DecimalInput from "@/components/DecimalInput";
 
 interface FollowersData {
   totalFollowers: string;
@@ -383,9 +384,9 @@ const FollowersDetailScreen = () => {
                       const key = locationTab === "Towns/cities" ? "cities" : "countries";
                       const n = [...data[key as keyof FollowersData] as any[]]; n[i].name = e.target.value; updateField(key as keyof FollowersData, n);
                     }} />
-                    <input className="bg-secondary rounded px-1.5 py-0.5 text-[10px] outline-none text-foreground" type="number" value={item.pct} onChange={e => {
+                    <DecimalInput className="bg-secondary rounded px-1.5 py-0.5 text-[10px] outline-none text-foreground" value={item.pct} onChange={(v) => {
                       const key = locationTab === "Towns/cities" ? "cities" : "countries";
-                      const n = [...data[key as keyof FollowersData] as any[]]; n[i].pct = parseFloat(e.target.value) || 0; updateField(key as keyof FollowersData, n);
+                      const n = [...data[key as keyof FollowersData] as any[]]; n[i].pct = v; updateField(key as keyof FollowersData, n);
                     }} />
                   </div>
                 )}
@@ -427,8 +428,8 @@ const FollowersDetailScreen = () => {
                     <input className="bg-secondary rounded px-1.5 py-0.5 text-[10px] outline-none text-foreground" value={age.range} onChange={e => {
                       const n = [...data.ageRanges]; n[i].range = e.target.value; updateField('ageRanges', n);
                     }} />
-                    <input className="bg-secondary rounded px-1.5 py-0.5 text-[10px] outline-none text-foreground" type="number" value={age.pct} onChange={e => {
-                      const n = [...data.ageRanges]; n[i].pct = parseFloat(e.target.value) || 0; updateField('ageRanges', n);
+                    <DecimalInput className="bg-secondary rounded px-1.5 py-0.5 text-[10px] outline-none text-foreground" value={age.pct} onChange={(v) => {
+                      const n = [...data.ageRanges]; n[i].pct = v; updateField('ageRanges', n);
                     }} />
                   </div>
                 )}
@@ -452,8 +453,8 @@ const FollowersDetailScreen = () => {
                   </div>
                   <span className="text-[13px] text-foreground w-10 text-right">
                     {isEditing ? (
-                      <input className="w-10 bg-secondary rounded text-right text-[13px] outline-none text-foreground" type="number" value={g.pct} onChange={e => {
-                        const n = [...data.gender]; n[i].pct = parseFloat(e.target.value) || 0; updateField('gender', n);
+                      <DecimalInput className="w-10 bg-secondary rounded text-right text-[13px] outline-none text-foreground" value={g.pct} onChange={(v) => {
+                        const n = [...data.gender]; n[i].pct = v; updateField('gender', n);
                       }} />
                     ) : `${(Number(g.pct)||0).toFixed(1)}%`}
                   </span>
