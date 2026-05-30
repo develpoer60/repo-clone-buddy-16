@@ -119,6 +119,11 @@ const hasAudienceRows = <T,>(items: T[] | undefined): items is T[] => Array.isAr
 const ReelInsightsScreen = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 550);
+    return () => clearTimeout(t);
+  }, []);
   const searchParams = new URLSearchParams(window.location.search);
   const accountUsername = searchParams.get("account") || "just4abhii";
   const account = mockAccounts[accountUsername] || mockAccounts["just4abhii"] || Object.values(mockAccounts)[0];
