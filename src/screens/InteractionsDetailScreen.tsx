@@ -76,6 +76,17 @@ const InteractionsDetailScreen = () => {
     if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
+  const lastTapRef = useRef<number>(0);
+  const handleTitleTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 400) {
+      lastTapRef.current = 0;
+      toggleEditMode();
+    } else {
+      lastTapRef.current = now;
+    }
+  };
+
   const updateField = (field: keyof InteractionsData, value: any) => {
     setData(prev => ({ ...prev, [field]: value }));
   };
@@ -121,6 +132,7 @@ const InteractionsDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
+              onClick={handleTitleTap}
               onDoubleClick={toggleEditMode}
             >Interactions</h1>
           </div>
