@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { ArrowLeft, ChevronDown, Check, Film, Camera, Info } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 
 interface InteractionsData {
   interactions: number;
@@ -53,6 +54,11 @@ const InteractionsDetailScreen = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [contentTab, setContentTab] = useState("All");
   const usernameVersion = useActiveUsernameVersion();
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 550);
+    return () => clearTimeout(t);
+  }, []);
   const topReels = useMemo(() => isEditing || hasSavedRef.current ? data.topReels : getInsightTopReels("likes", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topReels, isEditing, usernameVersion]);
 
   // Edit mode only via double-click on the title — no body long-press so
@@ -102,8 +108,10 @@ const InteractionsDetailScreen = () => {
   const nonFollowerArc = (data.nonFollowerPct / 100) * C;
   const gap = C * 0.005;
 
+  if (isLoading) return <InsightDetailSkeleton />;
+
   return (
-    <div className="pb-24 min-h-screen bg-background select-none relative text-foreground">
+    <div className="pb-24 min-h-screen bg-background select-none relative text-foreground animate-fade-in">
       {/* Header - sticky */}
       <header className="sticky top-0 z-40 bg-background">
         <div className="flex items-center justify-between px-4 h-[44px]">
