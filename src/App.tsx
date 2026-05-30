@@ -16,6 +16,7 @@ import SearchScreen from "@/screens/SearchScreen";
 import MessagesScreen from "@/screens/MessagesScreen";
 import ReelsScreen from "@/screens/ReelsScreen";
 import ProfileScreen from "@/screens/ProfileScreen";
+import { loadProfileOverrides } from "@/data/mockData";
 const AnalyticsScreen = lazy(() => import("@/screens/AnalyticsScreen"));
 const ReelInsightsScreen = lazy(() => import("@/screens/ReelInsightsScreen"));
 const ReelDetailScreen = lazy(() => import("@/screens/ReelDetailScreen"));
@@ -83,6 +84,7 @@ const App = () => {
   }, []);
 
   const handleLoginSuccess = () => {
+    loadProfileOverrides();
     setAuthed(true);
   };
 
