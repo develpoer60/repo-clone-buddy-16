@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { ArrowLeft, ChevronDown, Check, Film, Camera, Info } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 
 // Format percentages Instagram-style: always 1 decimal (6 -> "6.0", 42.5 -> "42.5")
 const fmtPct = (n: number | string) => {
@@ -95,6 +96,11 @@ const ViewsDetailScreen = () => {
   const [data, setData] = useState<ViewsData>(() => getPersistentJson("ig_views_detail_data", defaultData));
   const [isEditing, setIsEditing] = useState(false);
   const [contentTab, setContentTab] = useState("All");
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 550);
+    return () => clearTimeout(t);
+  }, []);
   const usernameVersion = useActiveUsernameVersion();
   const topContent = useMemo(() => {
     void usernameVersion;
