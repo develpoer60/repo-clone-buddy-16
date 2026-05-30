@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
+import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
 // Format percentages Instagram-style: always 1 decimal (6 -> "6.0", 42.5 -> "42.5")
 const fmtPct = (n: number | string) => {
@@ -90,11 +91,8 @@ const defaultData: ViewsData = {
 
 const ViewsDetailScreen = () => {
   const navigate = useNavigate();
-  const hasSavedRef = useRef<boolean>(typeof window !== "undefined" && !!localStorage.getItem("ig_views_detail_data"));
-  const [data, setData] = useState<ViewsData>(() => {
-    const saved = localStorage.getItem("ig_views_detail_data");
-    return saved ? JSON.parse(saved) : defaultData;
-  });
+  const hasSavedRef = useRef<boolean>(typeof window !== "undefined" && !!getPersistentItem("ig_views_detail_data"));
+  const [data, setData] = useState<ViewsData>(() => getPersistentJson("ig_views_detail_data", defaultData));
   const [isEditing, setIsEditing] = useState(false);
   const [contentTab, setContentTab] = useState("All");
   const usernameVersion = useActiveUsernameVersion();
@@ -115,13 +113,13 @@ const ViewsDetailScreen = () => {
 
   const saveChanges = () => {
     try {
-      localStorage.setItem("ig_views_detail_data", JSON.stringify(data));
+      setPersistentJson("ig_views_detail_data", data);
       hasSavedRef.current = true;
     } catch (e) {
       console.warn("[ViewsDetail] save failed (likely quota):", e);
       try {
         const slim = { ...data, topContent: data.topContent.map(c => ({ ...c, image: c.image?.startsWith("data:") ? "" : c.image })) };
-        localStorage.setItem("ig_views_detail_data", JSON.stringify(slim));
+        setPersistentJson("ig_views_detail_data", slim);
         hasSavedRef.current = true;
       } catch (e2) {
         console.error("[ViewsDetail] save retry failed:", e2);

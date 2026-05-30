@@ -1,3 +1,5 @@
+import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+
 export interface Story {
   id: string;
   username: string;
@@ -497,21 +499,11 @@ export const mockAccounts: Record<string, MockAccount> = {
 };
 
 // Persistence: load saved profile overrides from localStorage
-const PROFILE_STORAGE_KEY = "ig_profile_overrides";
-const PROFILE_VERSION_KEY = "ig_profile_version";
-const CURRENT_PROFILE_VERSION = "v3"; // bump this to force reset defaults
-const loadProfileOverrides = () => {
+const PROFILE_STORAGE_KEY = "ig_profile_overrides_v3";
+export const loadProfileOverrides = () => {
   try {
-    // If version changed, clear old overrides so new defaults apply
-    const savedVersion = localStorage.getItem(PROFILE_VERSION_KEY);
-    if (savedVersion !== CURRENT_PROFILE_VERSION) {
-      localStorage.removeItem(PROFILE_STORAGE_KEY);
-      localStorage.setItem(PROFILE_VERSION_KEY, CURRENT_PROFILE_VERSION);
-      return;
-    }
-    const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (saved) {
-      const overrides = JSON.parse(saved);
+    const overrides = getPersistentJson<Record<string, any> | null>(PROFILE_STORAGE_KEY, null);
+    if (overrides) {
       // Apply overrides to existing accounts AND create renamed accounts
       for (const [username, data] of Object.entries(overrides)) {
         if (!data || typeof data !== 'object') continue;
@@ -577,7 +569,7 @@ export const saveProfileOverrides = () => {
         highlights: acc.highlights,
       };
     }
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(overrides));
+    setPersistentJson(PROFILE_STORAGE_KEY, overrides);
   } catch { }
 };
 
@@ -612,8 +604,7 @@ const FEED_VIDEOS_KEY = "ig_feed_videos";
 
 export const loadFeedVideos = (): FeedVideo[] => {
   try {
-    const saved = localStorage.getItem(FEED_VIDEOS_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return getPersistentJson(FEED_VIDEOS_KEY, []);
   } catch { return []; }
 };
 
@@ -621,13 +612,13 @@ export const saveFeedVideo = (video: FeedVideo) => {
   try {
     const existing = loadFeedVideos();
     existing.unshift(video);
-    localStorage.setItem(FEED_VIDEOS_KEY, JSON.stringify(existing));
+    setPersistentJson(FEED_VIDEOS_KEY, existing);
   } catch { }
 };
 
 export const removeFeedVideo = (id: string) => {
   try {
     const existing = loadFeedVideos().filter(v => v.id !== id);
-    localStorage.setItem(FEED_VIDEOS_KEY, JSON.stringify(existing));
+    setPersistentJson(FEED_VIDEOS_KEY, existing);
   } catch { }
 };
