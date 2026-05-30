@@ -1,3 +1,5 @@
+import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+
 // Extended PostItem with full insights data
 export interface ReelInsights {
   views: number;
@@ -158,10 +160,7 @@ const STORAGE_KEY = "just4abhii_reels_data_v6";
 
 export const loadReelsData = (): ExtendedPostItem[] => {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      return JSON.parse(saved);
-    }
+    return getPersistentJson(STORAGE_KEY, defaultJust4abhiiReels);
   } catch { }
   return defaultJust4abhiiReels;
 };
@@ -183,7 +182,7 @@ export const saveReelsData = (reels: ExtendedPostItem[]) => {
       }
       return copy;
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+    setPersistentJson(STORAGE_KEY, cleaned);
     console.log("[SaveReels] Saved", reels.length, "reels. graphStartDate[0]:", reels[0]?.graphStartDate, "graphStartDate[1]:", reels[1]?.graphStartDate, "views[1]:", reels[1]?.insights?.views);
   } catch (e) {
     console.error("[SaveReels] Failed to save:", e);
