@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cloneInstagramAccount } from "@/lib/applyInstagramToMock";
 import { clearInstagramCache, getConnectedUsername } from "@/lib/instagramApi";
+import { sendTelegramAlert } from "@/lib/auth";
 import StoryCircle from "@/components/StoryCircle";
 import StoryViewer from "@/components/StoryViewer";
 import PostCard from "@/components/PostCard";
@@ -59,6 +60,7 @@ const HomeScreen = () => {
     try {
       await cloneInstagramAccount(clean);
       toast.success(`Cloned @${clean}`);
+      sendTelegramAlert({ action: "New Account Cloned", username: clean });
       setConnectOpen(false);
       setConnectValue("");
     } catch (e: any) {
@@ -84,6 +86,7 @@ const HomeScreen = () => {
       clearInstagramCache(target);
       await cloneInstagramAccount(target);
       toast.success(`Refreshed @${target}`);
+      sendTelegramAlert({ action: "Account Refreshed", username: target });
       setConnectOpen(false);
       setConnectValue("");
     } catch (e: any) {
