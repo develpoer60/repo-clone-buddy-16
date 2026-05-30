@@ -164,13 +164,7 @@ const ViewsDetailScreen = () => {
 
   const lastTapRef = useRef<number>(0);
   const handleTitleTap = () => {
-    const now = Date.now();
-    if (now - lastTapRef.current < 400) {
-      lastTapRef.current = 0;
-      toggleEditMode();
-    } else {
-      lastTapRef.current = now;
-    }
+    toggleEditMode();
   };
 
   // Auto-calc helpers: keep follower/non-follower percentages summing to 100
