@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import * as React from "react";
 
 import { ArrowLeft, MoreVertical, Heart, MessageCircle, Bookmark, Info, Pencil, X, Plus, TrendingUp, ChevronRight, Clock, RefreshCw } from "lucide-react";
