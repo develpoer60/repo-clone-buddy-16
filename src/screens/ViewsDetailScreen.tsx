@@ -161,6 +161,17 @@ const ViewsDetailScreen = () => {
     if (window.navigator.vibrate) window.navigator.vibrate(50);
   };
 
+  const lastTapRef = useRef<number>(0);
+  const handleTitleTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 400) {
+      lastTapRef.current = 0;
+      toggleEditMode();
+    } else {
+      lastTapRef.current = now;
+    }
+  };
+
   // Auto-calc helpers: keep follower/non-follower percentages summing to 100
   // as the user types, so the editor reflects real-time math.
   const updateFollowerPct = (raw: number) => {
@@ -233,6 +244,7 @@ const ViewsDetailScreen = () => {
             </button>
             <h1
               className="text-[16px] font-bold text-foreground select-none"
+              onClick={handleTitleTap}
               onDoubleClick={toggleEditMode}
             >Views</h1>
           </div>
