@@ -83,7 +83,7 @@ const SearchScreen = () => {
     setResult(null);
     trackEvent("user_search", { username: u });
     try {
-      const data = await fetchInstagramData(u, "all");
+      const data = await fetchInstagramData(u, "all", { pages: 6 });
       if (!data?.profile?.username) {
         setError("User not found. Username check karo.");
       } else {
