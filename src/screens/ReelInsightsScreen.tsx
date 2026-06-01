@@ -15,6 +15,7 @@ import GraphEditorModal from "@/components/GraphEditorModal";
 import RetentionEditorModal from "@/components/RetentionEditorModal";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { applyOverrideToReel, getOverride, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
+import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
 
 // Seeded pseudo-random number generator
 const seededRandom = (seed: number) => {
@@ -268,7 +269,7 @@ const ReelInsightsScreen = () => {
     return dates[2];
   });
   const [timeRangeMode, setTimeRangeMode] = useState<"custom" | "12h" | "24h">("custom");
-  const [showGraph, setShowGraph] = useState(post?.showGraph !== false);
+  const [showGraph, setShowGraph] = useState(() => getReelGraphVisibility(reelsAccountKey, postIndex));
   const [editCountries, setEditCountries] = useState(hasAudienceRows(ins?.countries) ? ins.countries : defaultCountries);
   const [editAgeGroups, setEditAgeGroups] = useState(hasAudienceRows(ins?.ageGroups) ? ins.ageGroups : defaultAgeGroups);
   const [editSources, setEditSources] = useState(
@@ -308,7 +309,6 @@ const ReelInsightsScreen = () => {
       editTypicalTop,
       xDate1: editXDate1, xDate2: editXDate2, xDate3: editXDate3,
       timeRangeMode,
-      showGraph,
       sources: editSources,
       countries: editCountries,
       ageGroups: editAgeGroups,
@@ -337,7 +337,7 @@ const ReelInsightsScreen = () => {
     editWatchTime, editAvgWatchTime,
     editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve,
     customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editTypicalTop,
-    editXDate1, editXDate2, editXDate3, timeRangeMode, showGraph,
+    editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
     account.profile.username, reelsAccountKey, postIndex,
