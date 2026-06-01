@@ -1318,13 +1318,13 @@ const ReelInsightsScreen = () => {
                 <div className="flex items-center justify-between mb-4">
                   <label className="text-[13px] text-foreground font-semibold">Show Graph</label>
                   <button
-                    onClick={() => { const newVal = !showGraph; setShowGraph(newVal); saveToSupabase({ showGraph: newVal }); }}
+                    onClick={() => { const newVal = !showGraph; setShowGraph(newVal); setReelGraphVisibility(reelsAccountKey, postIndex, newVal); }}
                     className={`w-[44px] h-[24px] rounded-full transition-colors ${showGraph ? 'bg-[hsl(var(--ig-blue))]' : 'bg-muted'}`}
                   >
                     <div className={`w-[20px] h-[20px] rounded-full bg-white shadow transition-transform mx-[2px] ${showGraph ? 'translate-x-[20px]' : 'translate-x-0'}`} />
                   </button>
                 </div>
-                <p className="text-[10px] text-muted-foreground -mt-3 mb-3">Toggle off to hide the Views over time graph</p>
+                <p className="text-[10px] text-muted-foreground -mt-3 mb-3">Toggle off only on this device</p>
                 <div className="mb-3">
                   <label className="text-[10px] text-muted-foreground mb-1 block">Time Range</label>
                   <div className="flex gap-1.5">
