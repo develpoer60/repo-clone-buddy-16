@@ -9,6 +9,7 @@ import GraphEditorModal from "@/components/GraphEditorModal";
 import type { ExtendedPostItem } from "@/data/reelInsightsData";
 import { mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { currentUser } from "@/data/mockData";
+import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
 
 const SectionTitle = ({ children }: { children: string }) => (
   <h3 className="text-[14px] font-bold text-foreground mt-4 mb-2 uppercase tracking-wide">{children}</h3>
@@ -99,6 +100,7 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
   const [videoUploading, setVideoUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const sheetContentRef = useRef<HTMLDivElement>(null);
+  const showGraph = getReelGraphVisibility("just4abhii", reelIndex);
 
   useEffect(() => {
     if (reel) setData(JSON.parse(JSON.stringify(reel)));
@@ -213,8 +215,6 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
       syncData.sources = fixedData.insights.sources;
       syncData.countries = fixedData.insights.countries;
       syncData.ageGroups = fixedData.insights.ageGroups;
-      syncData.showGraph = fixedData.showGraph !== false;
-
       await mergeAndSaveOverride('just4abhii', reelIndex, syncData);
       try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: reelIndex } })); } catch {}
       console.log("[ReelEdit] Saved media to Supabase for reel", reelIndex);
@@ -637,13 +637,13 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
           <div className="flex items-center justify-between py-2">
             <span className="text-[13px] text-foreground">Show Graph</span>
             <button
-              onClick={() => setData((prev) => prev ? { ...prev, showGraph: !(prev.showGraph !== false) } : prev)}
-              className={`w-[44px] h-[24px] rounded-full transition-colors ${data.showGraph !== false ? 'bg-[#0095f6]' : 'bg-muted'}`}
+              onClick={() => { setReelGraphVisibility("just4abhii", reelIndex, !showGraph); setData((prev) => prev ? { ...prev } : prev); }}
+              className={`w-[44px] h-[24px] rounded-full transition-colors ${showGraph ? 'bg-[hsl(var(--ig-blue))]' : 'bg-muted'}`}
             >
-              <div className={`w-[20px] h-[20px] rounded-full bg-white shadow transition-transform mx-[2px] ${data.showGraph !== false ? 'translate-x-[20px]' : 'translate-x-0'}`} />
+              <div className={`w-[20px] h-[20px] rounded-full bg-white shadow transition-transform mx-[2px] ${showGraph ? 'translate-x-[20px]' : 'translate-x-0'}`} />
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground -mt-1 mb-2">Toggle off to hide the "Views over time" graph in insights</p>
+          <p className="text-[11px] text-muted-foreground -mt-1 mb-2">Toggle off only on this device</p>
 
           {/* Views Over Time (5 Points) */}
           <SectionTitle>Views Over Time (5 Points)</SectionTitle>
