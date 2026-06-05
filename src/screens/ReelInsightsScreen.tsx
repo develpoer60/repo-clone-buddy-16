@@ -360,10 +360,10 @@ const ReelInsightsScreen = () => {
   // icons reflect what the user sees on the thumbnail.
   useEffect(() => {
     const handler = (evt: Event) => {
-      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number> }>;
+      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number>; data?: Record<string, any> }>;
       const detail = ce.detail || {};
       if (detail.index != null && detail.index !== postIndex) return;
-      const u = detail.updates || {};
+      const u = detail.updates || detail.data || {};
       if (u.views != null) setEditViews(u.views);
       if (u.likes != null) setEditLikes(u.likes);
       if (u.comments != null) setEditComments(u.comments);
@@ -372,7 +372,7 @@ const ReelInsightsScreen = () => {
       if (u.reposts != null) setEditReposts(u.reposts);
       // Fallback: re-read fresh data from localStorage in case detail.updates
       // wasn't provided (e.g. older event shape).
-      if (!detail.updates) {
+      if (!detail.updates && !detail.data) {
         try {
           const fresh = loadReelsData();
           const reel = fresh?.[postIndex];
@@ -1320,7 +1320,6 @@ const ReelInsightsScreen = () => {
                         editModal.onSave(Math.max(0, num), String(editModal.value).trim());
                       }
                     setEditModal(null);
-                    saveToSupabase();
                   }}
                   className="w-full mt-3 py-2.5 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[14px] font-semibold"
                 >
