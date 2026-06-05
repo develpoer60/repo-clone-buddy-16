@@ -531,16 +531,21 @@ const ReelInsightsScreen = () => {
     reel.duration = editDuration;
     (reel as any).profileVisits = editProfileVisits;
     (reel as any).audienceText = editAudienceText;
-    // Save custom X-axis labels into viewsOverTime
-    if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 5) {
-      reel.insights.viewsOverTime[0].day = editXDate1;
-      reel.insights.viewsOverTime[2].day = editXDate2;
-      reel.insights.viewsOverTime[4].day = editXDate3;
+    // Save custom X-axis labels into viewsOverTime (first / middle / last)
+    if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
+      const vot = reel.insights.viewsOverTime;
+      const lastI = vot.length - 1;
+      const midI = Math.floor(lastI / 2);
+      vot[0].day = editXDate1;
+      vot[midI].day = editXDate2;
+      vot[lastI].day = editXDate3;
     }
     if (customGraphData) {
+      const lastI = customGraphData.length - 1;
+      const midI = Math.floor(lastI / 2);
       reel.insights.viewsOverTime = customGraphData.map((d, i) => {
-        const labelIdx = i === 0 ? 0 : i === 2 ? 1 : i === 4 ? 2 : -1;
-        return { ...d, day: labelIdx === 0 ? editXDate1 : labelIdx === 1 ? editXDate2 : labelIdx === 2 ? editXDate3 : d.day };
+        const labelIdx = i === 0 ? 0 : i === midI ? 1 : i === lastI ? 2 : -1;
+        return { ...d, day: labelIdx === 0 ? editXDate1 : labelIdx === 1 ? editXDate2 : labelIdx === 2 ? editXDate3 : "" };
       });
     }
     reel.yCenter = editYCenter;
