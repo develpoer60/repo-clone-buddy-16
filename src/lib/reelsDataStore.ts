@@ -36,10 +36,13 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
     if (override[key] !== undefined && override[key] !== null) (next.insights as any)[key] = override[key];
   }
   if (Array.isArray(override.customGraphData)) next.insights.viewsOverTime = override.customGraphData;
-  if (next.insights.viewsOverTime?.length >= 5) {
-    if (override.xDate1) next.insights.viewsOverTime[0].day = String(override.xDate1);
-    if (override.xDate2) next.insights.viewsOverTime[2].day = String(override.xDate2);
-    if (override.xDate3) next.insights.viewsOverTime[4].day = String(override.xDate3);
+  if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
+    const vot = next.insights.viewsOverTime;
+    const lastI = vot.length - 1;
+    const midI = Math.floor(lastI / 2);
+    if (override.xDate1) vot[0].day = String(override.xDate1);
+    if (override.xDate2) vot[midI].day = String(override.xDate2);
+    if (override.xDate3) vot[lastI].day = String(override.xDate3);
   }
 
   return next;

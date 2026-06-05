@@ -258,13 +258,21 @@ const ReelInsightsScreen = () => {
   });
   const [editXDate2, setEditXDate2] = useState(() => {
     const vot = ins?.viewsOverTime;
-    if (vot && vot.length >= 5 && vot[2].day) return vot[2].day;
+    if (vot && vot.length >= 3) {
+      const midI = Math.floor((vot.length - 1) / 2);
+      if (vot[midI]?.day) return vot[midI].day;
+      if (vot[2]?.day) return vot[2].day;
+    }
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[1];
   });
   const [editXDate3, setEditXDate3] = useState(() => {
     const vot = ins?.viewsOverTime;
-    if (vot && vot.length >= 5 && vot[4].day) return vot[4].day;
+    if (vot && vot.length >= 3) {
+      const lastI = vot.length - 1;
+      if (vot[lastI]?.day) return vot[lastI].day;
+      if (vot[4]?.day) return vot[4].day;
+    }
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[2];
   });
@@ -444,11 +452,13 @@ const ReelInsightsScreen = () => {
 
   const viewsOverTimeAll = useMemo(() => {
     if (customGraphData) {
+      const lastI = customGraphData.length - 1;
+      const midI = Math.floor(lastI / 2);
       const labeled = customGraphData.map((d, i) => {
-        const labelIdx = i === 0 ? 0 : i === 2 ? 1 : i === 4 ? 2 : -1;
-        return { 
-          ...d, 
-          day: labelIdx >= 0 ? effectiveXLabels[labelIdx] : d.day,
+        const labelIdx = i === 0 ? 0 : i === midI ? 1 : i === lastI ? 2 : -1;
+        return {
+          ...d,
+          day: labelIdx >= 0 ? effectiveXLabels[labelIdx] : "",
         };
       });
       return labeled;
@@ -529,16 +539,21 @@ const ReelInsightsScreen = () => {
     reel.duration = editDuration;
     (reel as any).profileVisits = editProfileVisits;
     (reel as any).audienceText = editAudienceText;
-    // Save custom X-axis labels into viewsOverTime
-    if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 5) {
-      reel.insights.viewsOverTime[0].day = editXDate1;
-      reel.insights.viewsOverTime[2].day = editXDate2;
-      reel.insights.viewsOverTime[4].day = editXDate3;
+    // Save custom X-axis labels into viewsOverTime (first / middle / last)
+    if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
+      const vot = reel.insights.viewsOverTime;
+      const lastI = vot.length - 1;
+      const midI = Math.floor(lastI / 2);
+      vot[0].day = editXDate1;
+      vot[midI].day = editXDate2;
+      vot[lastI].day = editXDate3;
     }
     if (customGraphData) {
+      const lastI = customGraphData.length - 1;
+      const midI = Math.floor(lastI / 2);
       reel.insights.viewsOverTime = customGraphData.map((d, i) => {
-        const labelIdx = i === 0 ? 0 : i === 2 ? 1 : i === 4 ? 2 : -1;
-        return { ...d, day: labelIdx === 0 ? editXDate1 : labelIdx === 1 ? editXDate2 : labelIdx === 2 ? editXDate3 : d.day };
+        const labelIdx = i === 0 ? 0 : i === midI ? 1 : i === lastI ? 2 : -1;
+        return { ...d, day: labelIdx === 0 ? editXDate1 : labelIdx === 1 ? editXDate2 : labelIdx === 2 ? editXDate3 : "" };
       });
     }
     reel.yCenter = editYCenter;
@@ -1348,7 +1363,18 @@ const ReelInsightsScreen = () => {
                 )}
                 <GraphEditorModal
                   open={graphEditorOpen} onClose={() => setGraphEditorOpen(false)}
-                  onSave={(data) => { setCustomGraphData(data); if (data.length >= 5) { xDatesManuallyEdited.current = true; if (data[0].day) { setEditXDate1(data[0].day); setEditStartDate(data[0].day); } if (data[2].day) setEditXDate2(data[2].day); if (data[4].day) setEditXDate3(data[4].day); } saveToSupabase({ customGraphData: data }); }}
+                  onSave={(data) => {
+                    setCustomGraphData(data);
+                    if (data.length >= 3) {
+                      const lastI = data.length - 1;
+                      const midI = Math.floor(lastI / 2);
+                      xDatesManuallyEdited.current = true;
+                      if (data[0].day) { setEditXDate1(data[0].day); setEditStartDate(data[0].day); }
+                      if (data[midI].day) setEditXDate2(data[midI].day);
+                      if (data[lastI].day) setEditXDate3(data[lastI].day);
+                    }
+                    saveToSupabase({ customGraphData: data });
+                  }}
                   onDatesChange={(nd) => { xDatesManuallyEdited.current = true; setEditXDate1(nd[0]); setEditXDate2(nd[1]); setEditXDate3(nd[2]); }}
                   controlledDates={[editXDate1, editXDate2, editXDate3] as [string, string, string]}
                   initialData={viewsOverTimeAll} maxViews={editYTop} inline={true}

@@ -218,14 +218,19 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
     // Multiply normalized shape (0..1) by outer Y-axis top (maxViews)
     // so the actual quantity is set by the outer chart, not the editor.
     const scale = Math.max(maxViews, 1);
-    const reelVals = interpolate(reelPoints, 5).map(v => v == null ? null : Math.round(v * scale));
-    const typicalVals = interpolate(typicalPoints, 5).map(v => v == null ? null : Math.round(v * scale));
+    // Preserve detail of user-drawn shape (mountains/curves): use a high
+    // resolution (~25 points). Fewer points caused multi-peak shapes to
+    // smooth out into a simple bell after Save.
+    const NUM_OUT = 25;
+    const reelVals = interpolate(reelPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
+    const typicalVals = interpolate(typicalPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
+    const midIdx = Math.floor((NUM_OUT - 1) / 2);
     const data: GraphPoint[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < NUM_OUT; i++) {
       let day = "";
       if (i === 0) day = dates[0];
-      else if (i === 2) day = dates[1];
-      else if (i === 4) day = dates[2];
+      else if (i === midIdx) day = dates[1];
+      else if (i === NUM_OUT - 1) day = dates[2];
       data.push({ day, thisReel: reelVals[i], typical: typicalVals[i] });
     }
     onSave(data);
