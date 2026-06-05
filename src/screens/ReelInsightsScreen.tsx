@@ -258,13 +258,21 @@ const ReelInsightsScreen = () => {
   });
   const [editXDate2, setEditXDate2] = useState(() => {
     const vot = ins?.viewsOverTime;
-    if (vot && vot.length >= 5 && vot[2].day) return vot[2].day;
+    if (vot && vot.length >= 3) {
+      const midI = Math.floor((vot.length - 1) / 2);
+      if (vot[midI]?.day) return vot[midI].day;
+      if (vot[2]?.day) return vot[2].day;
+    }
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[1];
   });
   const [editXDate3, setEditXDate3] = useState(() => {
     const vot = ins?.viewsOverTime;
-    if (vot && vot.length >= 5 && vot[4].day) return vot[4].day;
+    if (vot && vot.length >= 3) {
+      const lastI = vot.length - 1;
+      if (vot[lastI]?.day) return vot[lastI].day;
+      if (vot[4]?.day) return vot[4].day;
+    }
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[2];
   });
