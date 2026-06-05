@@ -444,11 +444,13 @@ const ReelInsightsScreen = () => {
 
   const viewsOverTimeAll = useMemo(() => {
     if (customGraphData) {
+      const lastI = customGraphData.length - 1;
+      const midI = Math.floor(lastI / 2);
       const labeled = customGraphData.map((d, i) => {
-        const labelIdx = i === 0 ? 0 : i === 2 ? 1 : i === 4 ? 2 : -1;
-        return { 
-          ...d, 
-          day: labelIdx >= 0 ? effectiveXLabels[labelIdx] : d.day,
+        const labelIdx = i === 0 ? 0 : i === midI ? 1 : i === lastI ? 2 : -1;
+        return {
+          ...d,
+          day: labelIdx >= 0 ? effectiveXLabels[labelIdx] : "",
         };
       });
       return labeled;
