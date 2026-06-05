@@ -334,7 +334,7 @@ const ReelInsightsScreen = () => {
       const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data);
       if (!saved) throw new Error("Unable to save reel override");
       setSavedOverride(prev => ({ ...(prev ?? {}), ...data }));
-      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data } })); } catch {}
+      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights" } })); } catch {}
     } catch (e) {
       console.warn('[Supabase] Save failed, using localStorage only:', e);
     }
@@ -360,26 +360,32 @@ const ReelInsightsScreen = () => {
   // icons reflect what the user sees on the thumbnail.
   useEffect(() => {
     const handler = (evt: Event) => {
-      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number>; data?: Record<string, any> }>;
+      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number>; data?: Record<string, any>; source?: string }>;
       const detail = ce.detail || {};
       if (detail.index != null && detail.index !== postIndex) return;
-      const u = detail.updates || detail.data || {};
-      if (u.views != null) setEditViews(u.views);
-      if (u.likes != null) setEditLikes(u.likes);
-      if (u.comments != null) setEditComments(u.comments);
-      if (u.shares != null) setEditShares(u.shares);
-      if (u.saves != null) setEditSaves(u.saves);
-      if (u.reposts != null) setEditReposts(u.reposts);
-      // Fallback: re-read fresh data from localStorage in case detail.updates
-      // wasn't provided (e.g. older event shape).
-      if (!detail.updates && !detail.data) {
+      // Ignore events we dispatched ourselves — they would overwrite the
+      // user's in-progress edits with whatever was captured at dispatch time.
+      if (detail.source === "self-insights") return;
+      // Don't overwrite local edits while the user is actively editing.
+      if (isEditMode) return;
+      const u = detail.updates || detail.data;
+      if (u) {
+        if (u.views != null) setEditViews(u.views);
+        if (u.likes != null) setEditLikes(u.likes);
+        if (u.comments != null) setEditComments(u.comments);
+        if (u.shares != null) setEditShares(u.shares);
+        if (u.saves != null) setEditSaves(u.saves);
+        if (u.reposts != null) setEditReposts(u.reposts);
+      } else {
+        // Fallback: re-read fresh data from localStorage when the event
+        // didn't carry payload data (e.g. older event shape).
         try {
           const fresh = loadReelsData();
           const reel = fresh?.[postIndex];
           const ins = reel?.insights;
           if (ins) {
-            if (typeof ins.views === "number") setEditViews(ins.views);
-            if (typeof ins.likes === "number") setEditLikes(ins.likes);
+            if (typeof ins.views === "number" && ins.views > 0) setEditViews(ins.views);
+            if (typeof ins.likes === "number" && ins.likes > 0) setEditLikes(ins.likes);
             if (typeof ins.comments === "number") setEditComments(ins.comments);
             if (typeof ins.shares === "number") setEditShares(ins.shares);
             if (typeof ins.saves === "number") setEditSaves(ins.saves);
@@ -390,7 +396,7 @@ const ReelInsightsScreen = () => {
     };
     window.addEventListener("reel-insights-updated", handler as EventListener);
     return () => window.removeEventListener("reel-insights-updated", handler as EventListener);
-  }, [postIndex]);
+  }, [postIndex, isEditMode]);
   // If saved viewsOverTime has custom labels at ANY of the 3 positions, mark as manually edited
   const hasCustomLabels = (() => {
     const vot = ins?.viewsOverTime;
@@ -565,7 +571,7 @@ const ReelInsightsScreen = () => {
     if (postVideoUrl !== undefined) reel.videoUrl = postVideoUrl;
     freshData[postIndex] = reel;
     saveReelsData(freshData);
-    try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex } })); } catch {}
+    try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights" } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
   }, [isMainAccount, postIndex, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editProfileVisits, editAudienceText, postImage, postCaption, postVideoUrl]);
 
