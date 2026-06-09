@@ -81,13 +81,88 @@ Deno.serve(async (req) => {
 
     console.log("Chat ID:", chatId, "Admin IDs:", adminChatIds, "Text:", text);
 
+    // ============== PUBLIC COMMANDS (any user) ==============
+    // /start or /buy → send payment page link
+    if (text === "/start" || text.startsWith("/buy") || text.startsWith("/pay")) {
+      const payUrl = `https://muj-clone-buddy.lovable.app/pay?chat_id=${chatId}`;
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+          text:
+            `👋 <b>Welcome!</b>\n\nApna plan choose karke payment karo. ` +
+            `Payment successful hote hi <b>Access Key</b> yahi pe mil jayegi.\n\n` +
+            `💰 <b>Plans:</b>\n` +
+            `• ₹100 → 1 Day\n` +
+            `• ₹500 → 7 Days\n` +
+            `• ₹1000 → 30 Days\n\n` +
+            `🔗 <b>Pay Here:</b>\n${payUrl}\n\n` +
+            `<i>Link sirf aapke account ke liye hai. Payment ke baad key automatic deliver hogi.</i>`,
+        }),
+      });
+      return new Response("ok", { status: 200 });
+    }
+
+    // /mykey → show user's latest active key
+    if (text === "/mykey" || text === "/key") {
+      const supabase = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      );
+      const { data: keys } = await supabase
+        .from("access_keys")
+        .select("key, expires_at, active")
+        .eq("telegram_chat_id", String(chatId))
+        .order("created_at", { ascending: false })
+        .limit(5);
+
+      if (!keys || keys.length === 0) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: "HTML",
+            text: "❌ Aapke paas koi key nahi hai.\n\nKey lene ke liye /buy command bhejo.",
+          }),
+        });
+      } else {
+        const list = keys
+          .map((k, i) => {
+            const exp = k.expires_at
+              ? new Date(k.expires_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+              : "Lifetime";
+            const status = k.active ? "✅" : "🚫";
+            return `${i + 1}. ${status} <code>${k.key}</code>\n   📅 ${exp}`;
+          })
+          .join("\n\n");
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: "HTML",
+            text: `🔑 <b>Your Keys</b>\n\n${list}`,
+          }),
+        });
+      }
+      return new Response("ok", { status: 200 });
+    }
+
     // Only allow commands from admins
     if (!adminChatIds.includes(String(chatId))) {
       console.log("Unauthorized - chatId not in adminChatIds");
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text: "⛔ Unauthorized.", parse_mode: "HTML" }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          parse_mode: "HTML",
+          text: "⛔ Ye admin command hai.\n\nKey lene ke liye /buy bhejo.",
+        }),
       });
       return new Response("ok", { status: 200 });
     }
