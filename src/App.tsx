@@ -25,6 +25,7 @@ const InteractionsDetailScreen = lazy(() => import("@/screens/InteractionsDetail
 const FollowersDetailScreen = lazy(() => import("@/screens/FollowersDetailScreen"));
 const CreatorSettingsScreen = lazy(() => import("@/screens/CreatorSettingsScreen"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const PaymentPage = lazy(() => import("./pages/PaymentPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +96,15 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <Routes>
+            {/* Public payment page — accessible without login/key, used by Telegram bot users */}
+            <Route
+              path="/pay"
+              element={
+                <Suspense fallback={<LoadingRing />}>
+                  <PaymentPage />
+                </Suspense>
+              }
+            />
             <Route
               path="*"
               element={
