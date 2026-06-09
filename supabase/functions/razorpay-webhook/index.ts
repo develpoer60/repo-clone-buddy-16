@@ -1,0 +1,238 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-razorpay-signature",
+};
+
+function generateKey(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const part = () =>
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `${part()}-${part()}-${part()}`;
+}
+
+// Map amount (in paise) to plan days
+function planFromAmount(amountPaise: number): { days: number; label: string } | null {
+  const rupees = Math.round(amountPaise / 100);
+  if (rupees === 100) return { days: 1, label: "1 Day" };
+  if (rupees === 500) return { days: 7, label: "7 Days" };
+  if (rupees === 1000) return { days: 30, label: "30 Days" };
+  return null;
+}
+
+async function verifySignature(rawBody: string, signature: string, secret: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(rawBody));
+  const expected = Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  if (expected.length !== signature.length) return false;
+  // constant-time compare
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function sendTelegram(botToken: string, chatId: string, text: string) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    });
+    if (!res.ok) {
+      console.error("Telegram send failed:", res.status, await res.text());
+    }
+  } catch (e) {
+    console.error("Telegram send error:", e);
+  }
+}
+
+function getAdminChatIds(): string[] {
+  const ids = [
+    Deno.env.get("TELEGRAM_ADMIN_CHAT_ID_1") || "",
+    Deno.env.get("TELEGRAM_ADMIN_CHAT_ID_2") || "",
+    ...(Deno.env.get("TELEGRAM_CHAT_ID") || "").split(","),
+  ];
+  return Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+  }
+
+  const secret = Deno.env.get("RAZORPAY_WEBHOOK_SECRET");
+  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  if (!secret) {
+    console.error("RAZORPAY_WEBHOOK_SECRET not configured");
+    return new Response("Server not configured", { status: 500, headers: corsHeaders });
+  }
+
+  const signature = req.headers.get("x-razorpay-signature") || "";
+  const rawBody = await req.text();
+
+  // 1. Verify signature
+  const valid = await verifySignature(rawBody, signature, secret);
+  if (!valid) {
+    console.warn("Invalid Razorpay signature");
+    return new Response("Invalid signature", { status: 401, headers: corsHeaders });
+  }
+
+  let event: any;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return new Response("Invalid JSON", { status: 400, headers: corsHeaders });
+  }
+
+  console.log("Razorpay event:", event.event);
+
+  // Only act on payment.captured
+  if (event.event !== "payment.captured") {
+    return new Response(JSON.stringify({ ok: true, ignored: event.event }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const payment = event.payload?.payment?.entity;
+  if (!payment) {
+    return new Response("No payment in payload", { status: 400, headers: corsHeaders });
+  }
+
+  const paymentId: string = payment.id;
+  const amount: number = payment.amount; // in paise
+  const notes = payment.notes || {};
+  const chatId: string = String(notes.telegram_chat_id || "").trim();
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  // 2. Dedupe — if this payment_id already processed, skip
+  const { data: existing } = await supabase
+    .from("access_keys")
+    .select("key, label, expires_at, telegram_chat_id")
+    .eq("razorpay_payment_id", paymentId)
+    .maybeSingle();
+
+  if (existing) {
+    console.log("Duplicate webhook for payment:", paymentId);
+    if (botToken && existing.telegram_chat_id) {
+      // Re-deliver the existing key in case user lost it
+      const expLine = existing.expires_at
+        ? `📅 <b>Expiry:</b> ${new Date(existing.expires_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
+        : "📅 <b>Expiry:</b> Lifetime";
+      await sendTelegram(
+        botToken,
+        existing.telegram_chat_id,
+        `♻️ <b>Your existing key</b>\n\n🔑 <code>${existing.key}</code>\n${expLine}`
+      );
+    }
+    return new Response(JSON.stringify({ ok: true, duplicate: true }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  // 3. Detect plan
+  const plan = planFromAmount(amount);
+  if (!plan) {
+    console.error("Unknown amount:", amount);
+    return new Response(JSON.stringify({ ok: false, error: "unknown_amount", amount }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  if (!chatId) {
+    console.error("Payment missing telegram_chat_id in notes:", paymentId);
+    // Still record the payment — admin can deliver manually
+  }
+
+  // 4. Generate key
+  const key = generateKey();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + plan.days * 24 * 60 * 60 * 1000).toISOString();
+  const label = chatId ? `tg:${chatId}` : `rzp:${paymentId}`;
+
+  const { error: insertErr } = await supabase.from("access_keys").insert({
+    key,
+    label,
+    active: true,
+    expires_at: expiresAt,
+    max_devices: 1,
+    razorpay_payment_id: paymentId,
+    telegram_chat_id: chatId || null,
+  });
+
+  if (insertErr) {
+    console.error("Insert error:", insertErr);
+    return new Response(JSON.stringify({ ok: false, error: insertErr.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  // 5. Deliver to user via Telegram
+  if (botToken && chatId) {
+    const expFmt = new Date(expiresAt).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    await sendTelegram(
+      botToken,
+      chatId,
+      `✅ <b>Payment Successful!</b>\n\n` +
+        `💰 <b>Amount:</b> ₹${Math.round(amount / 100)}\n` +
+        `📦 <b>Plan:</b> ${plan.label}\n\n` +
+        `🔑 <b>Your Access Key:</b>\n<code>${key}</code>\n\n` +
+        `📅 <b>Valid till:</b> ${expFmt} IST\n` +
+        `📱 <b>Max Devices:</b> 1\n\n` +
+        `<i>App me login karke ye key use karo. Tap to copy.</i>`
+    );
+  }
+
+  // 6. Notify admins
+  if (botToken) {
+    const admins = getAdminChatIds();
+    await Promise.allSettled(
+      admins.map((aid) =>
+        sendTelegram(
+          botToken,
+          aid,
+          `💵 <b>New Payment</b>\n\n` +
+            `👤 Chat ID: <code>${chatId || "—"}</code>\n` +
+            `💰 ₹${Math.round(amount / 100)} (${plan.label})\n` +
+            `🔑 <code>${key}</code>\n` +
+            `🧾 Payment ID: <code>${paymentId}</code>`
+        )
+      )
+    );
+  }
+
+  return new Response(JSON.stringify({ ok: true, key }), {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+});
