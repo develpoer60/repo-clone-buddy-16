@@ -1,0 +1,1 @@
+ALTER TABLE public.access_keys ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT UNIQUE, ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT; CREATE INDEX IF NOT EXISTS idx_access_keys_razorpay_payment_id ON public.access_keys (razorpay_payment_id);

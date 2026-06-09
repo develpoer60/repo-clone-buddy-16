@@ -24,6 +24,8 @@ export type Database = {
           key: string
           label: string | null
           max_devices: number
+          razorpay_payment_id: string | null
+          telegram_chat_id: string | null
           updated_at: string
         }
         Insert: {
@@ -35,6 +37,8 @@ export type Database = {
           key: string
           label?: string | null
           max_devices?: number
+          razorpay_payment_id?: string | null
+          telegram_chat_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -46,6 +50,8 @@ export type Database = {
           key?: string
           label?: string | null
           max_devices?: number
+          razorpay_payment_id?: string | null
+          telegram_chat_id?: string | null
           updated_at?: string
         }
         Relationships: []
