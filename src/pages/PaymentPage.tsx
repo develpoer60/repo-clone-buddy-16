@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 // Razorpay Payment Button IDs (Razorpay Dashboard → Payment Button me banaye)
 const BUTTONS = {
-  "1": { id: "pl_Szcqi6WdRjEqdQ", price: 100, label: "1 Day Access", days: 1 },
+  "1": { id: "pl_Szngac4ikm4EcE", price: 100, label: "1 Day Access", days: 1 },
   "7": { id: "", price: 500, label: "7 Days Access", days: 7 }, // Add 500 button ID later
   "30": { id: "", price: 1000, label: "30 Days Access", days: 30 }, // Add 1000 button ID later
 } as const;
