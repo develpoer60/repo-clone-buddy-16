@@ -97,6 +97,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [autoWatching, setAutoWatching] = useState(false);
+    const rzpContainerRef = useRef<HTMLDivElement>(null);
     const pendingPaymentRegisteredRef = useRef(false);
 
     useEffect(() => {
@@ -180,6 +181,14 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
         } catch {
             pendingPaymentRegisteredRef.current = false;
         }
+    };
+
+    const openPaymentNow = () => {
+        void prepareAutoLoginPayment();
+        const payElement = rzpContainerRef.current?.querySelector<HTMLElement>(
+            "a, button, input[type='submit'], input[type='button'], iframe, .razorpay-payment-button"
+        );
+        payElement?.click();
     };
 
     const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
@@ -378,6 +387,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             <button
                                 type="button"
                                 aria-label="Get it now"
+                                onPointerDown={prepareAutoLoginPayment}
+                                onClick={openPaymentNow}
                                 className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 style={{
                                     background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
@@ -394,6 +405,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             </button>
                             {hasDirectPay && rzpPlan && deviceId && (
                                 <div
+                                    ref={rzpContainerRef}
                                     className="rzp-direct-overlay"
                                     onPointerDownCapture={prepareAutoLoginPayment}
                                     onClickCapture={prepareAutoLoginPayment}
