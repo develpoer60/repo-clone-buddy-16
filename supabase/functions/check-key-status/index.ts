@@ -13,9 +13,18 @@ Deno.serve(async (req) => {
 
   try {
     const { key, deviceFingerprint } = await req.json();
+    const normalizedKey = String(key || "").trim().toUpperCase();
+    const normalizedFp = String(deviceFingerprint || "").trim();
 
-    if (!key) {
+    if (!normalizedKey || !/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(normalizedKey)) {
       return new Response(JSON.stringify({ valid: false, error: "Missing key" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!normalizedFp || normalizedFp.length > 128) {
+      return new Response(JSON.stringify({ valid: false, error: "Device verification required." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -29,7 +38,7 @@ Deno.serve(async (req) => {
     const { data: row, error } = await supabase
       .from("access_keys")
       .select("id, active, expires_at, device_fingerprints, max_devices, label")
-      .eq("key", key)
+      .eq("key", normalizedKey)
       .maybeSingle();
 
     if (error || !row) {
@@ -56,7 +65,7 @@ Deno.serve(async (req) => {
     // Device fingerprint check
     const fingerprints: string[] = row.device_fingerprints || [];
     
-    if (deviceFingerprint && !fingerprints.includes(deviceFingerprint)) {
+    if (!fingerprints.includes(normalizedFp)) {
       if (fingerprints.length >= (row.max_devices || 1)) {
         return new Response(JSON.stringify({
           valid: false,
@@ -68,7 +77,7 @@ Deno.serve(async (req) => {
       }
 
       // Register new device
-      fingerprints.push(deviceFingerprint);
+      fingerprints.push(normalizedFp);
       await supabase
         .from("access_keys")
         .update({ device_fingerprints: fingerprints, updated_at: new Date().toISOString() })
