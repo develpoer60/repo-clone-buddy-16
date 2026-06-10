@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowRight, AlertTriangle, Sparkles, X, ArrowLeft } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
 import PaymentModal, { RazorpayButton, PLANS as RZP_PLANS } from "@/components/PaymentModal";
@@ -83,6 +83,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [autoWatching, setAutoWatching] = useState(false);
+    const hiddenRzpRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
@@ -342,43 +343,55 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             ))}
                         </div>
 
-                        <div
-                            className="rzp-cta relative mt-5"
-                            onClick={() => hasDirectPay && setAutoWatching(true)}
-                            style={{ minHeight: 52 }}
-                        >
-                            <button
-                                onClick={() => {
-                                    if (!hasDirectPay) {
-                                        setPayPlanId(active.id);
-                                        setPayOpen(true);
+                        <button
+                            onClick={() => {
+                                if (hasDirectPay && hiddenRzpRef.current) {
+                                    setAutoWatching(true);
+                                    // programmatically click the injected Razorpay button
+                                    const btn = hiddenRzpRef.current.querySelector(
+                                        "button, [role='button'], iframe"
+                                    ) as HTMLElement | null;
+                                    if (btn) {
+                                        btn.click();
+                                        return;
                                     }
-                                }}
-                                className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                }
+                                setPayPlanId(active.id);
+                                setPayOpen(true);
+                            }}
+                            className="w-full mt-5 py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                            style={{
+                                background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
+                                border: "none",
+                                color: "#1a0a04",
+                                fontSize: 14,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
+                            }}
+                        >
+                            Get it now
+                            <ArrowRight size={15} />
+                        </button>
+                        {/* Hidden Razorpay button — preloaded so the click above triggers it */}
+                        {hasDirectPay && rzpPlan && (
+                            <div
+                                ref={hiddenRzpRef}
                                 style={{
-                                    background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
-                                    border: "none",
-                                    color: "#1a0a04",
-                                    fontSize: 14,
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                    boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
-                                    pointerEvents: hasDirectPay ? "none" : "auto",
+                                    position: "absolute",
+                                    left: -9999,
+                                    top: -9999,
+                                    width: 1,
+                                    height: 1,
+                                    overflow: "hidden",
+                                    opacity: 0,
+                                    pointerEvents: "none",
                                 }}
+                                aria-hidden
                             >
-                                Get it now
-                                <ArrowRight size={15} />
-                            </button>
-                            {hasDirectPay && rzpPlan && (
-                                <div
-                                    className="absolute inset-0 rzp-overlay"
-                                    style={{ opacity: 0, cursor: "pointer", zIndex: 5 }}
-                                    aria-hidden
-                                >
-                                    <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
-                                </div>
-                            )}
-                        </div>
+                                <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
+                            </div>
+                        )}
                         {hasDirectPay && autoWatching && (
                             <p
                                 className="mt-3 text-center"
