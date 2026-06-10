@@ -25,9 +25,12 @@ Deno.serve(async (req) => {
     const telegramChatId = String(body.telegram_chat_id || "").trim();
     const phone = normalizePhone(String(body.phone || ""));
     const email = normalizeEmail(String(body.email || ""));
+    const deviceId = String(body.device_id || "").trim();
+    const source = String(body.source || "payment_page").trim() || "payment_page";
 
-    if (!telegramChatId) {
-      return new Response(JSON.stringify({ ok: false, error: "Missing Telegram ID" }), {
+    // EITHER a Telegram chat id (bot flow) OR a device id (APK/web flow) is required
+    if (!telegramChatId && !deviceId) {
+      return new Response(JSON.stringify({ ok: false, error: "Missing Telegram ID or Device ID" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -60,10 +63,10 @@ Deno.serve(async (req) => {
     );
 
     const { error } = await supabase.from("payment_user_links").insert({
-      telegram_chat_id: telegramChatId,
+      telegram_chat_id: telegramChatId || null,
       phone: phone || null,
       email: email || null,
-      source: "payment_page",
+      source: deviceId ? `web:${deviceId}` : source,
       expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
     });
 

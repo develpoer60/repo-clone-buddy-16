@@ -1,0 +1,1 @@
+ALTER TABLE public.payment_user_links ALTER COLUMN telegram_chat_id DROP NOT NULL;
