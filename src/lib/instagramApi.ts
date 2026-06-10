@@ -62,7 +62,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v9";
+const CACHE_PREFIX = "ig_cache_v10";
 // Persistent cache: data stays on this device until the user explicitly hits
 // refresh / re-searches. No silent background refetch — what the user sees
 // stays put across reloads, navigations and days.
@@ -94,10 +94,11 @@ export const disconnectInstagram = () => {
 
 export const clearInstagramCache = (username?: string) => {
   try {
+    const u = username?.trim().replace(/^@/, "").toLowerCase();
     const keys = Object.keys(localStorage);
     keys.forEach((k) => {
       if (!k.startsWith(CACHE_PREFIX + ":")) return;
-      if (username && !k.startsWith(`${CACHE_PREFIX}:${username}:`)) return;
+      if (u && !k.includes(`:${u}:`)) return;
       localStorage.removeItem(k);
     });
   } catch {}
@@ -110,6 +111,24 @@ const inflight = new Map<string, Promise<InstaScrapeResult>>();
 // Generate short, unique trace ids for end-to-end request correlation.
 const newClientTraceId = (): string =>
   Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 8);
+
+const hashPart = (value: string) => {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+};
+
+const getCacheScope = () => {
+  const session = getAuthSession();
+  const raw = `${session?.key || "no-key"}|${session?.deviceFingerprint || getDeviceFingerprint()}`;
+  return hashPart(raw);
+};
+
+const getCacheKey = (username: string, type: InstaScrapeType) =>
+  `${CACHE_PREFIX}:${getCacheScope()}:${username}:${type}`;
 
 export async function fetchInstagramData(
   username: string,
@@ -311,7 +330,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
         setCachedAt(null);
         return;
       }
-      const key = `${CACHE_PREFIX}:${username}:${type}`;
+      const key = getCacheKey(username, type);
       let cached: CacheEntry | null = null;
       try {
         cached = readCache(key);
@@ -412,7 +431,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
         postsNextCursor: next.postsNextCursor ?? "",
         postsHasMore: !!next.postsHasMore,
       };
-      const key = `${CACHE_PREFIX}:${username}:${type}`;
+      const key = getCacheKey(username, type);
       writeCache(key, merged);
       setData(merged);
       setCachedAt(Date.now());

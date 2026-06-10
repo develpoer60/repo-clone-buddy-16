@@ -8,7 +8,7 @@ import RepostIcon from "@/components/icons/RepostIcon";
 import { toast } from "sonner";
 import { useNavigate, useParams } from "react-router-dom";
 import { mockAccounts, currentUser } from "@/data/mockData";
-import { loadReelsData, saveReelsData } from "@/data/reelInsightsData";
+import { getCurrentReelsScope, loadReelsData, saveReelsData } from "@/data/reelInsightsData";
 import { cn } from "@/lib/utils";
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, CartesianGrid, ReferenceLine, LineChart, Line } from "recharts";
 import GraphEditorModal from "@/components/GraphEditorModal";
@@ -136,6 +136,7 @@ const ReelInsightsScreen = () => {
     account?.profile === currentUser ||
     accountUsername.toLowerCase() === (currentUser.username || "").toLowerCase();
   const reelsAccountKey = getReelsAccountKey(accountUsername, isMainAccount);
+  const reelsScope = getCurrentReelsScope(account?.profile?.username || accountUsername);
   const reelsData = isMainAccount ? loadReelsData() : null;
   const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(null);
   const post = isMainAccount && reelsData?.[postIndex] ? applyOverrideToReel(reelsData[postIndex], savedOverride) : null;
@@ -334,7 +335,7 @@ const ReelInsightsScreen = () => {
       const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data);
       if (!saved) throw new Error("Unable to save reel override");
       setSavedOverride(prev => ({ ...(prev ?? {}), ...data }));
-      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights" } })); } catch {}
+      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights", scope: reelsScope } })); } catch {}
     } catch (e) {
       console.warn('[Supabase] Save failed, using localStorage only:', e);
     }
@@ -348,7 +349,7 @@ const ReelInsightsScreen = () => {
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
-    account.profile.username, reelsAccountKey, postIndex,
+    account.profile.username, reelsAccountKey, reelsScope, postIndex,
   ]);
 
   // Remote Supabase load disabled: user's local edits should persist and
@@ -360,8 +361,9 @@ const ReelInsightsScreen = () => {
   // icons reflect what the user sees on the thumbnail.
   useEffect(() => {
     const handler = (evt: Event) => {
-      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number>; data?: Record<string, any>; source?: string }>;
+      const ce = evt as CustomEvent<{ index?: number; updates?: Record<string, number>; data?: Record<string, any>; source?: string; scope?: string }>;
       const detail = ce.detail || {};
+      if (detail.scope && detail.scope !== reelsScope) return;
       if (detail.index != null && detail.index !== postIndex) return;
       // Ignore events we dispatched ourselves — they would overwrite the
       // user's in-progress edits with whatever was captured at dispatch time.
@@ -396,7 +398,7 @@ const ReelInsightsScreen = () => {
     };
     window.addEventListener("reel-insights-updated", handler as EventListener);
     return () => window.removeEventListener("reel-insights-updated", handler as EventListener);
-  }, [postIndex, isEditMode]);
+  }, [postIndex, isEditMode, reelsScope]);
   // If saved viewsOverTime has custom labels at ANY of the 3 positions, mark as manually edited
   const hasCustomLabels = (() => {
     const vot = ins?.viewsOverTime;
@@ -571,9 +573,9 @@ const ReelInsightsScreen = () => {
     if (postVideoUrl !== undefined) reel.videoUrl = postVideoUrl;
     freshData[postIndex] = reel;
     saveReelsData(freshData);
-    try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights" } })); } catch {}
+    try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editProfileVisits, editAudienceText, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editProfileVisits, editAudienceText, postImage, postCaption, postVideoUrl]);
 
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);

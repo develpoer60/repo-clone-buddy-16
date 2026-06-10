@@ -6,8 +6,8 @@ import { ImagePlus, X, Video, Loader2 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { toast } from "sonner";
 import GraphEditorModal from "@/components/GraphEditorModal";
-import type { ExtendedPostItem } from "@/data/reelInsightsData";
-import { mergeAndSaveOverride } from "@/lib/reelsDataStore";
+import { getCurrentReelsScope, type ExtendedPostItem } from "@/data/reelInsightsData";
+import { getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { currentUser } from "@/data/mockData";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
 
@@ -215,8 +215,9 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
       syncData.sources = fixedData.insights.sources;
       syncData.countries = fixedData.insights.countries;
       syncData.ageGroups = fixedData.insights.ageGroups;
-      await mergeAndSaveOverride('just4abhii', reelIndex, syncData);
-      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: reelIndex } })); } catch {}
+      const scopeUsername = currentUser.username || 'just4abhii';
+      await mergeAndSaveOverride(getReelsAccountKey(scopeUsername, true), reelIndex, { sourceUsername: scopeUsername, ...syncData });
+      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: reelIndex, scope: getCurrentReelsScope(scopeUsername) } })); } catch {}
       console.log("[ReelEdit] Saved media to Supabase for reel", reelIndex);
     } catch (err) {
       console.warn("[ReelEdit] Failed to save media to Supabase:", err);

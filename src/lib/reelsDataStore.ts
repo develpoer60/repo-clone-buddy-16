@@ -1,8 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ExtendedPostItem } from "@/data/reelInsightsData";
+import { getPersistentScope } from "@/lib/persistentStorage";
 
 export type OverrideData = Record<string, any>;
 export const OWNED_REELS_ACCOUNT = "just4abhii";
+
+const accountScope = (account: string) => getPersistentScope(account).slice(0, 18);
 
 const INSIGHT_KEYS = [
   "views", "likes", "comments", "shares", "reposts", "saves",
@@ -13,7 +16,7 @@ const INSIGHT_KEYS = [
 ] as const;
 
 export function getReelsAccountKey(account: string, isMainAccount: boolean): string {
-  return isMainAccount ? OWNED_REELS_ACCOUNT : account;
+  return isMainAccount ? `${OWNED_REELS_ACCOUNT}:${accountScope(account)}` : account;
 }
 
 export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideData | null): ExtendedPostItem {

@@ -213,6 +213,13 @@ function normalizePost(p: any) {
   };
 }
 
+function belongsToProfile(post: any, profileUsername: string) {
+  const owner = String(
+    post?.ownerUsername ?? post?.owner?.username ?? post?.owner?.userName ?? post?.username ?? "",
+  ).trim().toLowerCase();
+  return !owner || owner === profileUsername.toLowerCase();
+}
+
 async function runApify(username: string, limit: number) {
   const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=90`;
   const body = {
@@ -297,9 +304,20 @@ Deno.serve(async (req) => {
     return json({ error: "not_found" }, 404, extra);
   }
 
-  const latest: any[] = Array.isArray(profileItem.latestPosts)
+  const profileUsername = String(profileItem.username ?? username).trim().toLowerCase();
+  if (profileUsername && profileUsername !== username) {
+    notifyAdmins({
+      username, traceId, accessKey, info: auth.info,
+      durationMs: Date.now() - startedAt, ok: false, errMsg: `username_mismatch:${profileUsername}`,
+    });
+    return json({ error: "username_mismatch", actual: profileUsername }, 502, extra);
+  }
+
+  const rawLatest: any[] = Array.isArray(profileItem.latestPosts)
     ? profileItem.latestPosts
     : items.filter((i) => i?.shortCode);
+  const filteredLatest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
+  const latest = filteredLatest.length ? filteredLatest : rawLatest;
 
   const allPosts = latest.map(normalizePost);
   const reels = allPosts.filter((p) => !!p.videoUrl);

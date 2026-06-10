@@ -33,8 +33,13 @@ const getAccountKey = () => {
   }
 };
 
+export const getPersistentScope = (accountOverride?: string) => {
+  const account = (accountOverride || getAccountKey()).toLowerCase();
+  return `k${hashPart(getAuthKey())}_a${hashPart(account)}`;
+};
+
 export const getPersistentStorageKey = (baseKey: string) => {
-  const scope = `k${hashPart(getAuthKey())}_a${hashPart(getAccountKey())}`;
+  const scope = getPersistentScope();
   return `${baseKey}__${scope}`;
 };
 
