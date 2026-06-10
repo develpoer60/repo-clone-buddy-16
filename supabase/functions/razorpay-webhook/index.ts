@@ -252,11 +252,16 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Direct web checkout fallback: the visible Razorpay Payment Button can drop
-  // hidden notes, and contact/email can resolve to an old Telegram link instead.
-  // Always attach the newest app checkout device when no device was resolved yet,
-  // so payment success can auto-login the same browser instantly.
-  if (!resolvedDeviceFp) {
+  // Direct web checkout fallback: ONLY runs when we already have a strong
+  // signal that this payment belongs to us (service_code OR chat note OR
+  // matched phone/email in payment_user_links). Otherwise this would steal
+  // foreign payments from other projects sharing the same Razorpay account.
+  const alreadyOurs =
+    incomingServiceCode === SERVICE_CODE ||
+    hasOurChatIdNote ||
+    debug.resolvedVia === "payment_user_links" ||
+    debug.resolvedVia === "payment_user_links_web";
+  if (!resolvedDeviceFp && alreadyOurs) {
     const sinceWeb = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const { data: webLinks, error: webLinkErr } = await supabase
       .from("payment_user_links")
@@ -292,7 +297,7 @@ Deno.serve(async (req) => {
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
   // resolved via payment_user_links (either tg or web)
   const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
-    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web" || debug.resolvedVia === "recent_web_checkout");
+    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web");
 
   if (!isOurService && !isOurDevice && !isLegacyOurs && !isResolvedOurs) {
     console.log(
