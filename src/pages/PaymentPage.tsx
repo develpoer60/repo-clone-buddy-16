@@ -57,6 +57,7 @@ export default function PaymentPage() {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [checkMsg, setCheckMsg] = useState("");
+  const [checkStatus, setCheckStatus] = useState<"idle" | "success" | "not_found" | "error">("idle");
   const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
@@ -70,6 +71,7 @@ export default function PaymentPage() {
     if (!chatId) return;
     setChecking(true);
     setCheckMsg("");
+    setCheckStatus("idle");
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tg-get-key`;
       const res = await fetch(url, {
@@ -87,15 +89,18 @@ export default function PaymentPage() {
           deviceFingerprint: getDeviceFingerprint(),
           loginAt: new Date().toISOString(),
         });
-        setCheckMsg("Active key found — logging you in…");
+        setCheckStatus("success");
+        setCheckMsg("Active key mil gayi — login ho rahe ho…");
         setTimeout(() => {
           window.location.href = "/";
         }, 600);
       } else {
-        setCheckMsg("No active key yet. Pay first, then try again.");
+        setCheckStatus("not_found");
+        setCheckMsg("");
       }
     } catch (e) {
-      setCheckMsg("Check failed. Try again.");
+      setCheckStatus("error");
+      setCheckMsg("Network issue. Thodi der baad try karo.");
     } finally {
       setChecking(false);
     }
@@ -161,8 +166,34 @@ export default function PaymentPage() {
             >
               {checking ? "Checking…" : "✅ I already paid — log me in"}
             </button>
-            {checkMsg && (
-              <p className="text-xs text-center text-muted-foreground">{checkMsg}</p>
+
+            {checkStatus === "success" && checkMsg && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400 text-center font-medium">
+                ✅ {checkMsg}
+              </div>
+            )}
+
+            {checkStatus === "not_found" && (
+              <div className="rounded-xl border-2 border-amber-500/50 bg-amber-500/10 p-4 text-center space-y-2">
+                <div className="text-2xl">⚠️</div>
+                <div className="text-sm font-bold text-amber-700 dark:text-amber-400">
+                  Abhi tak payment nahi hua
+                </div>
+                <p className="text-xs text-amber-700/80 dark:text-amber-400/80 leading-relaxed">
+                  Tumhari Telegram ID <code className="bg-amber-500/20 px-1 rounded">{chatId}</code> ke liye koi active key nahi mili.
+                  <br />
+                  <span className="font-semibold">Pehle upar koi plan select karke pay karo,</span> phir ye button dabao.
+                </p>
+                <p className="text-[10px] text-amber-700/70 dark:text-amber-400/70 pt-1">
+                  Already pay kar diya? 30 second wait karke dobara try karo — webhook process hone me time lagta hai.
+                </p>
+              </div>
+            )}
+
+            {checkStatus === "error" && checkMsg && (
+              <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive text-center">
+                ❌ {checkMsg}
+              </div>
             )}
           </div>
         )}
