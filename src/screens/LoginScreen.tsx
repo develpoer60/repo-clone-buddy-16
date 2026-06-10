@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { ArrowRight, AlertTriangle, Check, Crown, Sparkles, Zap, X } from "lucide-react";
-import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
+import { validateAndLogin, getDeviceFingerprint } from "@/lib/auth";
 import PaymentModal from "@/components/PaymentModal";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -58,12 +58,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 });
                 const data = await res.json();
                 if (data?.found && data.key) {
-                    saveAuthSession({
-                        key: data.key,
-                        deviceFingerprint: fp,
-                        loginAt: new Date().toISOString(),
-                    });
-                    onLoginSuccess();
+                    const result = await validateAndLogin(data.key);
+                    if (result.success) onLoginSuccess();
                 }
             } catch {
                 // ignore — user can still pay/enter key
