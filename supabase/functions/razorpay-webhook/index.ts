@@ -71,6 +71,16 @@ function getAdminChatIds(): string[] {
   return Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
 }
 
+function normalizePhone(value: string): string {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length > 10 && digits.startsWith("91")) return digits.slice(-10);
+  return digits;
+}
+
+function normalizeEmail(value: string): string {
+  return String(value || "").trim().toLowerCase();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -125,7 +135,7 @@ Deno.serve(async (req) => {
   // So we have to look in BOTH places.
   const paymentNotes = payment.notes || {};
   const orderNotes = event.payload?.order?.entity?.notes || {};
-  const chatId: string = String(
+  let chatId: string = String(
     paymentNotes.telegram_chat_id ||
       orderNotes.telegram_chat_id ||
       paymentNotes.chat_id ||
@@ -139,6 +149,33 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
+  // Payment Buttons sometimes drop hidden notes. Fallback: match Razorpay contact/email
+  // to the Telegram user who filled the payment page just before paying.
+  const paymentPhone = normalizePhone(payment.contact || paymentNotes.phone || orderNotes.phone || "");
+  const paymentEmail = normalizeEmail(payment.email || paymentNotes.email || orderNotes.email || "");
+  if (!chatId && (paymentPhone || paymentEmail)) {
+    const filters = [];
+    if (paymentPhone) filters.push(`phone.eq.${paymentPhone}`);
+    if (paymentEmail) filters.push(`email.eq.${paymentEmail}`);
+
+    const { data: link, error: linkErr } = await supabase
+      .from("payment_user_links")
+      .select("id, telegram_chat_id")
+      .or(filters.join(","))
+      .gt("expires_at", new Date().toISOString())
+      .is("used_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (linkErr) console.error("Payment contact link lookup failed:", linkErr);
+    if (link?.telegram_chat_id) {
+      chatId = String(link.telegram_chat_id).trim();
+      await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", link.id);
+      console.log("Resolved chatId from payment contact link:", chatId);
+    }
+  }
+
   // 2. Dedupe — if this payment_id already processed, skip
   const { data: existing } = await supabase
     .from("access_keys")
@@ -149,14 +186,21 @@ Deno.serve(async (req) => {
   if (existing) {
     console.log("Duplicate webhook for payment:", paymentId);
     let dupSent = false;
-    if (botToken && existing.telegram_chat_id) {
+    const deliveryChatId = existing.telegram_chat_id || chatId || "";
+    if (deliveryChatId && !existing.telegram_chat_id) {
+      await supabase
+        .from("access_keys")
+        .update({ telegram_chat_id: deliveryChatId, updated_at: new Date().toISOString() })
+        .eq("razorpay_payment_id", paymentId);
+    }
+    if (botToken && deliveryChatId) {
       // Re-deliver the existing key in case user lost it
       const expLine = existing.expires_at
         ? `📅 <b>Expiry:</b> ${new Date(existing.expires_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
         : "📅 <b>Expiry:</b> Lifetime";
       dupSent = await sendTelegram(
         botToken,
-        existing.telegram_chat_id,
+        deliveryChatId,
         `♻️ <b>Your existing key</b>\n\n🔑 <code>${existing.key}</code>\n${expLine}`
       );
     }
@@ -164,7 +208,7 @@ Deno.serve(async (req) => {
       payment_id: paymentId,
       amount_paise: amount,
       rupees: Math.round(amount / 100),
-      telegram_chat_id: existing.telegram_chat_id || chatId || null,
+      telegram_chat_id: deliveryChatId || null,
       generated_key: existing.key,
       plan_label: existing.label,
       expires_at: existing.expires_at,
@@ -291,11 +335,13 @@ Deno.serve(async (req) => {
             `<i>👆 Tap to copy / forward to user</i>\n\n` +
             `💰 ₹${Math.round(amount / 100)} • ${plan.label}\n` +
             `👤 User Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
+            `📞 Phone: <code>${paymentPhone || "—"}</code>\n` +
+            `✉️ Email: <code>${paymentEmail || "—"}</code>\n` +
             `📨 Sent to user: ${userSent ? "✅ YES" : "❌ NO"}\n` +
             `🧾 Payment: <code>${paymentId}</code>\n\n` +
             (userSent
               ? `<i>User ko key automatically mil gayi.</i>`
-              : `<i>⚠️ User ko nahi gayi. Run:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
+              : `<i>⚠️ User ko nahi gayi. User ko bolo bot me bheje:</i>\n<code>/claim ${paymentId}</code>\n\n<i>Ya admin run kare:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
         )
       )
     );

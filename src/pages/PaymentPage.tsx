@@ -55,6 +55,11 @@ export default function PaymentPage() {
   const chatId = params.get("chat_id") || tgChatId || "";
   const tgUser = getTelegramUser();
   const [error, setError] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [contactSaved, setContactSaved] = useState(false);
+  const [savingContact, setSavingContact] = useState(false);
+  const [contactMsg, setContactMsg] = useState("");
   const [checking, setChecking] = useState(false);
   const [checkMsg, setCheckMsg] = useState("");
   const [checkStatus, setCheckStatus] = useState<"idle" | "success" | "not_found" | "error">("idle");
@@ -66,6 +71,32 @@ export default function PaymentPage() {
       setError("Open this page from the Telegram bot (/buy) or inside the Mini App.");
     }
   }, [chatId]);
+
+  async function savePaymentContact() {
+    if (!chatId || savingContact) return;
+    setSavingContact(true);
+    setContactMsg("");
+    setContactSaved(false);
+    try {
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/register-payment-contact`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ telegram_chat_id: chatId, phone, email }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) throw new Error(data?.error || "Details save nahi hui");
+      setContactSaved(true);
+      setContactMsg("✅ Details saved. Ab same phone/email se payment karo — key automatic Telegram pe aa jayegi.");
+    } catch (e) {
+      setContactMsg(`❌ ${e instanceof Error ? e.message : "Details save nahi hui"}`);
+    } finally {
+      setSavingContact(false);
+    }
+  }
 
   async function checkMyKey() {
     if (!chatId) return;
@@ -135,6 +166,46 @@ export default function PaymentPage() {
           </div>
         ) : (
           <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
+              <div>
+                <div className="font-semibold text-foreground">Payment details link karo</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Razorpay me jo phone/email use karoge wahi yaha daalo, tab key user ko automatic milegi.
+                </p>
+              </div>
+              <div className="grid gap-2">
+                <input
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setContactSaved(false);
+                  }}
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="Phone number"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+                <input
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setContactSaved(false);
+                  }}
+                  inputMode="email"
+                  placeholder="Email (optional)"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+              <button
+                onClick={savePaymentContact}
+                disabled={savingContact || (!phone.trim() && !email.trim())}
+                className="w-full rounded-xl bg-primary text-primary-foreground font-semibold py-3 text-sm hover:opacity-90 disabled:opacity-50 transition"
+              >
+                {savingContact ? "Saving…" : contactSaved ? "✅ Details saved" : "Save details before payment"}
+              </button>
+              {contactMsg && <p className="text-xs text-muted-foreground leading-relaxed">{contactMsg}</p>}
+            </div>
+
             {Object.entries(BUTTONS).map(([plan, info]) => (
               <div
                 key={plan}
@@ -149,8 +220,12 @@ export default function PaymentPage() {
                   </div>
                   <div className="text-xl font-bold text-foreground">₹{info.price}</div>
                 </div>
-                {info.id ? (
+                {info.id && contactSaved ? (
                   <RazorpayButton buttonId={info.id} chatId={chatId} plan={plan} />
+                ) : info.id ? (
+                  <div className="text-center text-xs text-muted-foreground py-3 border border-dashed rounded-lg">
+                    Pehle phone/email save karo
+                  </div>
                 ) : (
                   <div className="text-center text-xs text-muted-foreground py-3 border border-dashed rounded-lg">
                     Coming soon
