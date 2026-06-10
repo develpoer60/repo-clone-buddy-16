@@ -139,14 +139,14 @@ Deno.serve(async (req) => {
   // ============================================================
   // 🛡️ SERVICE GATE — block payments meant for other services
   // ============================================================
-  // Same Razorpay account ke saare webhooks pe har payment broadcast hota hai.
-  // Isliye humara webhook strictly sirf access-key payments hi process kare.
-  //
-  // ✅ Allow if EITHER:
-  //   (a) notes.service_code === "MUJCLONE_KEY_2026"  (new Payment Button)
-  //   (b) notes.telegram_chat_id present              (legacy flow, our own users only)
-  //
-  // ❌ Otherwise → ignore (likely SMM-panel / other-service payment).
+  // Same Razorpay account fires this webhook for EVERY payment
+  // (mujclone + SMM panel + anything else). We must accept ONLY
+  // payments that are clearly ours. A payment is "ours" if ANY of:
+  //   (a) notes.service_code === "MUJCLONE_KEY_2026"
+  //   (b) notes.telegram_chat_id / notes.chat_id present
+  //   (c) Razorpay contact/email matches a recent payment_user_links
+  //       row that the user filled on OUR payment page (within 6h)
+  // Otherwise → ignore (foreign / SMM payment).
   // ============================================================
   const SERVICE_CODE = "MUJCLONE_KEY_2026";
   const incomingServiceCode = String(
@@ -158,38 +158,6 @@ Deno.serve(async (req) => {
       paymentNotes.chat_id ||
       orderNotes.chat_id
   );
-
-  const isOurService = incomingServiceCode === SERVICE_CODE;
-  const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
-
-  if (!isOurService && !isLegacyOurs) {
-    console.log(
-      `🛑 Ignoring foreign payment ${paymentId} — service_code="${incomingServiceCode}" (expected "${SERVICE_CODE}"), no telegram note either.`
-    );
-    // Log it so we can audit later, but DO NOT generate a key
-    // and DO NOT match by phone/email (that was the cross-credit bug).
-    try {
-      const sb = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-      );
-      await sb.from("webhook_logs").insert({
-        payment_id: paymentId,
-        amount_paise: amount,
-        rupees: Math.round(amount / 100),
-        status: "ignored_foreign_service",
-        telegram_sent: false,
-        error: `service_code="${incomingServiceCode}" did not match "${SERVICE_CODE}"`,
-        raw: { paymentNotes, orderNotes, event_id: event?.id },
-      });
-    } catch (e) {
-      console.error("Failed to log foreign-service payment:", e);
-    }
-    return new Response(
-      JSON.stringify({ ok: true, ignored: "foreign_service" }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
 
   let chatId: string = String(
     paymentNotes.telegram_chat_id ||
@@ -252,6 +220,33 @@ Deno.serve(async (req) => {
       debug.resolvedVia = "fallback_failed";
       console.warn("⚠️ Fallback link lookup found nothing for phone/email", { paymentPhone, paymentEmail });
     }
+  }
+
+  // ============================================================
+  // NOW apply the service gate — AFTER payment_user_links lookup.
+  // If we still have no signal that this is ours → ignore.
+  // ============================================================
+  const isOurService = incomingServiceCode === SERVICE_CODE;
+  const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
+  const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote && !!chatId; // resolved via payment_user_links
+
+  if (!isOurService && !isLegacyOurs && !isResolvedOurs) {
+    console.log(
+      `🛑 Ignoring foreign payment ${paymentId} — service_code="${incomingServiceCode}", no chat note, no matching payment_user_links for phone="${paymentPhone}" email="${paymentEmail}".`
+    );
+    await supabase.from("webhook_logs").insert({
+      payment_id: paymentId,
+      amount_paise: amount,
+      rupees: Math.round(amount / 100),
+      status: "ignored_foreign_service",
+      telegram_sent: false,
+      error: `Not ours: no service_code, no chat note, no payment_user_links match (phone=${paymentPhone}, email=${paymentEmail})`,
+      raw: { paymentNotes, orderNotes, event_id: event?.id, debug },
+    });
+    return new Response(
+      JSON.stringify({ ok: true, ignored: "foreign_service" }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   // ===== ALERT: if chatId still missing, immediately ping admins with full diagnostics =====
