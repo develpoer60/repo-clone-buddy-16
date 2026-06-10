@@ -35,6 +35,8 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    await supabase.rpc("deactivate_expired_access_keys").catch(() => null);
+
     const { data: row, error } = await supabase
       .from("access_keys")
       .select("id, active, expires_at, device_fingerprints, max_devices, label")
