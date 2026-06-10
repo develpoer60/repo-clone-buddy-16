@@ -81,13 +81,6 @@ Deno.serve(async (req) => {
 
     console.log("Chat ID:", chatId, "Admin IDs:", adminChatIds, "Text:", text);
 
-    // 🔒 ADMIN-ONLY BOT: silently ignore every message that is not from an admin.
-    // (User-facing flow is the website /pay page; this bot is admin tooling only.)
-    if (!adminChatIds.includes(String(chatId))) {
-      console.log("Ignored non-admin message from", chatId);
-      return new Response("ok", { status: 200 });
-    }
-
     // ============== PUBLIC COMMANDS (any user) ==============
     // /start or /buy → send payment page link
     if (text === "/start" || text.startsWith("/buy") || text.startsWith("/pay")) {
