@@ -89,6 +89,39 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_user_links: {
+        Row: {
+          created_at: string
+          email: string | null
+          expires_at: string
+          id: string
+          phone: string | null
+          source: string
+          telegram_chat_id: string
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          id?: string
+          phone?: string | null
+          source?: string
+          telegram_chat_id: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          id?: string
+          phone?: string | null
+          source?: string
+          telegram_chat_id?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       reels_data: {
         Row: {
           account: string
