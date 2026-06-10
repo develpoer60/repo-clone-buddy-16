@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getTelegramChatId, getTelegramUser, isInTelegram, initTelegramApp } from "@/lib/telegram";
 import { saveAuthSession, getDeviceFingerprint } from "@/lib/auth";
+import HelpSheet from "@/components/HelpSheet";
 
 // Razorpay Payment Button IDs (Razorpay Dashboard → Payment Button me banaye)
 const BUTTONS = {
@@ -56,6 +57,7 @@ export default function PaymentPage() {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [checkMsg, setCheckMsg] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     initTelegramApp();
@@ -102,7 +104,13 @@ export default function PaymentPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 relative">
+          <button
+            onClick={() => setHelpOpen(true)}
+            className="absolute right-0 top-0 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-full transition"
+          >
+            ❓ Help
+          </button>
           <h1 className="text-2xl font-bold text-foreground mb-2">🔑 Get Access Key</h1>
           <p className="text-sm text-muted-foreground">
             {isInTelegram() && tgUser?.first_name
@@ -162,7 +170,16 @@ export default function PaymentPage() {
         <p className="text-[10px] text-muted-foreground text-center mt-6 leading-relaxed">
           Secure payment by Razorpay. Key auto-deliver via Telegram bot after successful payment.
         </p>
+
+        <button
+          onClick={() => setHelpOpen(true)}
+          className="block mx-auto mt-3 text-xs text-primary underline underline-offset-2 hover:opacity-80"
+        >
+          Pehli baar use kar rahe ho? Step-by-step guide dekho →
+        </button>
       </div>
+
+      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }
