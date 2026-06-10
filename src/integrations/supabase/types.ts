@@ -149,6 +149,54 @@ export type Database = {
         }
         Relationships: []
       }
+      webhook_logs: {
+        Row: {
+          amount_paise: number | null
+          created_at: string
+          error: string | null
+          expires_at: string | null
+          generated_key: string | null
+          id: string
+          payment_id: string | null
+          plan_label: string | null
+          raw: Json | null
+          rupees: number | null
+          status: string
+          telegram_chat_id: string | null
+          telegram_sent: boolean
+        }
+        Insert: {
+          amount_paise?: number | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string | null
+          generated_key?: string | null
+          id?: string
+          payment_id?: string | null
+          plan_label?: string | null
+          raw?: Json | null
+          rupees?: number | null
+          status: string
+          telegram_chat_id?: string | null
+          telegram_sent?: boolean
+        }
+        Update: {
+          amount_paise?: number | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string | null
+          generated_key?: string | null
+          id?: string
+          payment_id?: string | null
+          plan_label?: string | null
+          raw?: Json | null
+          rupees?: number | null
+          status?: string
+          telegram_chat_id?: string | null
+          telegram_sent?: boolean
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
