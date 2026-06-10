@@ -56,6 +56,54 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_notifications: {
+        Row: {
+          access_key: string | null
+          admin_chat_ids: string[]
+          created_at: string
+          gmail: string | null
+          id: string
+          message_preview: string | null
+          missing_fields: string[]
+          payment_id: string
+          phone: string | null
+          plan_label: string | null
+          rupees: number | null
+          telegram_sent: boolean
+          verified: boolean
+        }
+        Insert: {
+          access_key?: string | null
+          admin_chat_ids?: string[]
+          created_at?: string
+          gmail?: string | null
+          id?: string
+          message_preview?: string | null
+          missing_fields?: string[]
+          payment_id: string
+          phone?: string | null
+          plan_label?: string | null
+          rupees?: number | null
+          telegram_sent?: boolean
+          verified?: boolean
+        }
+        Update: {
+          access_key?: string | null
+          admin_chat_ids?: string[]
+          created_at?: string
+          gmail?: string | null
+          id?: string
+          message_preview?: string | null
+          missing_fields?: string[]
+          payment_id?: string
+          phone?: string | null
+          plan_label?: string | null
+          rupees?: number | null
+          telegram_sent?: boolean
+          verified?: boolean
+        }
+        Relationships: []
+      }
       api_settings: {
         Row: {
           alerted_urgent: boolean
