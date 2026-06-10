@@ -97,7 +97,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [autoWatching, setAutoWatching] = useState(false);
-    const hiddenRzpRef = useRef<HTMLDivElement>(null);
+    const rzpContainerRef = useRef<HTMLDivElement>(null);
     const pendingPaymentRegisteredRef = useRef(false);
 
     useEffect(() => {
@@ -181,6 +181,14 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
         } catch {
             pendingPaymentRegisteredRef.current = false;
         }
+    };
+
+    const openPaymentNow = () => {
+        void prepareAutoLoginPayment();
+        const payElement = rzpContainerRef.current?.querySelector<HTMLElement>(
+            "a, button, input[type='submit'], input[type='button'], iframe, .razorpay-payment-button"
+        );
+        payElement?.click();
     };
 
     const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
@@ -379,6 +387,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             <button
                                 type="button"
                                 aria-label="Get it now"
+                                onPointerDown={prepareAutoLoginPayment}
+                                onClick={openPaymentNow}
                                 className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 style={{
                                     background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
@@ -395,10 +405,10 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             </button>
                             {hasDirectPay && rzpPlan && deviceId && (
                                 <div
-                                    ref={hiddenRzpRef}
+                                    ref={rzpContainerRef}
                                     className="rzp-direct-overlay"
-                                    onMouseDown={prepareAutoLoginPayment}
-                                    onTouchStart={prepareAutoLoginPayment}
+                                    onPointerDownCapture={prepareAutoLoginPayment}
+                                    onClickCapture={prepareAutoLoginPayment}
                                 >
                                     <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
                                 </div>
@@ -561,19 +571,39 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     position: absolute;
                     inset: 0;
                     z-index: 3;
-                    opacity: 0.01;
+                    opacity: 0.001;
                     cursor: pointer;
+                    pointer-events: auto;
+                    overflow: hidden;
+                    border-radius: 9999px;
+                }
+                .rzp-direct-overlay *,
+                .rzp-overlay, .rzp-overlay *,
+                .razorpay-payment-button,
+                .razorpay-payment-button * {
+                    box-sizing: border-box !important;
+                    opacity: 1 !important;
+                    pointer-events: auto !important;
                 }
                 .rzp-direct-overlay > div,
                 .rzp-direct-overlay form,
                 .rzp-direct-overlay iframe,
                 .rzp-direct-overlay button,
+                .rzp-direct-overlay input,
+                .rzp-direct-overlay a,
+                .rzp-direct-overlay .razorpay-payment-button,
                 .rzp-overlay, .rzp-overlay > div, .rzp-overlay form,
-                .rzp-overlay iframe, .rzp-overlay button {
+                .rzp-overlay iframe, .rzp-overlay button,
+                .rzp-overlay input, .rzp-overlay a {
+                    position: absolute !important;
+                    inset: 0 !important;
                     width: 100% !important;
                     height: 100% !important;
                     min-height: 100% !important;
+                    max-width: none !important;
                     border-radius: 9999px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
                 }
                 .rzp-direct-overlay .animate-pulse,
                 .rzp-direct-overlay [class*="text-red"] {
@@ -583,7 +613,6 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     display: block !important;
                     min-height: 0 !important;
                 }
-                .rzp-overlay { pointer-events: auto; }
             `}</style>
         </div>
     );
