@@ -2,14 +2,17 @@ import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "
 import { fetchInstagramData, proxyIgImage, setConnectedUsername, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 import { supabase } from "@/integrations/supabase/client";
+import { getReelsAccountKey } from "@/lib/reelsDataStore";
 
 const MAX_REELS = 60;
+let activeCloneToken = 0;
 
 /**
  * Clone a real Instagram account's data into the local mock store
  * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
  */
 export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaScrapeResult> {
+  const cloneToken = ++activeCloneToken;
   const username = usernameRaw.trim().replace(/^@/, "");
   const force = username.toLowerCase() === "kick.byamh.7";
   // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
@@ -21,6 +24,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
 
   const p = data.profile;
   if (!p?.username) throw new Error("Account not found");
+  if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
 
   const reels = data.reels ?? [];
   const posts = data.posts ?? [];
@@ -80,6 +84,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
+      sourceUsername: p.username,
       caption: m.caption || "",
       duration: m.duration ? String(m.duration) : undefined,
       musicTitle: m.code ? `Original audio · ${p.username}` : "",
@@ -158,13 +163,14 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   // Replace saved reel overrides for this slot so previous-account
   // thumbnails/videos/captions don't leak into the newly cloned username.
   try {
+    const reelsAccountKey = getReelsAccountKey(p.username, true);
     await (supabase as any)
       .from("reels_data")
       .delete()
-      .eq("account", "just4abhii");
+      .eq("account", reelsAccountKey);
 
     const rows = reelItems.map((reel, post_index) => ({
-      account: "just4abhii",
+      account: reelsAccountKey,
       post_index,
       data: {
         sourceUsername: p.username,
@@ -191,6 +197,8 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   } catch (e) {
     console.warn("[Clone] Failed to replace stale reels_data:", e);
   }
+
+  if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
 
   // Always save reels (even if empty) so localStorage reflects the new account
   saveReelsData(reelItems);

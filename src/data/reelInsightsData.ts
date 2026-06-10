@@ -1,4 +1,4 @@
-import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 
 // Extended PostItem with full insights data
 export interface ReelInsights {
@@ -31,6 +31,7 @@ export interface ReelInsights {
 export interface ExtendedPostItem {
   thumbnail: string;
   videoUrl?: string;
+  sourceUsername?: string;
   caption?: string;
   duration?: string;
   musicTitle?: string;
@@ -157,6 +158,8 @@ export const defaultJust4abhiiReels: ExtendedPostItem[] = Array.from({ length: 2
 
 // localStorage key — bump version to force refresh with new video URLs
 const STORAGE_KEY = "just4abhii_reels_data_v6";
+
+export const getCurrentReelsScope = (username?: string) => getPersistentScope(username);
 
 export const loadReelsData = (): ExtendedPostItem[] => {
   try {

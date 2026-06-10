@@ -4,7 +4,7 @@ import { Heart, MessageCircle, Bookmark, MoreVertical, ArrowLeft } from "lucide-
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import RepostIcon from "@/components/icons/RepostIcon";
 import { mockAccounts, currentUser } from "@/data/mockData";
-import { loadReelsData, saveReelsData } from "@/data/reelInsightsData";
+import { getCurrentReelsScope, loadReelsData, saveReelsData } from "@/data/reelInsightsData";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -89,6 +89,8 @@ const ProfileReelCard = ({
   const persistInsights = useCallback((updates: { likes?: number; comments?: number; shares?: number; saves?: number; reposts?: number; views?: number }) => {
     if (!data.isMainAccount) return;
     try {
+      const dataScope = getCurrentReelsScope(data.profileUsername);
+      if (getCurrentReelsScope() !== dataScope) return;
       const fresh = loadReelsData();
       const reel = fresh[data.index];
       if (!reel) return;
@@ -103,7 +105,7 @@ const ProfileReelCard = ({
       };
       fresh[data.index] = reel;
       saveReelsData(fresh);
-      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: data.index, updates } })); } catch {}
+      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: data.index, updates, scope: dataScope } })); } catch {}
     } catch (e) { console.warn("[ReelDetail] localStorage persist failed", e); }
     // Mirror to Lovable Cloud so other devices/screens reading from DB stay in sync
     (async () => {
@@ -111,7 +113,7 @@ const ProfileReelCard = ({
         await mergeAndSaveOverride(data.accountUsername, data.index, { sourceUsername: data.profileUsername, ...updates });
       } catch (e) { console.warn("[ReelDetail] Supabase persist failed", e); }
     })();
-  }, [data.index, data.accountUsername, data.isMainAccount]);
+  }, [data.index, data.accountUsername, data.isMainAccount, data.profileUsername]);
 
   // Auto-play/pause based on isActive
   useEffect(() => {
@@ -395,6 +397,7 @@ const ReelDetailScreen = () => {
   }
 
   const reelsAccountKey = getReelsAccountKey(accountUsername, isMainAccount);
+  const reelsScope = getCurrentReelsScope(account.profile.username || accountUsername);
   const reelsData = isMainAccount ? syncedReelsData : null;
 
   useEffect(() => {
@@ -402,6 +405,7 @@ const ReelDetailScreen = () => {
     const profileUsername = (account.profile.username || "").toLowerCase();
     let active = true;
     const refresh = async () => {
+      if (getCurrentReelsScope() !== reelsScope) return;
       const fresh = [...loadReelsData()];
       const overrides = await getAllOverrides(reelsAccountKey);
       const hasProfileScopedOverrides = profileUsername !== "just4abhii" && Object.values(overrides).some((override) => {
@@ -415,6 +419,8 @@ const ReelDetailScreen = () => {
         if (idx >= 0 && idx < fresh.length) fresh[idx] = applyOverrideToReel(fresh[idx], override);
       });
       if (!active) return;
+      const freshScope = getCurrentReelsScope(profileUsername);
+      if (freshScope !== reelsScope) return;
       saveReelsData(fresh);
       setSyncedReelsData(fresh);
     };
@@ -424,7 +430,7 @@ const ReelDetailScreen = () => {
       active = false;
       window.removeEventListener("reel-insights-updated", refresh as EventListener);
     };
-  }, [account.profile.username, isMainAccount, reelsAccountKey]);
+  }, [account.profile.username, isMainAccount, reelsAccountKey, reelsScope]);
 
   // Build all reels data for this profile
   const sourcePosts = isMainAccount && reelsData?.length ? reelsData : account.posts;

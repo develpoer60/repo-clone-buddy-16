@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Search, BadgeCheck, Loader2, AlertCircle } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,7 @@ const SearchScreen = () => {
   const [result, setResult] = useState<InstaScrapeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const searchSeq = useRef(0);
 
   // Shuffle images differently per device
   const shuffledGrid = useMemo(() => seededShuffle(exploreGrid, getDeviceSeed()), []);
@@ -77,6 +78,7 @@ const SearchScreen = () => {
   const runSearch = async (raw: string) => {
     const u = raw.trim().replace(/^@/, "").toLowerCase();
     if (!u) return;
+    const seq = ++searchSeq.current;
     setSubmitted(u);
     setLoading(true);
     setError(null);
@@ -84,15 +86,17 @@ const SearchScreen = () => {
     trackEvent("user_search", { username: u });
     try {
       const data = await fetchInstagramData(u, "all", { pages: 6 });
+      if (seq !== searchSeq.current) return;
       if (!data?.profile?.username) {
         setError("User not found. Username check karo.");
       } else {
         setResult(data);
       }
     } catch (e: any) {
+      if (seq !== searchSeq.current) return;
       setError(e?.message || "Search failed. Try again.");
     } finally {
-      setLoading(false);
+      if (seq === searchSeq.current) setLoading(false);
     }
   };
 
