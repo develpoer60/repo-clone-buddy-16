@@ -27,21 +27,29 @@ function preloadRazorpayScript() {
   document.head.appendChild(link);
 }
 
-function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }) {
+function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const mountedKey = useRef<string>("");
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!formRef.current || !buttonId) return;
-    const key = `${buttonId}::${phone}`;
+    const key = `${buttonId}::${deviceFp}`;
     if (mountedKey.current === key) return; // already mounted, don't re-init
     mountedKey.current = key;
     formRef.current.innerHTML = "";
-    const phoneInput = document.createElement("input");
-    phoneInput.type = "hidden";
-    phoneInput.name = "notes[phone]";
-    phoneInput.value = phone;
-    formRef.current.appendChild(phoneInput);
+    // Hidden notes — Razorpay forwards these on the order/payment.
+    // device_fp lets webhook match payment → this device without phone/email.
+    const noteFields: Array<[string, string]> = [
+      ["notes[device_fp]", deviceFp],
+      ["notes[service_code]", "MUJCLONE_KEY_2026"],
+    ];
+    for (const [name, value] of noteFields) {
+      const inp = document.createElement("input");
+      inp.type = "hidden";
+      inp.name = name;
+      inp.value = value;
+      formRef.current.appendChild(inp);
+    }
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/payment-button.js";
     script.async = true;
@@ -61,7 +69,7 @@ function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }
       }
     }, 150);
     return () => window.clearInterval(iv);
-  }, [buttonId, phone]);
+  }, [buttonId, deviceFp]);
   return (
     <div className="relative min-h-[60px]">
       {!ready && (
@@ -85,13 +93,12 @@ export default function PaymentModal({
 }) {
   const [step, setStep] = useState<"plan" | "pay" | "success">("plan");
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [autoStatus, setAutoStatus] = useState<"idle" | "watching" | "found">("idle");
   const pollRef = useRef<number | null>(null);
   const onSuccessRef = useRef(onSuccess);
+  const deviceFp = useRef<string>("");
+  if (!deviceFp.current) deviceFp.current = getDeviceFingerprint();
   useEffect(() => {
     onSuccessRef.current = onSuccess;
   }, [onSuccess]);
@@ -100,8 +107,6 @@ export default function PaymentModal({
     if (!open) {
       setStep("plan");
       setSelectedPlan(null);
-      setPhone("");
-      setEmail("");
       setError("");
       setAutoStatus("idle");
       if (pollRef.current) {
@@ -116,13 +121,12 @@ export default function PaymentModal({
   }, [open]);
 
   // Auto-watch for payment as soon as user is on the "pay" step.
-  // No button click needed — moment Razorpay webhook drops the key,
-  // we detect → save session → auto-login. Polls silently up to ~5 min.
+  // Polls claim-key-by-phone with device_fp — moment webhook drops the key
+  // for THIS device, we detect → save session → auto-login.
   useEffect(() => {
     if (step !== "pay") return;
-    const cleanPhone = phone.replace(/\D/g, "");
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanPhone && !cleanEmail) return;
+    const fp = deviceFp.current;
+    if (!fp) return;
     setAutoStatus("watching");
     let attempts = 0;
     const tick = async () => {
@@ -139,7 +143,7 @@ export default function PaymentModal({
         const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-          body: JSON.stringify({ phone: cleanPhone, email: cleanEmail }),
+          body: JSON.stringify({ device_fp: fp }),
         });
         const data = await res.json();
         if (data?.found && data.key) {
@@ -150,7 +154,7 @@ export default function PaymentModal({
           setAutoStatus("found");
           saveAuthSession({
             key: data.key,
-            deviceFingerprint: getDeviceFingerprint(),
+            deviceFingerprint: fp,
             loginAt: new Date().toISOString(),
           });
           setStep("success");
@@ -170,45 +174,16 @@ export default function PaymentModal({
         pollRef.current = null;
       }
     };
-  }, [step, phone, email]);
+  }, [step]);
 
-  async function saveContactAndContinue(plan: Plan) {
+  function selectPlan(plan: Plan) {
     setError("");
-    const cleanPhone = phone.replace(/\D/g, "");
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanPhone.length !== 10) {
-      setError("Enter valid 10 digit phone number");
-      return;
-    }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError("Enter valid email (same as Razorpay checkout)");
-      return;
-    }
     if (!plan.buttonId) {
       setError("This plan is not active yet. Try 1 Day plan or contact support.");
       return;
     }
-    setSaving(true);
-    try {
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/register-payment-contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-        body: JSON.stringify({
-          phone: cleanPhone,
-          email: cleanEmail,
-          device_id: getDeviceFingerprint(),
-          source: "apk_modal",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Could not save details");
-      setSelectedPlan(plan);
-      setStep("pay");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save details");
-    } finally {
-      setSaving(false);
-    }
+    setSelectedPlan(plan);
+    setStep("pay");
   }
 
   if (!open) return null;
@@ -222,7 +197,7 @@ export default function PaymentModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h2 className="text-lg font-bold text-slate-900">
-            {step === "plan" && "Get Access Key"}
+            {step === "plan" && "Choose Your Plan"}
             {step === "pay" && `Pay ₹${selectedPlan?.price}`}
             {step === "success" && "Logging you in..."}
           </h2>
@@ -238,48 +213,15 @@ export default function PaymentModal({
           {step === "plan" && (
             <>
               <p className="text-sm text-slate-600">
-                Choose a plan. Payment ke baad key turant mil jayegi.
+                Plan select karo. Payment ke turant baad auto-login ho jayega — ye device hi unlock hoga.
               </p>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
-                  Phone number (10 digit) — SAME as Razorpay checkout
-                </label>
-                <input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="9876543210"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  ⚠️ Razorpay pe bhi YAHI number daalna — typo se key dusre user ko ja sakti hai.
-                </p>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
-                  Email — SAME as Razorpay checkout
-                </label>
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  inputMode="email"
-                  placeholder="you@email.com"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Backup matching — agar phone me typo ho jaye to email se key mil jayegi.
-                </p>
-              </div>
 
               <div className="space-y-2.5">
                 {PLANS.map((plan) => (
                   <button
                     key={plan.id}
-                    onClick={() => saveContactAndContinue(plan)}
-                    disabled={saving || !plan.buttonId}
+                    onClick={() => selectPlan(plan)}
+                    disabled={!plan.buttonId}
                     className="w-full flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <div className="text-left">
@@ -292,6 +234,10 @@ export default function PaymentModal({
                     <div className="text-xl font-bold text-blue-600">₹{plan.price}</div>
                   </button>
                 ))}
+              </div>
+
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed">
+                🔒 Key ye device se hi lock hogi (Device ID: <code className="bg-white px-1 rounded">{deviceFp.current}</code>). Doosre device pe login nahi chalega.
               </div>
 
               {error && (
@@ -314,15 +260,15 @@ export default function PaymentModal({
                   </span>
                 </div>
                 <div className="text-xs text-slate-600">
-                  Phone: <code className="bg-white px-1.5 py-0.5 rounded">{phone}</code>
+                  Device: <code className="bg-white px-1.5 py-0.5 rounded">{deviceFp.current}</code>
                 </div>
               </div>
 
               <div className="text-xs text-slate-600 text-center">
-                Razorpay button dabao. Payment hote hi auto-detect ho jayega.
+                Razorpay button dabao → payment karo → app yahin auto-login ho jayega.
               </div>
 
-              <RazorpayButton buttonId={selectedPlan.buttonId} phone={phone.replace(/\D/g, "")} />
+              <RazorpayButton buttonId={selectedPlan.buttonId} deviceFp={deviceFp.current} />
 
               {autoStatus === "watching" && (
                 <div className="flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5">
