@@ -156,6 +156,23 @@ Deno.serve(async (req) => {
   const plan = planFromAmount(amount);
   if (!plan) {
     console.error("Unknown amount:", amount);
+    // Notify admin so payment isn't lost
+    if (botToken) {
+      const admins = getAdminChatIds();
+      await Promise.allSettled(
+        admins.map((aid) =>
+          sendTelegram(
+            botToken,
+            aid,
+            `⚠️ <b>Payment received with unknown amount</b>\n\n` +
+              `💰 Amount: ₹${Math.round(amount / 100)}\n` +
+              `👤 Chat ID: <code>${chatId || "—"}</code>\n` +
+              `🧾 Payment ID: <code>${paymentId}</code>\n\n` +
+              `<i>Please deliver key manually or refund.</i>`
+          )
+        )
+      );
+    }
     return new Response(JSON.stringify({ ok: false, error: "unknown_amount", amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
