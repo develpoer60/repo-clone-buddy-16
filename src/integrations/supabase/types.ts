@@ -97,7 +97,7 @@ export type Database = {
           id: string
           phone: string | null
           source: string
-          telegram_chat_id: string
+          telegram_chat_id: string | null
           used_at: string | null
         }
         Insert: {
@@ -107,7 +107,7 @@ export type Database = {
           id?: string
           phone?: string | null
           source?: string
-          telegram_chat_id: string
+          telegram_chat_id?: string | null
           used_at?: string | null
         }
         Update: {
@@ -117,7 +117,7 @@ export type Database = {
           id?: string
           phone?: string | null
           source?: string
-          telegram_chat_id?: string
+          telegram_chat_id?: string | null
           used_at?: string | null
         }
         Relationships: []
