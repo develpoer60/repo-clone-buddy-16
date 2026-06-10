@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowRight, AlertTriangle, Check, Crown, Sparkles, Zap, X } from "lucide-react";
+import { ArrowRight, AlertTriangle, Sparkles, X, ArrowLeft } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint } from "@/lib/auth";
 import PaymentModal from "@/components/PaymentModal";
 
@@ -15,30 +15,69 @@ type PlanCard = {
     days: number;
     label: string;
     price: number;
-    perDay: string;
-    tag?: string;
-    badge?: string;
-    highlight?: boolean;
+    credits: string;
+    discount?: string;
+    popular?: boolean;
+    tagline: string;
+    features: string[];
 };
 
 const PLANS: PlanCard[] = [
-    { id: "1", days: 1, label: "1 Day Pass", price: 100, perDay: "₹100 / day", tag: "Try it out" },
-    { id: "7", days: 7, label: "7 Days", price: 500, perDay: "₹71 / day", tag: "Most Popular", badge: "POPULAR", highlight: true },
-    { id: "30", days: 30, label: "30 Days", price: 1000, perDay: "₹33 / day", tag: "Best Value" },
-];
-
-const FEATURES = [
-    "Unlock full Instagram insights",
-    "Reels, posts & story analytics",
-    "Audience & growth breakdowns",
-    "Locked to your device — secure",
-    "Instant access after payment",
+    {
+        id: "1",
+        days: 1,
+        label: "Starter",
+        price: 100,
+        credits: "1 Day Access",
+        discount: "Try it",
+        tagline: "Perfect for a quick look",
+        features: [
+            "Full Instagram insights",
+            "Reels & post analytics",
+            "Basic audience breakdown",
+            "1-device secure login",
+        ],
+    },
+    {
+        id: "7",
+        days: 7,
+        label: "Premium",
+        price: 500,
+        credits: "7 Days Access",
+        discount: "35% Off",
+        popular: true,
+        tagline: "Ideal for individual creators",
+        features: [
+            "Advanced reel analytics",
+            "Audience & growth insights",
+            "Story & engagement data",
+            "Priority instant unlock",
+            "1-device secure login",
+        ],
+    },
+    {
+        id: "30",
+        days: 30,
+        label: "Legendary",
+        price: 1000,
+        credits: "30 Days Access",
+        discount: "Most popular",
+        tagline: "Best value for pros",
+        features: [
+            "Everything in Premium",
+            "Deep growth breakdowns",
+            "Full historical data",
+            "Early access to features",
+            "1-device secure login",
+        ],
+    },
 ];
 
 const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [deviceId, setDeviceId] = useState("");
     const [payOpen, setPayOpen] = useState(false);
     const [payPlanId, setPayPlanId] = useState<string | undefined>(undefined);
+    const [activeTab, setActiveTab] = useState<string>("7");
     const [keyModalOpen, setKeyModalOpen] = useState(false);
     const [key, setKey] = useState("");
     const [error, setError] = useState("");
@@ -64,234 +103,236 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
         }
     };
 
+    const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
+
     return (
         <div
             className="fixed inset-0 z-[99999] overflow-y-auto"
             style={{
-                background:
-                    "linear-gradient(180deg, #ffffff 0%, #f4f8fd 38%, #e8f0fb 100%)",
+                background: "#0a0604",
             }}
         >
-            <div className="min-h-full flex flex-col items-center px-5 pt-10 pb-10">
-                {/* ── Hero / Brand ── */}
-                <div className="flex flex-col items-center max-w-md w-full">
-                    <div
-                        className="relative w-[84px] h-[84px] rounded-[22px] flex items-center justify-center mb-5"
+            {/* Ambient amber glow */}
+            <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    background:
+                        "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,140,40,0.45) 0%, rgba(255,90,20,0.18) 35%, rgba(10,6,4,0) 70%)",
+                }}
+            />
+            <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    background:
+                        "radial-gradient(ellipse 60% 40% at 50% 100%, rgba(255,120,40,0.25) 0%, rgba(10,6,4,0) 60%)",
+                }}
+            />
+
+            <div className="relative min-h-full flex flex-col items-center px-5 pt-8 pb-10 max-w-md mx-auto">
+                {/* Header */}
+                <div className="w-full flex items-center justify-between mb-6">
+                    <button
+                        className="w-9 h-9 rounded-full flex items-center justify-center"
                         style={{
-                            background:
-                                "linear-gradient(135deg, #f58529 0%, #dd2a7b 45%, #8134af 75%, #515bd4 100%)",
-                            boxShadow: "0 14px 30px -8px rgba(221,42,123,0.45)",
+                            background: "rgba(255,255,255,0.06)",
+                            border: "1px solid rgba(255,180,100,0.15)",
                         }}
                     >
-                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="2" y="2" width="20" height="20" rx="5" />
-                            <circle cx="12" cy="12" r="5" />
-                            <circle cx="17.5" cy="6.5" r="1.2" fill="white" stroke="none" />
-                        </svg>
-                        <div
-                            className="absolute -top-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center"
-                            style={{ background: "#0a2540", boxShadow: "0 4px 10px rgba(10,37,64,0.25)" }}
-                        >
-                            <Crown size={14} color="#ffd166" strokeWidth={2.4} />
-                        </div>
-                    </div>
+                        <ArrowLeft size={16} color="#fff2e0" />
+                    </button>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: "#fff2e0", letterSpacing: 0.3 }}>
+                        Pricings
+                    </span>
+                    <div className="w-9 h-9" />
+                </div>
 
+                {/* Title */}
+                <div className="w-full">
                     <h1
                         style={{
-                            fontFamily: "'Segoe UI', -apple-system, sans-serif",
-                            fontSize: "30px",
-                            fontWeight: 800,
-                            color: "#0a2540",
-                            letterSpacing: "-0.6px",
+                            fontSize: 30,
+                            fontWeight: 700,
+                            color: "#fff5e6",
+                            letterSpacing: "-0.5px",
+                            lineHeight: 1.15,
                         }}
                     >
-                        Real Insights <span style={{ color: "#dd2a7b" }}>Pro</span>
+                        Pricing on your terms
                     </h1>
                     <p
-                        className="mt-2 text-center"
-                        style={{ fontSize: "14px", color: "#5a6b80", lineHeight: 1.5, maxWidth: 320 }}
+                        className="mt-3"
+                        style={{ fontSize: 13.5, color: "rgba(255,230,200,0.6)", lineHeight: 1.55 }}
                     >
-                        Premium Instagram analytics. Unlock advanced insights for your account in seconds.
+                        Whichever plan you pick it's instant access until you love your Instagram insights — that's our promise.
                     </p>
-
-                    {/* Feature pills */}
-                    <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
-                        {["Reels", "Audience", "Growth", "Stories"].map((f) => (
-                            <span
-                                key={f}
-                                style={{
-                                    fontSize: "11px",
-                                    fontWeight: 600,
-                                    color: "#0a2540",
-                                    padding: "5px 10px",
-                                    background: "#ffffff",
-                                    border: "1px solid #e6eef7",
-                                    borderRadius: "999px",
-                                }}
-                            >
-                                {f}
-                            </span>
-                        ))}
-                    </div>
                 </div>
 
-                {/* ── Plan Cards ── */}
-                <div className="w-full max-w-md mt-7 space-y-3">
-                    {PLANS.map((p) => (
-                        <button
-                            key={p.id}
-                            onClick={() => { setPayPlanId(p.id); setPayOpen(true); }}
-                            className="w-full text-left relative transition-all active:scale-[0.99]"
-                            style={{
-                                background: p.highlight
-                                    ? "linear-gradient(135deg, #ffffff 0%, #fff5fa 100%)"
-                                    : "#ffffff",
-                                border: p.highlight ? "1.5px solid #dd2a7b" : "1px solid #e6eef7",
-                                borderRadius: "18px",
-                                padding: "16px 18px",
-                                boxShadow: p.highlight
-                                    ? "0 12px 28px -10px rgba(221,42,123,0.30)"
-                                    : "0 4px 14px rgba(10,37,64,0.04)",
-                            }}
-                        >
-                            {p.badge && (
-                                <span
-                                    className="absolute -top-2 right-4"
-                                    style={{
-                                        fontSize: "10px",
-                                        fontWeight: 800,
-                                        letterSpacing: "1px",
-                                        color: "white",
-                                        padding: "4px 10px",
-                                        borderRadius: "999px",
-                                        background:
-                                            "linear-gradient(90deg, #f58529 0%, #dd2a7b 60%, #8134af 100%)",
-                                        boxShadow: "0 4px 10px rgba(221,42,123,0.35)",
-                                    }}
-                                >
-                                    {p.badge}
-                                </span>
-                            )}
-                            <div className="flex items-center gap-3">
-                                <div
-                                    style={{
-                                        width: 44,
-                                        height: 44,
-                                        borderRadius: 12,
-                                        background: p.highlight
-                                            ? "linear-gradient(135deg, #dd2a7b 0%, #8134af 100%)"
-                                            : "#eef4fc",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        flexShrink: 0,
-                                    }}
-                                >
-                                    {p.id === "30" ? (
-                                        <Crown size={20} color={p.highlight ? "white" : "#1877f2"} strokeWidth={2.2} />
-                                    ) : p.id === "7" ? (
-                                        <Sparkles size={20} color={p.highlight ? "white" : "#1877f2"} strokeWidth={2.2} />
-                                    ) : (
-                                        <Zap size={20} color={p.highlight ? "white" : "#1877f2"} strokeWidth={2.2} />
-                                    )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-baseline gap-2">
-                                        <span style={{ fontSize: "16px", fontWeight: 800, color: "#0a2540" }}>
-                                            {p.label}
-                                        </span>
-                                        {p.tag && (
-                                            <span style={{ fontSize: "11px", color: "#7b8a9b", fontWeight: 500 }}>
-                                                · {p.tag}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <p style={{ fontSize: "12px", color: "#7b8a9b", marginTop: 2 }}>
-                                        {p.perDay} · auto-login after payment
-                                    </p>
-                                </div>
-                                <div className="text-right">
-                                    <div style={{ fontSize: "20px", fontWeight: 800, color: "#0a2540", lineHeight: 1 }}>
-                                        ₹{p.price}
-                                    </div>
-                                    <div style={{ fontSize: "10px", color: "#7b8a9b", marginTop: 4, fontWeight: 600, letterSpacing: ".5px" }}>
-                                        ONE-TIME
-                                    </div>
-                                </div>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-
-                {/* ── Primary CTA ── */}
-                <button
-                    onClick={() => { setPayPlanId(undefined); setPayOpen(true); }}
-                    className="w-full max-w-md mt-5 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                {/* Tabs */}
+                <div
+                    className="w-full mt-6 grid grid-cols-3 p-1.5 rounded-full"
                     style={{
-                        padding: "16px",
-                        borderRadius: "14px",
-                        border: "none",
-                        background:
-                            "linear-gradient(90deg, #f58529 0%, #dd2a7b 50%, #8134af 100%)",
-                        color: "#fff",
-                        fontSize: "16px",
-                        fontWeight: 700,
-                        boxShadow: "0 14px 30px -10px rgba(221,42,123,0.55)",
-                        cursor: "pointer",
+                        background: "rgba(255,255,255,0.04)",
+                        border: "1px solid rgba(255,180,100,0.12)",
+                        backdropFilter: "blur(10px)",
                     }}
                 >
-                    Get Premium Access
-                    <ArrowRight size={18} />
-                </button>
+                    {PLANS.map((p) => {
+                        const isActive = activeTab === p.id;
+                        return (
+                            <button
+                                key={p.id}
+                                onClick={() => setActiveTab(p.id)}
+                                className="py-2.5 rounded-full transition-all"
+                                style={{
+                                    background: isActive
+                                        ? "radial-gradient(circle at 50% 50%, #ff7a1a 0%, #c43a07 100%)"
+                                        : "transparent",
+                                    color: isActive ? "#fff" : "rgba(255,230,200,0.65)",
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    border: "none",
+                                    boxShadow: isActive
+                                        ? "0 6px 20px -4px rgba(255,120,30,0.55), inset 0 1px 0 rgba(255,200,140,0.4)"
+                                        : "none",
+                                    cursor: "pointer",
+                                }}
+                            >
+                                {p.label}
+                            </button>
+                        );
+                    })}
+                </div>
 
-                {/* ── Feature list ── */}
-                <div className="w-full max-w-md mt-6">
+                {/* Upgrade strip */}
+                <div
+                    className="w-full mt-4 p-4 rounded-2xl relative overflow-hidden"
+                    style={{
+                        background: "rgba(255,255,255,0.03)",
+                        border: "1px solid rgba(255,180,100,0.12)",
+                    }}
+                >
+                    <p style={{ fontSize: 12.5, color: "rgba(255,230,200,0.6)" }}>
+                        Upgrade to {active.label}
+                    </p>
+                    <p className="mt-1">
+                        <span style={{ fontSize: 22, fontWeight: 700, color: "#ff9442" }}>₹{active.price}</span>
+                        <span style={{ fontSize: 12, color: "rgba(255,230,200,0.5)", marginLeft: 6 }}>
+                            {active.credits}
+                        </span>
+                    </p>
+                    <Sparkles
+                        size={56}
+                        className="absolute -right-2 top-1/2 -translate-y-1/2 opacity-15"
+                        color="#ff9442"
+                    />
+                </div>
+
+                {/* Main pricing card */}
+                <div
+                    className="w-full mt-4 rounded-3xl relative overflow-hidden"
+                    style={{
+                        background:
+                            "linear-gradient(180deg, rgba(30,15,8,0.95) 0%, rgba(15,8,4,0.95) 100%)",
+                        border: "1px solid rgba(255,150,60,0.18)",
+                        boxShadow: "0 20px 50px -10px rgba(0,0,0,0.6)",
+                    }}
+                >
+                    {/* Inner amber sheen */}
                     <div
+                        className="absolute inset-0 pointer-events-none"
                         style={{
-                            background: "#ffffff",
-                            border: "1px solid #e6eef7",
-                            borderRadius: "16px",
-                            padding: "16px 18px",
-                            boxShadow: "0 4px 14px rgba(10,37,64,0.03)",
+                            background:
+                                "radial-gradient(circle at 20% 0%, rgba(255,140,40,0.15) 0%, transparent 50%)",
                         }}
-                    >
-                        <p style={{ fontSize: "12px", fontWeight: 700, color: "#0a2540", letterSpacing: "1px", marginBottom: 10 }}>
-                            WHAT YOU GET
-                        </p>
-                        {FEATURES.map((f) => (
-                            <div key={f} className="flex items-center gap-2 py-1.5">
-                                <div
-                                    className="flex items-center justify-center rounded-full"
-                                    style={{ width: 18, height: 18, background: "#e6f0fb", flexShrink: 0 }}
-                                >
-                                    <Check size={11} color="#1877f2" strokeWidth={3} />
+                    />
+                    <div className="relative p-5">
+                        <div className="flex items-start justify-between">
+                            <div>
+                                <div className="flex items-baseline gap-1">
+                                    <span style={{ fontSize: 36, fontWeight: 700, color: "#fff5e6", letterSpacing: "-1px" }}>
+                                        ₹{active.price}
+                                    </span>
+                                    <span style={{ fontSize: 13, color: "rgba(255,230,200,0.55)" }}>
+                                        /{active.days}d
+                                    </span>
                                 </div>
-                                <span style={{ fontSize: "13px", color: "#0a2540" }}>{f}</span>
+                                <p className="mt-2" style={{ fontSize: 13, color: "rgba(255,230,200,0.65)" }}>
+                                    {active.tagline}
+                                </p>
                             </div>
-                        ))}
+                            {active.discount && (
+                                <span
+                                    style={{
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        color: "#fff",
+                                        padding: "5px 11px",
+                                        borderRadius: 999,
+                                        background:
+                                            "linear-gradient(135deg, #ff8a2a 0%, #d04510 100%)",
+                                        boxShadow: "0 4px 12px -2px rgba(255,120,30,0.5)",
+                                    }}
+                                >
+                                    {active.discount}
+                                </span>
+                            )}
+                        </div>
+
+                        <div
+                            className="my-4 h-px"
+                            style={{ background: "linear-gradient(90deg, transparent, rgba(255,180,100,0.18), transparent)" }}
+                        />
+
+                        <div className="space-y-3">
+                            {active.features.map((f) => (
+                                <div key={f} className="flex items-center gap-3">
+                                    <Sparkles size={14} color="#ff9442" strokeWidth={2.2} />
+                                    <span style={{ fontSize: 13, color: "rgba(255,240,220,0.85)" }}>{f}</span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button
+                            onClick={() => { setPayPlanId(active.id); setPayOpen(true); }}
+                            className="w-full mt-5 py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                            style={{
+                                background: active.popular
+                                    ? "rgba(255,255,255,0.06)"
+                                    : "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
+                                border: active.popular ? "1px solid rgba(255,180,100,0.2)" : "none",
+                                color: active.popular ? "#fff5e6" : "#1a0a04",
+                                fontSize: 14,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                boxShadow: active.popular
+                                    ? "none"
+                                    : "0 10px 25px -8px rgba(255,140,40,0.6)",
+                            }}
+                        >
+                            Get it now
+                            <ArrowRight size={15} />
+                        </button>
                     </div>
                 </div>
 
-                {/* ── Footer / trust ── */}
-                <div className="mt-6 flex items-center gap-3" style={{ fontSize: "11px", color: "#7b8a9b" }}>
-                    <span>🔒 Secure Payment</span>
-                    <span style={{ width: 3, height: 3, borderRadius: "50%", background: "#bccad9" }} />
-                    <span>⚡ Instant Login</span>
-                    <span style={{ width: 3, height: 3, borderRadius: "50%", background: "#bccad9" }} />
+                {/* Footer */}
+                <div className="mt-6 flex items-center gap-3" style={{ fontSize: 11, color: "rgba(255,230,200,0.4)" }}>
+                    <span>🔒 Secure</span>
+                    <span style={{ width: 3, height: 3, borderRadius: "50%", background: "rgba(255,180,100,0.3)" }} />
+                    <span>⚡ Instant</span>
+                    <span style={{ width: 3, height: 3, borderRadius: "50%", background: "rgba(255,180,100,0.3)" }} />
                     <span>🛡️ 1-Device</span>
                 </div>
-                <p style={{ marginTop: 6, fontSize: "11px", color: "#9aa9bd" }}>
-                    Device ID · <span style={{ fontFamily: "'SF Mono', monospace" }}>{deviceId}</span>
+                <p style={{ marginTop: 6, fontSize: 10.5, color: "rgba(255,230,200,0.3)" }}>
+                    Device · <span style={{ fontFamily: "'SF Mono', monospace" }}>{deviceId}</span>
                 </p>
 
-                {/* ── Tiny hidden Admin/Key entry ── */}
                 <button
                     onClick={() => setKeyModalOpen(true)}
-                    className="mt-5 transition-opacity hover:opacity-100"
+                    className="mt-4"
                     style={{
-                        fontSize: "11px",
-                        color: "#9aa9bd",
-                        opacity: 0.55,
+                        fontSize: 11,
+                        color: "rgba(255,230,200,0.5)",
                         background: "transparent",
                         border: "none",
                         cursor: "pointer",
@@ -307,7 +348,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
             {keyModalOpen && (
                 <div
                     className="fixed inset-0 z-[100000] flex items-center justify-center px-5"
-                    style={{ background: "rgba(10,37,64,0.55)", backdropFilter: "blur(6px)" }}
+                    style={{ background: "rgba(10,6,4,0.75)", backdropFilter: "blur(8px)" }}
                     onClick={(e) => {
                         if (e.target === e.currentTarget) setKeyModalOpen(false);
                     }}
@@ -315,24 +356,25 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     <div
                         className="w-full max-w-sm relative"
                         style={{
-                            background: "#fff",
+                            background: "linear-gradient(180deg, #1a0e08 0%, #0f0804 100%)",
+                            border: "1px solid rgba(255,150,60,0.2)",
                             borderRadius: "20px",
                             padding: "24px 22px",
-                            boxShadow: "0 30px 60px -15px rgba(0,0,0,0.4)",
+                            boxShadow: "0 30px 60px -15px rgba(0,0,0,0.7)",
                         }}
                     >
                         <button
                             onClick={() => setKeyModalOpen(false)}
                             className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center"
-                            style={{ background: "#f4f8fd", border: "none", cursor: "pointer" }}
+                            style={{ background: "rgba(255,255,255,0.06)", border: "none", cursor: "pointer" }}
                             aria-label="Close"
                         >
-                            <X size={16} color="#0a2540" />
+                            <X size={16} color="#fff5e6" />
                         </button>
-                        <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#0a2540", marginBottom: 4 }}>
+                        <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#fff5e6", marginBottom: 4 }}>
                             Enter Access Key
                         </h3>
-                        <p style={{ fontSize: "12px", color: "#7b8a9b", marginBottom: 14 }}>
+                        <p style={{ fontSize: "12px", color: "rgba(255,230,200,0.55)", marginBottom: 14 }}>
                             Use the key you received from admin or after payment.
                         </p>
                         <input
@@ -353,12 +395,12 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 width: "100%",
                                 padding: "14px",
                                 borderRadius: "12px",
-                                border: "1.5px solid #1877f2",
-                                background: "#fff",
+                                border: "1.5px solid rgba(255,150,60,0.35)",
+                                background: "rgba(255,255,255,0.04)",
                                 fontSize: "15px",
                                 fontFamily: "'SF Mono', monospace",
                                 letterSpacing: "2px",
-                                color: "#0a2540",
+                                color: "#fff5e6",
                                 outline: "none",
                                 textAlign: "center",
                             }}
@@ -369,10 +411,10 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 style={{
                                     padding: "10px 12px",
                                     borderRadius: 8,
-                                    background: "#fff0f0",
-                                    border: "1px solid #ffdddd",
+                                    background: "rgba(255,60,60,0.1)",
+                                    border: "1px solid rgba(255,80,80,0.3)",
                                     fontSize: 12,
-                                    color: "#ed4956",
+                                    color: "#ff8888",
                                 }}
                             >
                                 <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -385,13 +427,13 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             className="w-full mt-4 flex items-center justify-center gap-2"
                             style={{
                                 padding: "14px",
-                                borderRadius: "12px",
+                                borderRadius: "999px",
                                 border: "none",
                                 background:
                                     loading || !key.trim()
-                                        ? "#bcd7f5"
-                                        : "linear-gradient(90deg, #1877f2 0%, #0e5fcc 100%)",
-                                color: "#fff",
+                                        ? "rgba(255,150,60,0.3)"
+                                        : "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
+                                color: "#1a0a04",
                                 fontSize: "15px",
                                 fontWeight: 700,
                                 cursor: loading || !key.trim() ? "default" : "pointer",
@@ -414,7 +456,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 </>
                             )}
                         </button>
-                        <p style={{ marginTop: 10, fontSize: 11, color: "#9aa9bd", textAlign: "center" }}>
+                        <p style={{ marginTop: 10, fontSize: 11, color: "rgba(255,230,200,0.4)", textAlign: "center" }}>
                             Device: {deviceId}
                         </p>
                     </div>
