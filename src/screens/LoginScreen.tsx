@@ -107,7 +107,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     // Auto-detect payment: as soon as user clicks the embedded Razorpay
     // button and pays, claim-key-by-phone will return the key for THIS device.
     useEffect(() => {
-        if (!deviceId) return;
+        if (!autoWatching || !deviceId) return;
         let cancelled = false;
         let intervalId: number | null = null;
         let attempts = 0;
@@ -138,7 +138,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 // keep polling
             }
         };
-        const first = window.setTimeout(tick, 2000);
+        void tick();
+        const first = window.setTimeout(tick, 1200);
         intervalId = window.setInterval(tick, 3000);
         return () => {
             cancelled = true;
@@ -175,7 +176,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     apikey: SUPABASE_ANON_KEY,
                     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
                 },
-                body: JSON.stringify({ device_id: deviceId, source: "direct_checkout" }),
+                body: JSON.stringify({ device_id: deviceId, source: "direct_checkout", plan_id: activeTab }),
             });
             if (!res.ok) pendingPaymentRegisteredRef.current = false;
         } catch {
