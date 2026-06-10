@@ -85,6 +85,13 @@ function normalizeEmail(value: string): string {
   return String(value || "").trim().toLowerCase();
 }
 
+function deviceFpFromSource(source: string): string {
+  const value = String(source || "").trim();
+  if (!value.startsWith("web:") && !value.startsWith("apk:")) return "";
+  const withoutPrefix = value.slice(4);
+  return withoutPrefix.split(":plan:")[0].trim();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -236,9 +243,7 @@ Deno.serve(async (req) => {
         // Web/APK flow — no Telegram, identify via source = "web:<deviceId>"
         debug.resolvedVia = "payment_user_links_web";
         const source = String(chosen.source || "").trim();
-        const sourceDeviceFp = source.startsWith("web:") || source.startsWith("apk:")
-          ? source.slice(4).trim()
-          : "";
+        const sourceDeviceFp = deviceFpFromSource(source);
         if (sourceDeviceFp) {
           resolvedDeviceFp = sourceDeviceFp;
           (debug as any).resolvedDeviceFp = sourceDeviceFp;
@@ -277,7 +282,7 @@ Deno.serve(async (req) => {
     if (webLinkErr) console.error("Recent web checkout lookup failed:", webLinkErr);
     const chosenWeb = Array.isArray(webLinks) ? webLinks[0] : null;
     if (chosenWeb?.source) {
-      const sourceDeviceFp = String(chosenWeb.source).slice(4).trim();
+      const sourceDeviceFp = deviceFpFromSource(String(chosenWeb.source));
       if (sourceDeviceFp) {
         resolvedDeviceFp = sourceDeviceFp;
         debug.resolvedVia = "recent_web_checkout";
