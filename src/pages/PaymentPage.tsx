@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { getTelegramChatId, getTelegramUser, isInTelegram, initTelegramApp } from "@/lib/telegram";
+import { saveAuthSession, getDeviceFingerprint } from "@/lib/auth";
 
 // Razorpay Payment Button IDs (Razorpay Dashboard → Payment Button me banaye)
 const BUTTONS = {
@@ -48,14 +50,54 @@ function RazorpayButton({
 
 export default function PaymentPage() {
   const [params] = useSearchParams();
-  const chatId = params.get("chat_id") || "";
+  const tgChatId = getTelegramChatId();
+  const chatId = params.get("chat_id") || tgChatId || "";
+  const tgUser = getTelegramUser();
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [checkMsg, setCheckMsg] = useState("");
 
   useEffect(() => {
+    initTelegramApp();
     if (!chatId) {
-      setError("Invalid link. Please use the link from the Telegram bot (/buy command).");
+      setError("Open this page from the Telegram bot (/buy) or inside the Mini App.");
     }
   }, [chatId]);
+
+  async function checkMyKey() {
+    if (!chatId) return;
+    setChecking(true);
+    setCheckMsg("");
+    try {
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tg-get-key`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ telegram_chat_id: chatId }),
+      });
+      const data = await res.json();
+      if (data?.found && data.key) {
+        saveAuthSession({
+          key: data.key,
+          deviceFingerprint: getDeviceFingerprint(),
+          loginAt: new Date().toISOString(),
+        });
+        setCheckMsg("Active key found — logging you in…");
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 600);
+      } else {
+        setCheckMsg("No active key yet. Pay first, then try again.");
+      }
+    } catch (e) {
+      setCheckMsg("Check failed. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -63,7 +105,9 @@ export default function PaymentPage() {
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-foreground mb-2">🔑 Get Access Key</h1>
           <p className="text-sm text-muted-foreground">
-            Choose a plan. Payment ke baad key Telegram bot pe mil jayegi.
+            {isInTelegram() && tgUser?.first_name
+              ? `Hi ${tgUser.first_name}! Choose a plan.`
+              : "Choose a plan. Payment ke baad key Telegram bot pe mil jayegi."}
           </p>
           {chatId && (
             <p className="text-xs text-muted-foreground mt-2">
@@ -101,6 +145,17 @@ export default function PaymentPage() {
                 )}
               </div>
             ))}
+
+            <button
+              onClick={checkMyKey}
+              disabled={checking}
+              className="w-full rounded-xl border border-primary/40 bg-primary/10 text-primary font-semibold py-3 text-sm hover:bg-primary/20 disabled:opacity-50 transition"
+            >
+              {checking ? "Checking…" : "✅ I already paid — log me in"}
+            </button>
+            {checkMsg && (
+              <p className="text-xs text-center text-muted-foreground">{checkMsg}</p>
+            )}
           </div>
         )}
 

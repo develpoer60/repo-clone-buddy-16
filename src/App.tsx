@@ -9,6 +9,7 @@ import SplashScreen from "@/components/SplashScreen";
 import LoginScreen from "@/screens/LoginScreen";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { isAuthenticated } from "@/lib/auth";
+import { isInTelegram, initTelegramApp } from "@/lib/telegram";
 import KeyGuard from "@/components/KeyGuard";
 import LoadingRing from "@/components/LoadingRing";
 import HomeScreen from "@/screens/HomeScreen";
@@ -56,9 +57,14 @@ const App = () => {
     return !sessionStorage.getItem("darksidex_splash_shown");
   });
   const [authed, setAuthed] = useState(() => isAuthenticated());
+  const [inTelegram] = useState(() => isInTelegram());
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
     sessionStorage.setItem("darksidex_splash_shown", "true");
+  }, []);
+
+  useEffect(() => {
+    initTelegramApp();
   }, []);
 
   useEffect(() => {
@@ -109,7 +115,13 @@ const App = () => {
               path="*"
               element={
                 !authed ? (
-                  <LoginScreen onLoginSuccess={handleLoginSuccess} />
+                  inTelegram ? (
+                    <Suspense fallback={<LoadingRing />}>
+                      <PaymentPage />
+                    </Suspense>
+                  ) : (
+                    <LoginScreen onLoginSuccess={handleLoginSuccess} />
+                  )
                 ) : (
                   <>
                     {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
