@@ -60,9 +60,10 @@ Deno.serve(async (req) => {
       .from("webhook_logs")
       .select("generated_key, payment_id, raw, created_at")
       .gte("created_at", since)
-      .eq("status", "success_no_chat")
+      .in("status", ["success_no_chat", "success"])
+      .not("generated_key", "is", null)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(100);
 
     let foundKey: { key: string; expires_at: string | null } | null = null;
 
