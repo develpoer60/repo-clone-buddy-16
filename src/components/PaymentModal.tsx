@@ -41,9 +41,7 @@ export function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; devic
       formRef.current.appendChild(inp);
     }
     const script = document.createElement("script");
-    // Cache-bust so the Razorpay IIFE re-runs on every mount and actually
-    // injects the button (otherwise a cached script sometimes no-ops).
-    script.src = `https://checkout.razorpay.com/v1/payment-button.js?_=${Date.now()}`;
+    script.src = "https://checkout.razorpay.com/v1/payment-button.js";
     script.async = true;
     script.dataset.payment_button_id = buttonId;
     script.onload = () => setReady(true);
@@ -54,7 +52,7 @@ export function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; devic
     const start = Date.now();
     const iv = window.setInterval(() => {
       if (!formRef.current) return;
-      if (formRef.current.querySelector("button, iframe")) {
+      if (formRef.current.querySelector("button, iframe, input[type='submit'], input[type='button'], a, .razorpay-payment-button")) {
         setReady(true);
         window.clearInterval(iv);
       } else if (Date.now() - start > 10000) {
