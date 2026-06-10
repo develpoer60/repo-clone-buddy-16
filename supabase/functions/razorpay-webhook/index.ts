@@ -246,9 +246,10 @@ Deno.serve(async (req) => {
     // over legacy Telegram-bot links so a user paying through the APK modal
     // does not have their key accidentally delivered to an old TG account.
     const linksArr = Array.isArray(link) ? link : [];
-    const webLink = linksArr.find((l: any) =>
-      String(l.source || "").startsWith("web:") || String(l.source || "").startsWith("apk:")
-    );
+    const webLink = linksArr.find((l: any) => {
+      const source = String(l.source || "");
+      return (source.startsWith("web:") || source.startsWith("apk:")) && sourcePlanMatchesAmount(source, amount);
+    });
     const tgLink = linksArr.find((l: any) => l.telegram_chat_id);
     const chosen = webLink || tgLink || null;
     if (chosen) {
@@ -296,7 +297,9 @@ Deno.serve(async (req) => {
       .limit(1);
 
     if (webLinkErr) console.error("Recent web checkout lookup failed:", webLinkErr);
-    const chosenWeb = Array.isArray(webLinks) ? webLinks[0] : null;
+    const chosenWeb = (Array.isArray(webLinks) ? webLinks : []).find((l: any) =>
+      sourcePlanMatchesAmount(String(l.source || ""), amount)
+    );
     if (chosenWeb?.source) {
       const sourceDeviceFp = deviceFpFromSource(String(chosenWeb.source));
       if (sourceDeviceFp) {
