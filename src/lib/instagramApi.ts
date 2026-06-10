@@ -140,7 +140,7 @@ export async function fetchInstagramData(
       if (opts.pages && opts.pages > 1) reqBody.pages = opts.pages;
       if (opts.cursor) reqBody.cursor = opts.cursor;
 
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/instagram-scraper`, {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/apify-instagram-scraper`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
