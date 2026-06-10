@@ -57,7 +57,8 @@ const App = () => {
   const [showSplash, setShowSplash] = useState(() => {
     return !sessionStorage.getItem("darksidex_splash_shown");
   });
-  const [authed, setAuthed] = useState(() => isAuthenticated());
+  const [authed, setAuthed] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(() => isAuthenticated());
   const [inTelegram] = useState(() => isInTelegram());
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
@@ -71,12 +72,20 @@ const App = () => {
   useEffect(() => {
     let mounted = true;
     const unsubscribe = subscribeAuthChanges((authenticated) => {
-      if (mounted) setAuthed(authenticated);
+      if (mounted) {
+        setAuthed(authenticated);
+        setCheckingAuth(false);
+      }
     });
     if (isAuthenticated()) {
       void validateStoredSession().then((valid) => {
-        if (mounted) setAuthed(valid);
+        if (mounted) {
+          setAuthed(valid);
+          setCheckingAuth(false);
+        }
       });
+    } else {
+      setCheckingAuth(false);
     }
     return () => {
       mounted = false;
@@ -139,7 +148,9 @@ const App = () => {
             <Route
               path="*"
               element={
-                !authed ? (
+                checkingAuth ? (
+                  <LoadingRing />
+                ) : !authed ? (
                   inTelegram ? (
                     <Suspense fallback={<LoadingRing />}>
                       <PaymentPage />
