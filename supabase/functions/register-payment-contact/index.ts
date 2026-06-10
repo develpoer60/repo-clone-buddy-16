@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(String(body.phone || ""));
     const email = normalizeEmail(String(body.email || ""));
     const deviceId = String(body.device_id || "").trim();
+    const planId = String(body.plan_id || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24);
     const source = String(body.source || "payment_page").trim() || "payment_page";
     const deviceOnly = Boolean(deviceId && !phone && !email);
     const storedEmail = deviceOnly
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
       telegram_chat_id: telegramChatId || null,
       phone: phone || null,
       email: storedEmail || null,
-      source: deviceId ? `web:${deviceId}` : source,
+      source: deviceId ? `web:${deviceId}:plan:${planId || "unknown"}` : source,
       expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
     });
 
