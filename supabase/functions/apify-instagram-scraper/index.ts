@@ -196,7 +196,14 @@ function normalizePost(p: any) {
     thumbnail: String(p?.displayUrl ?? p?.images?.[0] ?? ""),
     videoUrl: isVideo ? String(p?.videoUrl ?? "") : "",
     duration: Number(p?.videoDuration ?? 0),
-    views: Number(p?.videoViewCount ?? p?.videoPlayCount ?? 0),
+    views: Number(
+      p?.videoViewCount ??
+      p?.videoPlayCount ??
+      p?.playsCount ??
+      p?.igPlayCount ??
+      p?.viewsCount ??
+      0,
+    ),
     likes: Number(p?.likesCount ?? 0),
     comments: Number(p?.commentsCount ?? 0),
     shares: 0,
