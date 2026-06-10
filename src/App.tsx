@@ -73,8 +73,18 @@ const App = () => {
     let mounted = true;
     const unsubscribe = subscribeAuthChanges((authenticated) => {
       if (mounted) {
-        setAuthed(authenticated);
-        setCheckingAuth(false);
+        if (!authenticated) {
+          setAuthed(false);
+          setCheckingAuth(false);
+          return;
+        }
+        setCheckingAuth(true);
+        void validateStoredSession().then((valid) => {
+          if (mounted) {
+            setAuthed(valid);
+            setCheckingAuth(false);
+          }
+        });
       }
     });
     if (isAuthenticated()) {
