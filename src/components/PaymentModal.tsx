@@ -41,13 +41,13 @@ export default function PaymentModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [step, setStep] = useState<"plan" | "pay" | "polling">("plan");
+  const [step, setStep] = useState<"plan" | "pay" | "success">("plan");
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [pollMsg, setPollMsg] = useState("Waiting for payment...");
+  const [autoStatus, setAutoStatus] = useState<"idle" | "watching" | "found">("idle");
   const pollRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -57,12 +57,70 @@ export default function PaymentModal({
       setPhone("");
       setEmail("");
       setError("");
+      setAutoStatus("idle");
       if (pollRef.current) {
         window.clearInterval(pollRef.current);
         pollRef.current = null;
       }
     }
   }, [open]);
+
+  // Auto-watch for payment as soon as user is on the "pay" step.
+  // No button click needed — moment Razorpay webhook drops the key,
+  // we detect → save session → auto-login. Polls silently up to ~5 min.
+  useEffect(() => {
+    if (step !== "pay") return;
+    const cleanPhone = phone.replace(/\D/g, "");
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanPhone && !cleanEmail) return;
+    setAutoStatus("watching");
+    let attempts = 0;
+    const tick = async () => {
+      attempts++;
+      if (attempts > 100) {
+        if (pollRef.current) {
+          window.clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
+        setAutoStatus("idle");
+        return;
+      }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+          body: JSON.stringify({ phone: cleanPhone, email: cleanEmail }),
+        });
+        const data = await res.json();
+        if (data?.found && data.key) {
+          if (pollRef.current) {
+            window.clearInterval(pollRef.current);
+            pollRef.current = null;
+          }
+          setAutoStatus("found");
+          saveAuthSession({
+            key: data.key,
+            deviceFingerprint: getDeviceFingerprint(),
+            loginAt: new Date().toISOString(),
+          });
+          setStep("success");
+          setTimeout(() => onSuccess(), 900);
+        }
+      } catch {
+        // keep polling
+      }
+    };
+    // first check after 2s, then every 3s
+    const first = window.setTimeout(tick, 2000);
+    pollRef.current = window.setInterval(tick, 3000);
+    return () => {
+      window.clearTimeout(first);
+      if (pollRef.current) {
+        window.clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, [step, phone, email, onSuccess]);
 
   async function saveContactAndContinue(plan: Plan) {
     setError("");
@@ -103,44 +161,6 @@ export default function PaymentModal({
     }
   }
 
-  function startPolling() {
-    setStep("polling");
-    setPollMsg("Verifying payment... (up to 60s)");
-    const cleanPhone = phone.replace(/\D/g, "");
-    const cleanEmail = email.trim().toLowerCase();
-    let attempts = 0;
-    pollRef.current = window.setInterval(async () => {
-      attempts++;
-      if (attempts > 30) {
-        if (pollRef.current) window.clearInterval(pollRef.current);
-        setPollMsg("");
-        setError("Payment not detected yet. If you paid, wait 30s and tap 'I already paid' again.");
-        setStep("pay");
-        return;
-      }
-      try {
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-          body: JSON.stringify({ phone: cleanPhone, email: cleanEmail }),
-        });
-        const data = await res.json();
-        if (data?.found && data.key) {
-          if (pollRef.current) window.clearInterval(pollRef.current);
-          saveAuthSession({
-            key: data.key,
-            deviceFingerprint: getDeviceFingerprint(),
-            loginAt: new Date().toISOString(),
-          });
-          setPollMsg("Key received! Logging you in...");
-          setTimeout(() => onSuccess(), 600);
-        }
-      } catch {
-        // keep polling
-      }
-    }, 3000);
-  }
-
   if (!open) return null;
 
   return (
@@ -157,7 +177,7 @@ export default function PaymentModal({
           <h2 className="text-lg font-bold text-slate-900">
             {step === "plan" && "Get Access Key"}
             {step === "pay" && `Pay ₹${selectedPlan?.price}`}
-            {step === "polling" && "Confirming Payment"}
+            {step === "success" && "Logging you in..."}
           </h2>
           <button
             onClick={onClose}
@@ -257,12 +277,14 @@ export default function PaymentModal({
 
               <RazorpayButton buttonId={selectedPlan.buttonId} phone={phone.replace(/\D/g, "")} />
 
-              <button
-                onClick={startPolling}
-                className="w-full rounded-xl bg-blue-600 text-white font-semibold py-3 text-sm hover:bg-blue-700 transition"
-              >
-                ✅ I already paid — find my key
-              </button>
+              {autoStatus === "watching" && (
+                <div className="flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5">
+                  <Loader2 size={16} className="text-amber-600 animate-spin" />
+                  <span className="text-xs font-medium text-amber-800">
+                    Auto-detecting payment... payment hote hi turant login ho jayega.
+                  </span>
+                </div>
+              )}
 
               <button
                 onClick={() => setStep("plan")}
@@ -273,13 +295,13 @@ export default function PaymentModal({
             </>
           )}
 
-          {step === "polling" && (
+          {step === "success" && (
             <div className="py-8 flex flex-col items-center text-center space-y-3">
-              <Loader2 size={40} className="text-blue-600 animate-spin" />
-              <p className="text-sm font-semibold text-slate-900">{pollMsg}</p>
-              <p className="text-xs text-slate-500">
-                Webhook process hone me 5-30 sec lagta hai. Modal band mat karo.
-              </p>
+              <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+                <Check size={36} className="text-white" strokeWidth={3} />
+              </div>
+              <p className="text-base font-bold text-slate-900">Payment Verified!</p>
+              <p className="text-xs text-slate-500">Key mil gayi — auto-login ho raha hai...</p>
             </div>
           )}
         </div>
