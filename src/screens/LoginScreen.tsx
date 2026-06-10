@@ -390,9 +390,6 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 ⏳ Payment ke baad auto-login ho jayega...
                             </p>
                         )}
-                        {!hasDirectPay && (
-                            null
-                        )}
                     </div>
                 </div>
 
