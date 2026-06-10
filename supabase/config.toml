@@ -2,3 +2,6 @@ project_id = "ixpdefpdfhybywhoukjs"
 
 [functions.tg-get-key]
 verify_jwt = false
+
+[functions.admin-logs]
+verify_jwt = false
