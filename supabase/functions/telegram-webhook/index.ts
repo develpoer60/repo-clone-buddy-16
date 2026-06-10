@@ -152,6 +152,94 @@ Deno.serve(async (req) => {
       return new Response("ok", { status: 200 });
     }
 
+    // /claim <payment_id> → user can attach an old successful payment to their Telegram and get the key
+    if (text.startsWith("/claim")) {
+      const parts = text.split(/\s+/);
+      const paymentId = parts[1]?.trim();
+      if (!paymentId || !paymentId.startsWith("pay_")) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: "HTML",
+            text: `❌ Usage:\n<code>/claim pay_XXXXXXXX</code>\n\nRazorpay receipt me jo Payment ID hai woh bhejo.`,
+          }),
+        });
+        return new Response("ok", { status: 200 });
+      }
+
+      const supabase = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      );
+      const { data: row } = await supabase
+        .from("access_keys")
+        .select("key, label, expires_at, telegram_chat_id, razorpay_payment_id")
+        .eq("razorpay_payment_id", paymentId)
+        .maybeSingle();
+
+      if (!row) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: "HTML",
+            text: `❌ Payment ID nahi mili: <code>${paymentId}</code>\n\nPayment successful hai to admin ko receipt bhejo.`,
+          }),
+        });
+        return new Response("ok", { status: 200 });
+      }
+
+      if (row.telegram_chat_id && row.telegram_chat_id !== String(chatId)) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: "HTML",
+            text: `⚠️ Ye payment already kisi Telegram account se linked hai. Admin ko contact karo.`,
+          }),
+        });
+        return new Response("ok", { status: 200 });
+      }
+
+      await supabase
+        .from("access_keys")
+        .update({ telegram_chat_id: String(chatId), updated_at: new Date().toISOString() })
+        .eq("razorpay_payment_id", paymentId);
+
+      const expFmt = row.expires_at
+        ? new Date(row.expires_at).toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit",
+          })
+        : "Lifetime";
+
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          parse_mode: "HTML",
+          text:
+            `✅ <b>Payment linked successfully!</b>\n\n` +
+            `🔑 <code>${row.key}</code>\n` +
+            `📅 <b>Valid till:</b> ${expFmt} IST\n\n` +
+            `<i>👆 Tap key to copy, app me paste karke login karo.</i>`,
+        }),
+      });
+
+      await sendToAllAdmins(
+        botToken,
+        adminChatIds,
+        `✅ <b>User claimed payment</b>\n\n👤 Chat ID: <code>${chatId}</code>\n🧾 Payment: <code>${paymentId}</code>\n🔑 <code>${row.key}</code>`
+      );
+      return new Response("ok", { status: 200 });
+    }
+
     // Only allow commands from admins
     if (!adminChatIds.includes(String(chatId))) {
       console.log("Unauthorized - chatId not in adminChatIds");
