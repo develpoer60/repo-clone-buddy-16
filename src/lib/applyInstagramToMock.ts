@@ -160,6 +160,11 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
 
   setConnectedUsername(p.username);
 
+  // Save locally before any network sync so the visible profile/reels switch
+  // together and never temporarily falls back to another username's videos.
+  saveReelsData(reelItems);
+  saveProfileOverrides();
+
   // Replace saved reel overrides for this slot so previous-account
   // thumbnails/videos/captions don't leak into the newly cloned username.
   try {
@@ -197,13 +202,6 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   } catch (e) {
     console.warn("[Clone] Failed to replace stale reels_data:", e);
   }
-
-  if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
-
-  // Always save reels (even if empty) so localStorage reflects the new account
-  saveReelsData(reelItems);
-
-  saveProfileOverrides();
 
   // Notify any listeners
   try {
