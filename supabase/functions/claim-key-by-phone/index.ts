@@ -42,11 +42,13 @@ Deno.serve(async (req) => {
 
     // Fast path — device fingerprint match (used by APK auto-login flow).
     if (deviceFp) {
+      const nowIso = new Date().toISOString();
       const { data: ak } = await supabase
         .from("access_keys")
         .select("key, expires_at, active, device_fingerprints, created_at")
         .contains("device_fingerprints", [deviceFp])
         .eq("active", true)
+        .or(`expires_at.gt.${nowIso},expires_at.is.null`)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
