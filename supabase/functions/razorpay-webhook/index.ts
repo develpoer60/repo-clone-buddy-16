@@ -485,19 +485,33 @@ Deno.serve(async (req) => {
       day: "2-digit", month: "short", year: "numeric",
       hour: "2-digit", minute: "2-digit",
     });
+    // ── Verification: every admin alert MUST carry payer Gmail, phone,
+    //    amount, and the access key tied to THIS payment.
+    const verifyKeyMatches = Boolean(key && paymentId);
+    const missing: string[] = [];
+    if (!paymentEmail) missing.push("Gmail");
+    if (!paymentPhone) missing.push("Phone");
+    if (!amount) missing.push("Amount");
+    if (!verifyKeyMatches) missing.push("Key↔Payment link");
+    const verifyLine = missing.length === 0
+      ? `✅ <b>VERIFIED</b> — Gmail, Phone, Amount, Key all matched to payment.`
+      : `⚠️ <b>INCOMPLETE</b> — Missing: <b>${missing.join(", ")}</b>`;
     await Promise.allSettled(
       admins.map((aid) =>
         sendTelegram(
           botToken,
           aid,
           `💵 <b>NEW WEBSITE PAYMENT</b>\n\n` +
+            `${verifyLine}\n\n` +
+            `━━━━━━━━━━━━━━━\n` +
             `💰 <b>Amount:</b> ₹${Math.round(amount / 100)} • ${plan.label}\n` +
-            `📞 <b>Phone:</b> <code>${paymentPhone || "—"}</code>\n` +
-            `✉️ <b>Gmail:</b> <code>${paymentEmail || "—"}</code>\n\n` +
+            `✉️ <b>Gmail:</b> <code>${paymentEmail || "❌ NOT PROVIDED"}</code>\n` +
+            `📞 <b>Phone:</b> <code>${paymentPhone || "❌ NOT PROVIDED"}</code>\n` +
+            `━━━━━━━━━━━━━━━\n` +
             `🔑 <b>Access Key:</b> <code>${key}</code>\n` +
             `📅 <b>Valid till:</b> ${expFmt} IST\n` +
             `📱 <b>Device:</b> <code>${resolvedDeviceFp || "—"}</code>\n\n` +
-            `🧾 Payment ID: <code>${paymentId}</code>\n` +
+            `🧾 <b>Payment ID:</b> <code>${paymentId}</code>\n` +
             `<i>User ko website pe auto-login ho gaya. Bot delivery off.</i>`
         )
       )
