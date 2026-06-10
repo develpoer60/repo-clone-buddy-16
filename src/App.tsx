@@ -8,7 +8,7 @@ import AnalyticsTracker from "@/components/AnalyticsTracker";
 import SplashScreen from "@/components/SplashScreen";
 import LoginScreen from "@/screens/LoginScreen";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, subscribeAuthChanges, validateStoredSession } from "@/lib/auth";
 import { isInTelegram, initTelegramApp } from "@/lib/telegram";
 import KeyGuard from "@/components/KeyGuard";
 import LoadingRing from "@/components/LoadingRing";
@@ -66,6 +66,22 @@ const App = () => {
 
   useEffect(() => {
     initTelegramApp();
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const unsubscribe = subscribeAuthChanges((authenticated) => {
+      if (mounted) setAuthed(authenticated);
+    });
+    if (isAuthenticated()) {
+      void validateStoredSession().then((valid) => {
+        if (mounted) setAuthed(valid);
+      });
+    }
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
