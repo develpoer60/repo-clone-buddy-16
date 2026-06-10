@@ -186,14 +186,21 @@ Deno.serve(async (req) => {
   if (existing) {
     console.log("Duplicate webhook for payment:", paymentId);
     let dupSent = false;
-    if (botToken && existing.telegram_chat_id) {
+    const deliveryChatId = existing.telegram_chat_id || chatId || "";
+    if (deliveryChatId && !existing.telegram_chat_id) {
+      await supabase
+        .from("access_keys")
+        .update({ telegram_chat_id: deliveryChatId, updated_at: new Date().toISOString() })
+        .eq("razorpay_payment_id", paymentId);
+    }
+    if (botToken && deliveryChatId) {
       // Re-deliver the existing key in case user lost it
       const expLine = existing.expires_at
         ? `📅 <b>Expiry:</b> ${new Date(existing.expires_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
         : "📅 <b>Expiry:</b> Lifetime";
       dupSent = await sendTelegram(
         botToken,
-        existing.telegram_chat_id,
+        deliveryChatId,
         `♻️ <b>Your existing key</b>\n\n🔑 <code>${existing.key}</code>\n${expLine}`
       );
     }
@@ -201,7 +208,7 @@ Deno.serve(async (req) => {
       payment_id: paymentId,
       amount_paise: amount,
       rupees: Math.round(amount / 100),
-      telegram_chat_id: existing.telegram_chat_id || chatId || null,
+      telegram_chat_id: deliveryChatId || null,
       generated_key: existing.key,
       plan_label: existing.label,
       expires_at: existing.expires_at,
