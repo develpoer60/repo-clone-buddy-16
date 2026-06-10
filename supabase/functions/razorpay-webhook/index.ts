@@ -142,7 +142,25 @@ Deno.serve(async (req) => {
       orderNotes.chat_id ||
       ""
   ).trim();
-  console.log("Resolved chatId:", chatId, "paymentNotes:", JSON.stringify(paymentNotes), "orderNotes:", JSON.stringify(orderNotes));
+
+  // ===== DEBUG: structured diagnostics for missing-notes detection =====
+  const debug = {
+    paymentId,
+    amount,
+    event: event.event,
+    hasPaymentNotes: Object.keys(paymentNotes).length > 0,
+    hasOrderNotes: Object.keys(orderNotes).length > 0,
+    paymentNotesKeys: Object.keys(paymentNotes),
+    orderNotesKeys: Object.keys(orderNotes),
+    paymentNotes,
+    orderNotes,
+    chatIdFromNotes: chatId || null,
+    contact: payment.contact || null,
+    email: payment.email || null,
+    method: payment.method || null,
+    resolvedVia: chatId ? "notes" : null as null | string,
+  };
+  console.log("🔍 webhook-debug:", JSON.stringify(debug));
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -172,8 +190,41 @@ Deno.serve(async (req) => {
     if (link?.telegram_chat_id) {
       chatId = String(link.telegram_chat_id).trim();
       await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", link.id);
-      console.log("Resolved chatId from payment contact link:", chatId);
+      debug.resolvedVia = "payment_user_links";
+      console.log("✅ chatId resolved from payment_user_links:", chatId);
+    } else {
+      debug.resolvedVia = "fallback_failed";
+      console.warn("⚠️ Fallback link lookup found nothing for phone/email", { paymentPhone, paymentEmail });
     }
+  }
+
+  // ===== ALERT: if chatId still missing, immediately ping admins with full diagnostics =====
+  if (!chatId && botToken) {
+    const admins = getAdminChatIds();
+    const alertText =
+      `🚨 <b>WEBHOOK DEBUG: chat_id MISSING</b>\n\n` +
+      `🧾 Payment: <code>${paymentId}</code>\n` +
+      `💰 ₹${Math.round(amount / 100)}\n` +
+      `📞 Contact: <code>${payment.contact || "—"}</code>\n` +
+      `✉️ Email: <code>${payment.email || "—"}</code>\n` +
+      `🧩 Method: <code>${payment.method || "—"}</code>\n\n` +
+      `<b>payment.notes keys:</b> <code>${JSON.stringify(Object.keys(paymentNotes))}</code>\n` +
+      `<b>order.notes keys:</b> <code>${JSON.stringify(Object.keys(orderNotes))}</code>\n` +
+      `<b>payment.notes:</b> <code>${JSON.stringify(paymentNotes).slice(0, 300)}</code>\n` +
+      `<b>order.notes:</b> <code>${JSON.stringify(orderNotes).slice(0, 300)}</code>\n\n` +
+      `<i>👉 Likely cause: Razorpay Payment Button dropped hidden notes AND user did not "Save details" before paying (so no payment_user_links row).</i>\n\n` +
+      `<b>Fix:</b> User ko bolo: <code>/claim ${paymentId}</code>`;
+    await Promise.allSettled(admins.map((aid) => sendTelegram(botToken, aid, alertText)));
+    await supabase.from("webhook_logs").insert({
+      payment_id: paymentId,
+      amount_paise: amount,
+      rupees: Math.round(amount / 100),
+      telegram_chat_id: null,
+      status: "debug_missing_chat_id",
+      telegram_sent: false,
+      error: "chat_id missing in both payment.notes and order.notes; fallback link lookup also failed",
+      raw: { debug, event },
+    });
   }
 
   // 2. Dedupe — if this payment_id already processed, skip
