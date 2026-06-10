@@ -27,6 +27,7 @@ const FollowersDetailScreen = lazy(() => import("@/screens/FollowersDetailScreen
 const CreatorSettingsScreen = lazy(() => import("@/screens/CreatorSettingsScreen"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PaymentPage = lazy(() => import("./pages/PaymentPage"));
+const AdminLogsPage = lazy(() => import("./pages/AdminLogsPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -108,6 +109,14 @@ const App = () => {
               element={
                 <Suspense fallback={<LoadingRing />}>
                   <PaymentPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/admin/logs"
+              element={
+                <Suspense fallback={<LoadingRing />}>
+                  <AdminLogsPage />
                 </Suspense>
               }
             />
