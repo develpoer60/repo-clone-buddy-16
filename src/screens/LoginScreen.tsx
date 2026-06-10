@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, AlertTriangle, Sparkles, X, ArrowLeft } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
-import PaymentModal, { RazorpayButton, PLANS as RZP_PLANS } from "@/components/PaymentModal";
+import { RazorpayButton, PLANS as RZP_PLANS } from "@/components/PaymentModal";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -75,8 +75,6 @@ const PLANS: PlanCard[] = [
 
 const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [deviceId, setDeviceId] = useState("");
-    const [payOpen, setPayOpen] = useState(false);
-    const [payPlanId, setPayPlanId] = useState<string | undefined>(undefined);
     const [activeTab, setActiveTab] = useState<string>("7");
     const [keyModalOpen, setKeyModalOpen] = useState(false);
     const [key, setKey] = useState("");
@@ -343,53 +341,45 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             ))}
                         </div>
 
-                        <button
-                            onClick={() => {
-                                if (hasDirectPay && hiddenRzpRef.current) {
-                                    setAutoWatching(true);
-                                    // programmatically click the injected Razorpay button
-                                    const btn = hiddenRzpRef.current.querySelector(
-                                        "button, [role='button'], iframe"
-                                    ) as HTMLElement | null;
-                                    if (btn) {
-                                        btn.click();
-                                        return;
-                                    }
-                                }
-                                setPayPlanId(active.id);
-                                setPayOpen(true);
-                            }}
-                            className="w-full mt-5 py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
-                            style={{
-                                background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
-                                border: "none",
-                                color: "#1a0a04",
-                                fontSize: 14,
-                                fontWeight: 700,
-                                cursor: "pointer",
-                                boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
-                            }}
-                        >
-                            Get it now
-                            <ArrowRight size={15} />
-                        </button>
-                        {/* Hidden Razorpay button — preloaded so the click above triggers it */}
-                        {hasDirectPay && rzpPlan && (
-                            <div
-                                ref={hiddenRzpRef}
+                        <div className="relative mt-5">
+                            <button
+                                onClick={() => setAutoWatching(true)}
+                                className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 style={{
-                                    position: "absolute",
-                                    left: -9999,
-                                    top: -9999,
-                                    width: 1,
-                                    height: 1,
-                                    overflow: "hidden",
-                                    opacity: 0,
-                                    pointerEvents: "none",
+                                    background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
+                                    border: "none",
+                                    color: "#1a0a04",
+                                    fontSize: 14,
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
                                 }}
-                                aria-hidden
                             >
-                                <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
+                                Get it now
+                                <ArrowRight size={15} />
+                            </button>
+                            {hasDirectPay && rzpPlan && deviceId && (
+                                <div
+                                    ref={hiddenRzpRef}
+                                    className="rzp-direct-overlay"
+                                    onMouseDown={() => setAutoWatching(true)}
+                                    onTouchStart={() => setAutoWatching(true)}
+                                >
+                                    <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
+                                </div>
+                            )}
+                        </div>
+                        {!hasDirectPay && (
+                            <div
+                                className="mt-3 rounded-xl p-3 text-center"
+                                style={{
+                                    fontSize: 12,
+                                    color: "#ffb199",
+                                    background: "rgba(255,80,40,0.08)",
+                                    border: "1px solid rgba(255,120,80,0.18)",
+                                }}
+                            >
+                                Payment button abhi load nahi hua. Page refresh karke try karo.
                             </div>
                         )}
                         {hasDirectPay && autoWatching && (
@@ -401,12 +391,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             </p>
                         )}
                         {!hasDirectPay && (
-                            <p
-                                className="mt-3 text-center"
-                                style={{ fontSize: 11, color: "rgba(255,230,200,0.45)" }}
-                            >
-                                Razorpay checkout open hoga
-                            </p>
+                            null
                         )}
                     </div>
                 </div>
@@ -561,6 +546,17 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
+                .rzp-direct-overlay {
+                    position: absolute;
+                    inset: 0;
+                    z-index: 3;
+                    opacity: 0.01;
+                    cursor: pointer;
+                }
+                .rzp-direct-overlay > div,
+                .rzp-direct-overlay form,
+                .rzp-direct-overlay iframe,
+                .rzp-direct-overlay button,
                 .rzp-overlay, .rzp-overlay > div, .rzp-overlay form,
                 .rzp-overlay iframe, .rzp-overlay button {
                     width: 100% !important;
@@ -568,15 +564,16 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     min-height: 100% !important;
                     border-radius: 9999px !important;
                 }
+                .rzp-direct-overlay .animate-pulse,
+                .rzp-direct-overlay [class*="text-red"] {
+                    display: none !important;
+                }
+                .rzp-direct-overlay form {
+                    display: block !important;
+                    min-height: 0 !important;
+                }
                 .rzp-overlay { pointer-events: auto; }
             `}</style>
-
-            <PaymentModal
-                open={payOpen}
-                onClose={() => { setPayOpen(false); setPayPlanId(undefined); }}
-                onSuccess={onLoginSuccess}
-                initialPlanId={payPlanId}
-            />
         </div>
     );
 };
