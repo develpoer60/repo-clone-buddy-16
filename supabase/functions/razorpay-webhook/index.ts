@@ -92,6 +92,22 @@ function deviceFpFromSource(source: string): string {
   return withoutPrefix.split(":plan:")[0].trim();
 }
 
+function planIdFromSource(source: string): string {
+  return String(source || "").split(":plan:")[1]?.trim() || "";
+}
+
+function sourcePlanMatchesAmount(source: string, amountPaise: number): boolean {
+  const planId = planIdFromSource(source);
+  const rupees = Math.round(amountPaise / 100);
+  const expected: Record<string, number[]> = {
+    "1": [149, 100],
+    "7": [599, 500],
+    "30": [1199, 1000],
+    lifetime: [3499],
+  };
+  return Boolean(planId && expected[planId]?.includes(rupees));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
