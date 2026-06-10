@@ -341,7 +341,11 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             ))}
                         </div>
 
-                        <div className="relative mt-5" onClick={() => hasDirectPay && setAutoWatching(true)}>
+                        <div
+                            className="rzp-cta relative mt-5"
+                            onClick={() => hasDirectPay && setAutoWatching(true)}
+                            style={{ minHeight: 52 }}
+                        >
                             <button
                                 onClick={() => {
                                     if (!hasDirectPay) {
@@ -358,6 +362,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                     fontWeight: 700,
                                     cursor: "pointer",
                                     boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
+                                    pointerEvents: hasDirectPay ? "none" : "auto",
                                 }}
                             >
                                 Get it now
@@ -365,8 +370,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             </button>
                             {hasDirectPay && rzpPlan && (
                                 <div
-                                    className="absolute inset-0"
-                                    style={{ opacity: 0 }}
+                                    className="absolute inset-0 rzp-overlay"
+                                    style={{ opacity: 0, cursor: "pointer", zIndex: 5 }}
                                     aria-hidden
                                 >
                                     <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
