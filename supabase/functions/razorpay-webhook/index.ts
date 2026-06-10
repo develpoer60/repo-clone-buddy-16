@@ -188,6 +188,15 @@ Deno.serve(async (req) => {
         )
       );
     }
+    await supabase.from("webhook_logs").insert({
+      payment_id: paymentId,
+      amount_paise: amount,
+      rupees: Math.round(amount / 100),
+      telegram_chat_id: chatId || null,
+      status: "unknown_amount",
+      telegram_sent: false,
+      error: `No plan mapped for ₹${Math.round(amount / 100)}`,
+    });
     return new Response(JSON.stringify({ ok: false, error: "unknown_amount", amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -217,6 +226,18 @@ Deno.serve(async (req) => {
 
   if (insertErr) {
     console.error("Insert error:", insertErr);
+    await supabase.from("webhook_logs").insert({
+      payment_id: paymentId,
+      amount_paise: amount,
+      rupees: Math.round(amount / 100),
+      telegram_chat_id: chatId || null,
+      generated_key: key,
+      plan_label: plan.label,
+      expires_at: expiresAt,
+      status: "db_error",
+      telegram_sent: false,
+      error: insertErr.message,
+    });
     return new Response(JSON.stringify({ ok: false, error: insertErr.message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -224,6 +245,7 @@ Deno.serve(async (req) => {
   }
 
   // 5. Deliver to user via Telegram
+  let userSent = false;
   if (botToken && chatId) {
     const expFmt = new Date(expiresAt).toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
@@ -233,7 +255,7 @@ Deno.serve(async (req) => {
       hour: "2-digit",
       minute: "2-digit",
     });
-    await sendTelegram(
+    userSent = await sendTelegram(
       botToken,
       chatId,
       `✅ <b>Payment Successful!</b>\n\n` +
@@ -263,6 +285,19 @@ Deno.serve(async (req) => {
       )
     );
   }
+
+  await supabase.from("webhook_logs").insert({
+    payment_id: paymentId,
+    amount_paise: amount,
+    rupees: Math.round(amount / 100),
+    telegram_chat_id: chatId || null,
+    generated_key: key,
+    plan_label: plan.label,
+    expires_at: expiresAt,
+    status: chatId ? "success" : "success_no_chat",
+    telegram_sent: userSent,
+    error: chatId ? null : "No telegram_chat_id in payment notes",
+  });
 
   return new Response(JSON.stringify({ ok: true, key }), {
     status: 200,
