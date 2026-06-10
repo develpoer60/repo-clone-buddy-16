@@ -12,6 +12,12 @@ function normalizePhone(phone: string): string {
   return digits;
 }
 
+function isUsableKey(row: { active?: boolean; expires_at?: string | null } | null | undefined): boolean {
+  if (!row?.active) return false;
+  if (!row.expires_at) return true;
+  return new Date(row.expires_at).getTime() > Date.now();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
@@ -44,7 +50,7 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (ak?.active) {
+      if (isUsableKey(ak)) {
         return new Response(
           JSON.stringify({ found: true, key: ak.key, expires_at: ak.expires_at }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -70,7 +76,7 @@ Deno.serve(async (req) => {
             .select("key, expires_at, active")
             .eq("razorpay_payment_id", log.payment_id)
             .maybeSingle();
-          if (ak2?.active) {
+          if (isUsableKey(ak2)) {
             return new Response(
               JSON.stringify({ found: true, key: ak2.key, expires_at: ak2.expires_at }),
               { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -132,7 +138,7 @@ Deno.serve(async (req) => {
           .select("key, expires_at, active, device_fingerprints, max_devices")
           .eq("razorpay_payment_id", log.payment_id)
           .maybeSingle();
-        if (ak?.active) {
+        if (isUsableKey(ak)) {
           // Enforce ONE-device-per-payment: if a device is already bound
           // and the requester is a different device, refuse.
           const bound: string[] = ak.device_fingerprints || [];
