@@ -5,15 +5,15 @@ import { saveAuthSession, getDeviceFingerprint } from "@/lib/auth";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-type Plan = { id: string; days: number; price: number; label: string; buttonId: string };
+export type Plan = { id: string; days: number; price: number; label: string; buttonId: string };
 
-const PLANS: Plan[] = [
+export const PLANS: Plan[] = [
   { id: "1", days: 1, price: 100, label: "1 Day", buttonId: "pl_Szngac4ikm4EcE" },
   { id: "7", days: 7, price: 500, label: "7 Days", buttonId: "" },
   { id: "30", days: 30, price: 1000, label: "30 Days", buttonId: "" },
 ];
 
-function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: string }) {
+export function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const mountedKey = useRef<string>("");
   const [ready, setReady] = useState(false);
