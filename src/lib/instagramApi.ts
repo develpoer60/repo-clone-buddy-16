@@ -330,7 +330,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
         setCachedAt(null);
         return;
       }
-      const key = `${CACHE_PREFIX}:${username}:${type}`;
+      const key = getCacheKey(username, type);
       let cached: CacheEntry | null = null;
       try {
         cached = readCache(key);
@@ -431,7 +431,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
         postsNextCursor: next.postsNextCursor ?? "",
         postsHasMore: !!next.postsHasMore,
       };
-      const key = `${CACHE_PREFIX}:${username}:${type}`;
+      const key = getCacheKey(username, type);
       writeCache(key, merged);
       setData(merged);
       setCachedAt(Date.now());
