@@ -86,10 +86,12 @@ export default function PaymentModal({
   open,
   onClose,
   onSuccess,
+  initialPlanId,
 }: {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  initialPlanId?: string;
 }) {
   const [step, setStep] = useState<"plan" | "pay" | "success">("plan");
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -105,7 +107,7 @@ export default function PaymentModal({
 
   useEffect(() => {
     if (!open) {
-      setStep("plan");
+      setStep(initialPlanId ? "pay" : "plan");
       setSelectedPlan(null);
       setError("");
       setAutoStatus("idle");
@@ -117,8 +119,15 @@ export default function PaymentModal({
       // Modal opened — start fetching Razorpay script in background so it's
       // cached by the time user reaches the "pay" step.
       preloadRazorpayScript();
+      if (initialPlanId) {
+        const p = PLANS.find((x) => x.id === initialPlanId);
+        if (p && p.buttonId) {
+          setSelectedPlan(p);
+          setStep("pay");
+        }
+      }
     }
-  }, [open]);
+  }, [open, initialPlanId]);
 
   // Auto-watch for payment as soon as user is on the "pay" step.
   // Polls claim-key-by-phone with device_fp — moment webhook drops the key
