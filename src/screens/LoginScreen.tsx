@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ArrowRight, AlertTriangle, Sparkles, X, ArrowLeft } from "lucide-react";
-import { validateAndLogin, getDeviceFingerprint } from "@/lib/auth";
-import PaymentModal from "@/components/PaymentModal";
+import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
+import PaymentModal, { RazorpayButton, PLANS as RZP_PLANS } from "@/components/PaymentModal";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -82,10 +82,57 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [key, setKey] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [autoWatching, setAutoWatching] = useState(false);
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
     }, []);
+
+    // Auto-detect payment: as soon as user clicks the embedded Razorpay
+    // button and pays, claim-key-by-phone will return the key for THIS device.
+    useEffect(() => {
+        if (!deviceId) return;
+        let cancelled = false;
+        let intervalId: number | null = null;
+        let attempts = 0;
+        const tick = async () => {
+            if (cancelled) return;
+            attempts++;
+            if (attempts > 200) {
+                if (intervalId) window.clearInterval(intervalId);
+                return;
+            }
+            try {
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+                    body: JSON.stringify({ device_fp: deviceId }),
+                });
+                const data = await res.json();
+                if (data?.found && data.key && !cancelled) {
+                    if (intervalId) window.clearInterval(intervalId);
+                    saveAuthSession({
+                        key: data.key,
+                        deviceFingerprint: deviceId,
+                        loginAt: new Date().toISOString(),
+                    });
+                    onLoginSuccess();
+                }
+            } catch {
+                // keep polling
+            }
+        };
+        // start polling once user has interacted with payment
+        if (autoWatching) {
+            const first = window.setTimeout(tick, 2000);
+            intervalId = window.setInterval(tick, 3000);
+            return () => {
+                cancelled = true;
+                window.clearTimeout(first);
+                if (intervalId) window.clearInterval(intervalId);
+            };
+        }
+    }, [autoWatching, deviceId, onLoginSuccess]);
 
     const handleLogin = async () => {
         if (!key.trim()) {
@@ -104,6 +151,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     };
 
     const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
+    const rzpPlan = RZP_PLANS.find((p) => p.id === active.id);
+    const hasDirectPay = Boolean(rzpPlan?.buttonId);
 
     return (
         <div
@@ -292,26 +341,54 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             ))}
                         </div>
 
-                        <button
-                            onClick={() => { setPayPlanId(active.id); setPayOpen(true); }}
-                            className="w-full mt-5 py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
-                            style={{
-                                background: active.popular
-                                    ? "rgba(255,255,255,0.06)"
-                                    : "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
-                                border: active.popular ? "1px solid rgba(255,180,100,0.2)" : "none",
-                                color: active.popular ? "#fff5e6" : "#1a0a04",
-                                fontSize: 14,
-                                fontWeight: 700,
-                                cursor: "pointer",
-                                boxShadow: active.popular
-                                    ? "none"
-                                    : "0 10px 25px -8px rgba(255,140,40,0.6)",
-                            }}
-                        >
-                            Get it now
-                            <ArrowRight size={15} />
-                        </button>
+                        <div className="relative mt-5" onClick={() => hasDirectPay && setAutoWatching(true)}>
+                            <button
+                                onClick={() => {
+                                    if (!hasDirectPay) {
+                                        setPayPlanId(active.id);
+                                        setPayOpen(true);
+                                    }
+                                }}
+                                className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                style={{
+                                    background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
+                                    border: "none",
+                                    color: "#1a0a04",
+                                    fontSize: 14,
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    boxShadow: "0 10px 25px -8px rgba(255,140,40,0.6)",
+                                }}
+                            >
+                                Get it now
+                                <ArrowRight size={15} />
+                            </button>
+                            {hasDirectPay && rzpPlan && (
+                                <div
+                                    className="absolute inset-0"
+                                    style={{ opacity: 0 }}
+                                    aria-hidden
+                                >
+                                    <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
+                                </div>
+                            )}
+                        </div>
+                        {hasDirectPay && autoWatching && (
+                            <p
+                                className="mt-3 text-center"
+                                style={{ fontSize: 11.5, color: "#ff9442" }}
+                            >
+                                ⏳ Payment ke baad auto-login ho jayega...
+                            </p>
+                        )}
+                        {!hasDirectPay && (
+                            <p
+                                className="mt-3 text-center"
+                                style={{ fontSize: 11, color: "rgba(255,230,200,0.45)" }}
+                            >
+                                Razorpay checkout open hoga
+                            </p>
+                        )}
                     </div>
                 </div>
 
