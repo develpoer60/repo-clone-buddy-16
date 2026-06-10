@@ -8,9 +8,10 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export type Plan = { id: string; days: number; price: number; label: string; buttonId: string };
 
 export const PLANS: Plan[] = [
-  { id: "1", days: 1, price: 100, label: "1 Day", buttonId: "pl_Szngac4ikm4EcE" },
-  { id: "7", days: 7, price: 500, label: "7 Days", buttonId: "" },
-  { id: "30", days: 30, price: 1000, label: "30 Days", buttonId: "" },
+  { id: "1", days: 1, price: 149, label: "1 Day", buttonId: "pl_Szret3tn4QzNRk" },
+  { id: "7", days: 7, price: 599, label: "Weekly", buttonId: "pl_Szri1mlLfjfYNQ" },
+  { id: "30", days: 30, price: 1199, label: "Monthly", buttonId: "pl_SzrivSopG1M4nG" },
+  { id: "lifetime", days: 36500, price: 3499, label: "Lifetime", buttonId: "pl_SzrjjgYhh9IYqD" },
 ];
 
 export function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: string }) {
