@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
 import { ArrowRight, AlertTriangle, Check, Crown, Sparkles, Zap, X } from "lucide-react";
-import { validateAndLogin, getDeviceFingerprint } from "@/lib/auth";
+import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
 import PaymentModal from "@/components/PaymentModal";
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 interface LoginScreenProps {
     onLoginSuccess: () => void;
@@ -42,8 +45,31 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        setDeviceId(getDeviceFingerprint());
-    }, []);
+        const fp = getDeviceFingerprint();
+        setDeviceId(fp);
+        // Silent re-claim: if this device already paid before, log in
+        // automatically even after a logout.
+        (async () => {
+            try {
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+                    body: JSON.stringify({ device_fp: fp }),
+                });
+                const data = await res.json();
+                if (data?.found && data.key) {
+                    saveAuthSession({
+                        key: data.key,
+                        deviceFingerprint: fp,
+                        loginAt: new Date().toISOString(),
+                    });
+                    onLoginSuccess();
+                }
+            } catch {
+                // ignore — user can still pay/enter key
+            }
+        })();
+    }, [onLoginSuccess]);
 
     const handleLogin = async () => {
         if (!key.trim()) {
