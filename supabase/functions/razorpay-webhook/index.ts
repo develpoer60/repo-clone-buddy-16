@@ -307,6 +307,7 @@ Deno.serve(async (req) => {
     status: chatId ? "success" : "success_no_chat",
     telegram_sent: userSent,
     error: chatId ? null : "No telegram_chat_id in payment notes",
+    raw: event,
   });
 
   return new Response(JSON.stringify({ ok: true, key }), {
