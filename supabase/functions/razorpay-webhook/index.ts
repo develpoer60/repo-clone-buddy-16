@@ -253,9 +253,10 @@ Deno.serve(async (req) => {
   }
 
   // Direct web checkout fallback: the visible Razorpay Payment Button can drop
-  // hidden notes, so match the most recent unclaimed web checkout started from
-  // this app. This gives the browser a device-bound key for auto-login.
-  if (!chatId && !resolvedDeviceFp) {
+  // hidden notes, and contact/email can resolve to an old Telegram link instead.
+  // Always attach the newest app checkout device when no device was resolved yet,
+  // so payment success can auto-login the same browser instantly.
+  if (!resolvedDeviceFp) {
     const sinceWeb = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const { data: webLinks, error: webLinkErr } = await supabase
       .from("payment_user_links")
