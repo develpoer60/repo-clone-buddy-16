@@ -12,9 +12,9 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
         let mounted = true;
 
         const checkKey = async (force = false) => {
-            // Throttle: never run more than once every 5 minutes
+            // Throttle background checks, but keep expiry/logout enforcement prompt.
             const now = Date.now();
-            if (!force && now - lastCheckRef.current < 5 * 60 * 1000) return;
+            if (!force && now - lastCheckRef.current < 60 * 1000) return;
             // Skip when tab not visible — saves massive load at scale
             if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
             lastCheckRef.current = now;
@@ -68,8 +68,8 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
 
         checkKey(true);
 
-        // Check every 5 minutes — heavy reduction in edge function + DB load at scale
-        const interval = setInterval(() => checkKey(false), 5 * 60 * 1000);
+        // Check every minute so expiry/revocation forces logout quickly.
+        const interval = setInterval(() => checkKey(false), 60 * 1000);
 
         // Re-check when tab becomes visible again (if it's been a while)
         const onVisible = () => {
