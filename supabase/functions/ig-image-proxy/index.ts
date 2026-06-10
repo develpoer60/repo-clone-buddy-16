@@ -37,26 +37,37 @@ Deno.serve(async (req) => {
       });
     }
 
-    const upstream = await fetch(parsed.toString(), {
-      headers: {
-        Referer: "https://www.instagram.com/",
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      },
-    });
+    const fwdHeaders: Record<string, string> = {
+      Referer: "https://www.instagram.com/",
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    };
+    const range = req.headers.get("range");
+    if (range) fwdHeaders["Range"] = range;
 
-    if (!upstream.ok || !upstream.body) {
+    const upstream = await fetch(parsed.toString(), { headers: fwdHeaders });
+
+    if (!upstream.body || (upstream.status >= 400)) {
       return new Response(JSON.stringify({ error: "Upstream fail", status: upstream.status }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const passHeaders: Record<string, string> = {
+      ...corsHeaders,
+      "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
+      "Accept-Ranges": "bytes",
+    };
+    const cl = upstream.headers.get("content-length");
+    const cr = upstream.headers.get("content-range");
+    if (cl) passHeaders["Content-Length"] = cl;
+    if (cr) passHeaders["Content-Range"] = cr;
+
     return new Response(upstream.body, {
-      status: 200,
+      status: upstream.status,
       headers: {
-        ...corsHeaders,
-        "Content-Type": upstream.headers.get("content-type") ?? "image/jpeg",
+        ...passHeaders,
         // Aggressive CDN caching: 30 days fresh, 7 days stale-while-revalidate.
         // IG image URLs include signed tokens that effectively make them immutable.
         "Cache-Control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800, immutable",
