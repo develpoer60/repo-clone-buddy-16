@@ -15,6 +15,10 @@ function generateKey(): string {
 // Map amount (in paise) to plan days
 function planFromAmount(amountPaise: number): { days: number; label: string } | null {
   const rupees = Math.round(amountPaise / 100);
+  if (rupees === 149) return { days: 1, label: "1 Day" };
+  if (rupees === 599) return { days: 7, label: "Weekly" };
+  if (rupees === 1199) return { days: 30, label: "Monthly" };
+  if (rupees === 3499) return { days: 36500, label: "Lifetime" };
   if (rupees === 50) return { days: 1, label: "1 Day (Test)" };
   if (rupees === 100) return { days: 1, label: "1 Day" };
   if (rupees === 500) return { days: 7, label: "7 Days" };
@@ -220,7 +224,7 @@ Deno.serve(async (req) => {
     // does not have their key accidentally delivered to an old TG account.
     const linksArr = Array.isArray(link) ? link : [];
     const webLink = linksArr.find((l: any) =>
-      !l.telegram_chat_id || String(l.source || "").startsWith("web:") || String(l.source || "").startsWith("apk")
+      String(l.source || "").startsWith("web:") || String(l.source || "").startsWith("apk:")
     );
     const tgLink = linksArr.find((l: any) => l.telegram_chat_id);
     const chosen = webLink || tgLink || null;
@@ -287,7 +291,7 @@ Deno.serve(async (req) => {
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
   // resolved via payment_user_links (either tg or web)
   const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
-    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web");
+    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web" || debug.resolvedVia === "recent_web_checkout");
 
   if (!isOurService && !isOurDevice && !isLegacyOurs && !isResolvedOurs) {
     console.log(
