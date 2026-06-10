@@ -44,7 +44,7 @@ async function verifySignature(rawBody: string, signature: string, secret: strin
   return diff === 0;
 }
 
-async function sendTelegram(botToken: string, chatId: string, text: string) {
+async function sendTelegram(botToken: string, chatId: string, text: string): Promise<boolean> {
   try {
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
@@ -53,9 +53,12 @@ async function sendTelegram(botToken: string, chatId: string, text: string) {
     });
     if (!res.ok) {
       console.error("Telegram send failed:", res.status, await res.text());
+      return false;
     }
+    return true;
   } catch (e) {
     console.error("Telegram send error:", e);
+    return false;
   }
 }
 
@@ -135,17 +138,29 @@ Deno.serve(async (req) => {
 
   if (existing) {
     console.log("Duplicate webhook for payment:", paymentId);
+    let dupSent = false;
     if (botToken && existing.telegram_chat_id) {
       // Re-deliver the existing key in case user lost it
       const expLine = existing.expires_at
         ? `📅 <b>Expiry:</b> ${new Date(existing.expires_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
         : "📅 <b>Expiry:</b> Lifetime";
-      await sendTelegram(
+      dupSent = await sendTelegram(
         botToken,
         existing.telegram_chat_id,
         `♻️ <b>Your existing key</b>\n\n🔑 <code>${existing.key}</code>\n${expLine}`
       );
     }
+    await supabase.from("webhook_logs").insert({
+      payment_id: paymentId,
+      amount_paise: amount,
+      rupees: Math.round(amount / 100),
+      telegram_chat_id: existing.telegram_chat_id || chatId || null,
+      generated_key: existing.key,
+      plan_label: existing.label,
+      expires_at: existing.expires_at,
+      status: "duplicate",
+      telegram_sent: dupSent,
+    });
     return new Response(JSON.stringify({ ok: true, duplicate: true }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
