@@ -158,6 +158,11 @@ Deno.serve(async (req) => {
       paymentNotes.chat_id ||
       orderNotes.chat_id
   );
+  // Web/APK flow stamps device_fp in notes. If present, this is ours.
+  const deviceFpNote: string = String(
+    paymentNotes.device_fp || orderNotes.device_fp || ""
+  ).trim();
+  const hasDeviceFpNote = Boolean(deviceFpNote);
 
   let chatId: string = String(
     paymentNotes.telegram_chat_id ||
@@ -240,12 +245,13 @@ Deno.serve(async (req) => {
   // If we still have no signal that this is ours → ignore.
   // ============================================================
   const isOurService = incomingServiceCode === SERVICE_CODE;
+  const isOurDevice = hasDeviceFpNote;
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
   // resolved via payment_user_links (either tg or web)
   const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
     (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web");
 
-  if (!isOurService && !isLegacyOurs && !isResolvedOurs) {
+  if (!isOurService && !isOurDevice && !isLegacyOurs && !isResolvedOurs) {
     console.log(
       `🛑 Ignoring foreign payment ${paymentId} — service_code="${incomingServiceCode}", no chat note, no matching payment_user_links for phone="${paymentPhone}" email="${paymentEmail}".`
     );
@@ -393,6 +399,7 @@ Deno.serve(async (req) => {
     max_devices: 1,
     razorpay_payment_id: paymentId,
     telegram_chat_id: chatId || null,
+    device_fingerprints: deviceFpNote ? [deviceFpNote] : [],
   });
 
   if (insertErr) {
