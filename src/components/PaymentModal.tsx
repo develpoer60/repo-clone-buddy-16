@@ -13,9 +13,24 @@ const PLANS: Plan[] = [
   { id: "30", days: 30, price: 1000, label: "30 Days", buttonId: "" },
 ];
 
+// Preload the Razorpay payment-button script once so it's cached in the
+// browser. When user reaches the "pay" step the button paints instantly
+// instead of flashing / re-mounting.
+function preloadRazorpayScript() {
+  if (typeof document === "undefined") return;
+  if (document.getElementById("rzp-pb-preload")) return;
+  const link = document.createElement("link");
+  link.id = "rzp-pb-preload";
+  link.rel = "preload";
+  link.as = "script";
+  link.href = "https://checkout.razorpay.com/v1/payment-button.js";
+  document.head.appendChild(link);
+}
+
 function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const mountedKey = useRef<string>("");
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!formRef.current || !buttonId) return;
     const key = `${buttonId}::${phone}`;
@@ -31,9 +46,32 @@ function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }
     script.src = "https://checkout.razorpay.com/v1/payment-button.js";
     script.async = true;
     script.dataset.payment_button_id = buttonId;
+    script.onload = () => setReady(true);
     formRef.current.appendChild(script);
+    // Poll for the injected button element — Razorpay injects it after
+    // script load, so flip `ready` as soon as we see it in the DOM.
+    const start = Date.now();
+    const iv = window.setInterval(() => {
+      if (!formRef.current) return;
+      if (formRef.current.querySelector("button, iframe")) {
+        setReady(true);
+        window.clearInterval(iv);
+      } else if (Date.now() - start > 8000) {
+        window.clearInterval(iv);
+      }
+    }, 150);
+    return () => window.clearInterval(iv);
   }, [buttonId, phone]);
-  return <form ref={formRef} className="flex justify-center min-h-[56px] items-center" />;
+  return (
+    <div className="relative min-h-[60px]">
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-100 animate-pulse">
+          <span className="text-xs text-slate-500">Loading payment button…</span>
+        </div>
+      )}
+      <form ref={formRef} className="flex justify-center items-center min-h-[60px]" />
+    </div>
+  );
 }
 
 export default function PaymentModal({
@@ -70,6 +108,10 @@ export default function PaymentModal({
         window.clearInterval(pollRef.current);
         pollRef.current = null;
       }
+    } else {
+      // Modal opened — start fetching Razorpay script in background so it's
+      // cached by the time user reaches the "pay" step.
+      preloadRazorpayScript();
     }
   }, [open]);
 
