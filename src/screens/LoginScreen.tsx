@@ -151,7 +151,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     };
 
     const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
-    const rzpPlan = RZP_PLANS.find((p) => p.id === active.id);
+    // Use the ₹100 working Razorpay button for EVERY plan — direct pay from "Get it now"
+    const rzpPlan = RZP_PLANS.find((p) => p.buttonId) || RZP_PLANS[0];
     const hasDirectPay = Boolean(rzpPlan?.buttonId);
 
     return (
