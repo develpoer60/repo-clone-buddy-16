@@ -135,6 +135,62 @@ Deno.serve(async (req) => {
   // So we have to look in BOTH places.
   const paymentNotes = payment.notes || {};
   const orderNotes = event.payload?.order?.entity?.notes || {};
+
+  // ============================================================
+  // 🛡️ SERVICE GATE — block payments meant for other services
+  // ============================================================
+  // Same Razorpay account ke saare webhooks pe har payment broadcast hota hai.
+  // Isliye humara webhook strictly sirf access-key payments hi process kare.
+  //
+  // ✅ Allow if EITHER:
+  //   (a) notes.service_code === "MUJCLONE_KEY_2026"  (new Payment Button)
+  //   (b) notes.telegram_chat_id present              (legacy flow, our own users only)
+  //
+  // ❌ Otherwise → ignore (likely SMM-panel / other-service payment).
+  // ============================================================
+  const SERVICE_CODE = "MUJCLONE_KEY_2026";
+  const incomingServiceCode = String(
+    paymentNotes.service_code || orderNotes.service_code || ""
+  ).trim();
+  const hasOurChatIdNote = Boolean(
+    paymentNotes.telegram_chat_id ||
+      orderNotes.telegram_chat_id ||
+      paymentNotes.chat_id ||
+      orderNotes.chat_id
+  );
+
+  const isOurService = incomingServiceCode === SERVICE_CODE;
+  const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
+
+  if (!isOurService && !isLegacyOurs) {
+    console.log(
+      `🛑 Ignoring foreign payment ${paymentId} — service_code="${incomingServiceCode}" (expected "${SERVICE_CODE}"), no telegram note either.`
+    );
+    // Log it so we can audit later, but DO NOT generate a key
+    // and DO NOT match by phone/email (that was the cross-credit bug).
+    try {
+      const sb = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      );
+      await sb.from("webhook_logs").insert({
+        payment_id: paymentId,
+        amount_paise: amount,
+        rupees: Math.round(amount / 100),
+        status: "ignored_foreign_service",
+        telegram_sent: false,
+        error: `service_code="${incomingServiceCode}" did not match "${SERVICE_CODE}"`,
+        raw: { paymentNotes, orderNotes, event_id: event?.id },
+      });
+    } catch (e) {
+      console.error("Failed to log foreign-service payment:", e);
+    }
+    return new Response(
+      JSON.stringify({ ok: true, ignored: "foreign_service" }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   let chatId: string = String(
     paymentNotes.telegram_chat_id ||
       orderNotes.telegram_chat_id ||
