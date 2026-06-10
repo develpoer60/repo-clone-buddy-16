@@ -107,7 +107,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     // Auto-detect payment: as soon as user clicks the embedded Razorpay
     // button and pays, claim-key-by-phone will return the key for THIS device.
     useEffect(() => {
-        if (!autoWatching || !deviceId) return;
+        if (!deviceId) return;
         let cancelled = false;
         let intervalId: number | null = null;
         let attempts = 0;
