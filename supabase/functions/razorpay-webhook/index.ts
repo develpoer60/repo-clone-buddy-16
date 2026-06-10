@@ -85,6 +85,29 @@ function normalizeEmail(value: string): string {
   return String(value || "").trim().toLowerCase();
 }
 
+function deviceFpFromSource(source: string): string {
+  const value = String(source || "").trim();
+  if (!value.startsWith("web:") && !value.startsWith("apk:")) return "";
+  const withoutPrefix = value.slice(4);
+  return withoutPrefix.split(":plan:")[0].trim();
+}
+
+function planIdFromSource(source: string): string {
+  return String(source || "").split(":plan:")[1]?.trim() || "";
+}
+
+function sourcePlanMatchesAmount(source: string, amountPaise: number): boolean {
+  const planId = planIdFromSource(source);
+  const rupees = Math.round(amountPaise / 100);
+  const expected: Record<string, number[]> = {
+    "1": [149, 100],
+    "7": [599, 500],
+    "30": [1199, 1000],
+    lifetime: [3499],
+  };
+  return Boolean(planId && expected[planId]?.includes(rupees));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -223,9 +246,10 @@ Deno.serve(async (req) => {
     // over legacy Telegram-bot links so a user paying through the APK modal
     // does not have their key accidentally delivered to an old TG account.
     const linksArr = Array.isArray(link) ? link : [];
-    const webLink = linksArr.find((l: any) =>
-      String(l.source || "").startsWith("web:") || String(l.source || "").startsWith("apk:")
-    );
+    const webLink = linksArr.find((l: any) => {
+      const source = String(l.source || "");
+      return (source.startsWith("web:") || source.startsWith("apk:")) && sourcePlanMatchesAmount(source, amount);
+    });
     const tgLink = linksArr.find((l: any) => l.telegram_chat_id);
     const chosen = webLink || tgLink || null;
     if (chosen) {
@@ -236,9 +260,7 @@ Deno.serve(async (req) => {
         // Web/APK flow — no Telegram, identify via source = "web:<deviceId>"
         debug.resolvedVia = "payment_user_links_web";
         const source = String(chosen.source || "").trim();
-        const sourceDeviceFp = source.startsWith("web:") || source.startsWith("apk:")
-          ? source.slice(4).trim()
-          : "";
+        const sourceDeviceFp = deviceFpFromSource(source);
         if (sourceDeviceFp) {
           resolvedDeviceFp = sourceDeviceFp;
           (debug as any).resolvedDeviceFp = sourceDeviceFp;
@@ -275,9 +297,11 @@ Deno.serve(async (req) => {
       .limit(1);
 
     if (webLinkErr) console.error("Recent web checkout lookup failed:", webLinkErr);
-    const chosenWeb = Array.isArray(webLinks) ? webLinks[0] : null;
+    const chosenWeb = (Array.isArray(webLinks) ? webLinks : []).find((l: any) =>
+      sourcePlanMatchesAmount(String(l.source || ""), amount)
+    );
     if (chosenWeb?.source) {
-      const sourceDeviceFp = String(chosenWeb.source).slice(4).trim();
+      const sourceDeviceFp = deviceFpFromSource(String(chosenWeb.source));
       if (sourceDeviceFp) {
         resolvedDeviceFp = sourceDeviceFp;
         debug.resolvedVia = "recent_web_checkout";

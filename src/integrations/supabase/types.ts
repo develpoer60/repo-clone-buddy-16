@@ -283,7 +283,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      deactivate_expired_access_keys: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never

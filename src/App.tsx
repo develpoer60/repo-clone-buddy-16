@@ -8,7 +8,7 @@ import AnalyticsTracker from "@/components/AnalyticsTracker";
 import SplashScreen from "@/components/SplashScreen";
 import LoginScreen from "@/screens/LoginScreen";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, subscribeAuthChanges, validateStoredSession } from "@/lib/auth";
 import { isInTelegram, initTelegramApp } from "@/lib/telegram";
 import KeyGuard from "@/components/KeyGuard";
 import LoadingRing from "@/components/LoadingRing";
@@ -57,7 +57,8 @@ const App = () => {
   const [showSplash, setShowSplash] = useState(() => {
     return !sessionStorage.getItem("darksidex_splash_shown");
   });
-  const [authed, setAuthed] = useState(() => isAuthenticated());
+  const [authed, setAuthed] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(() => isAuthenticated());
   const [inTelegram] = useState(() => isInTelegram());
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
@@ -66,6 +67,40 @@ const App = () => {
 
   useEffect(() => {
     initTelegramApp();
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const unsubscribe = subscribeAuthChanges((authenticated) => {
+      if (mounted) {
+        if (!authenticated) {
+          setAuthed(false);
+          setCheckingAuth(false);
+          return;
+        }
+        setCheckingAuth(true);
+        void validateStoredSession().then((valid) => {
+          if (mounted) {
+            setAuthed(valid);
+            setCheckingAuth(false);
+          }
+        });
+      }
+    });
+    if (isAuthenticated()) {
+      void validateStoredSession().then((valid) => {
+        if (mounted) {
+          setAuthed(valid);
+          setCheckingAuth(false);
+        }
+      });
+    } else {
+      setCheckingAuth(false);
+    }
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -123,7 +158,9 @@ const App = () => {
             <Route
               path="*"
               element={
-                !authed ? (
+                checkingAuth ? (
+                  <LoadingRing />
+                ) : !authed ? (
                   inTelegram ? (
                     <Suspense fallback={<LoadingRing />}>
                       <PaymentPage />
