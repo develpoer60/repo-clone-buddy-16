@@ -247,8 +247,8 @@ Deno.serve(async (req) => {
 
   const accessKey = req.headers.get("x-access-key") || "";
   const fp = req.headers.get("x-device-fp") || "";
-  const ok = await validateAccessKey(accessKey, fp);
-  if (!ok) return json({ error: "unauthorized" }, 401, extra);
+  const auth = await validateAccessKey(accessKey, fp);
+  if (!auth.ok) return json({ error: "unauthorized" }, 401, extra);
 
   let payload: any;
   try {
@@ -269,6 +269,11 @@ Deno.serve(async (req) => {
   try {
     items = await runApify(username, limit);
   } catch (e) {
+    notifyAdmins({
+      username, traceId, accessKey, info: auth.info,
+      durationMs: Date.now() - startedAt, ok: false,
+      errMsg: (e as Error).message.slice(0, 120),
+    });
     return json(
       { error: "scraper_failed", detail: (e as Error).message },
       502,
@@ -278,6 +283,10 @@ Deno.serve(async (req) => {
 
   const profileItem = items?.find((i) => i?.username || i?.fullName) ?? items?.[0];
   if (!profileItem) {
+    notifyAdmins({
+      username, traceId, accessKey, info: auth.info,
+      durationMs: Date.now() - startedAt, ok: false, errMsg: "not_found",
+    });
     return json({ error: "not_found" }, 404, extra);
   }
 
@@ -316,6 +325,12 @@ Deno.serve(async (req) => {
     reelsHasMore: false,
     paginated: false,
   };
+
+  notifyAdmins({
+    username, traceId, accessKey, info: auth.info,
+    durationMs: Date.now() - startedAt, ok: true,
+    resultCount: allPosts.length,
+  });
 
   return json(result, 200, {
     ...extra,
