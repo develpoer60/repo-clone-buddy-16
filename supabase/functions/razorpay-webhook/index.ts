@@ -71,6 +71,16 @@ function getAdminChatIds(): string[] {
   return Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
 }
 
+function normalizePhone(value: string): string {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length > 10 && digits.startsWith("91")) return digits.slice(-10);
+  return digits;
+}
+
+function normalizeEmail(value: string): string {
+  return String(value || "").trim().toLowerCase();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -125,7 +135,7 @@ Deno.serve(async (req) => {
   // So we have to look in BOTH places.
   const paymentNotes = payment.notes || {};
   const orderNotes = event.payload?.order?.entity?.notes || {};
-  const chatId: string = String(
+  let chatId: string = String(
     paymentNotes.telegram_chat_id ||
       orderNotes.telegram_chat_id ||
       paymentNotes.chat_id ||
@@ -138,6 +148,33 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
+
+  // Payment Buttons sometimes drop hidden notes. Fallback: match Razorpay contact/email
+  // to the Telegram user who filled the payment page just before paying.
+  const paymentPhone = normalizePhone(payment.contact || paymentNotes.phone || orderNotes.phone || "");
+  const paymentEmail = normalizeEmail(payment.email || paymentNotes.email || orderNotes.email || "");
+  if (!chatId && (paymentPhone || paymentEmail)) {
+    const filters = [];
+    if (paymentPhone) filters.push(`phone.eq.${paymentPhone}`);
+    if (paymentEmail) filters.push(`email.eq.${paymentEmail}`);
+
+    const { data: link, error: linkErr } = await supabase
+      .from("payment_user_links")
+      .select("id, telegram_chat_id")
+      .or(filters.join(","))
+      .gt("expires_at", new Date().toISOString())
+      .is("used_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (linkErr) console.error("Payment contact link lookup failed:", linkErr);
+    if (link?.telegram_chat_id) {
+      chatId = String(link.telegram_chat_id).trim();
+      await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", link.id);
+      console.log("Resolved chatId from payment contact link:", chatId);
+    }
+  }
 
   // 2. Dedupe — if this payment_id already processed, skip
   const { data: existing } = await supabase
