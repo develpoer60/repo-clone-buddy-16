@@ -13,30 +13,19 @@ const PLANS: Plan[] = [
   { id: "30", days: 30, price: 1000, label: "30 Days", buttonId: "" },
 ];
 
-// Preload the Razorpay payment-button script once so it's cached in the
-// browser. When user reaches the "pay" step the button paints instantly
-// instead of flashing / re-mounting.
-function preloadRazorpayScript() {
-  if (typeof document === "undefined") return;
-  if (document.getElementById("rzp-pb-preload")) return;
-  const link = document.createElement("link");
-  link.id = "rzp-pb-preload";
-  link.rel = "preload";
-  link.as = "script";
-  link.href = "https://checkout.razorpay.com/v1/payment-button.js";
-  document.head.appendChild(link);
-}
-
 function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const mountedKey = useRef<string>("");
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   useEffect(() => {
     if (!formRef.current || !buttonId) return;
     const key = `${buttonId}::${deviceFp}`;
     if (mountedKey.current === key) return; // already mounted, don't re-init
     mountedKey.current = key;
     formRef.current.innerHTML = "";
+    setReady(false);
+    setLoadError(false);
     // Hidden notes — Razorpay forwards these on the order/payment.
     // device_fp lets webhook match payment → this device without phone/email.
     const noteFields: Array<[string, string]> = [
@@ -51,10 +40,13 @@ function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: st
       formRef.current.appendChild(inp);
     }
     const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/payment-button.js";
+    // Cache-bust so the Razorpay IIFE re-runs on every mount and actually
+    // injects the button (otherwise a cached script sometimes no-ops).
+    script.src = `https://checkout.razorpay.com/v1/payment-button.js?_=${Date.now()}`;
     script.async = true;
     script.dataset.payment_button_id = buttonId;
     script.onload = () => setReady(true);
+    script.onerror = () => setLoadError(true);
     formRef.current.appendChild(script);
     // Poll for the injected button element — Razorpay injects it after
     // script load, so flip `ready` as soon as we see it in the DOM.
@@ -64,7 +56,8 @@ function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: st
       if (formRef.current.querySelector("button, iframe")) {
         setReady(true);
         window.clearInterval(iv);
-      } else if (Date.now() - start > 8000) {
+      } else if (Date.now() - start > 10000) {
+        setLoadError(true);
         window.clearInterval(iv);
       }
     }, 150);
@@ -72,9 +65,14 @@ function RazorpayButton({ buttonId, deviceFp }: { buttonId: string; deviceFp: st
   }, [buttonId, deviceFp]);
   return (
     <div className="relative min-h-[60px]">
-      {!ready && (
+      {!ready && !loadError && (
         <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-100 animate-pulse">
           <span className="text-xs text-slate-500">Loading payment button…</span>
+        </div>
+      )}
+      {loadError && (
+        <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 text-center">
+          Payment button load nahi hua. Internet check karke page refresh karein.
         </div>
       )}
       <form ref={formRef} className="flex justify-center items-center min-h-[60px]" />
@@ -116,9 +114,6 @@ export default function PaymentModal({
         pollRef.current = null;
       }
     } else {
-      // Modal opened — start fetching Razorpay script in background so it's
-      // cached by the time user reaches the "pay" step.
-      preloadRazorpayScript();
       if (initialPlanId) {
         const p = PLANS.find((x) => x.id === initialPlanId);
         if (p && p.buttonId) {
