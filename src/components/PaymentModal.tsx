@@ -15,8 +15,12 @@ const PLANS: Plan[] = [
 
 function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const mountedKey = useRef<string>("");
   useEffect(() => {
     if (!formRef.current || !buttonId) return;
+    const key = `${buttonId}::${phone}`;
+    if (mountedKey.current === key) return; // already mounted, don't re-init
+    mountedKey.current = key;
     formRef.current.innerHTML = "";
     const phoneInput = document.createElement("input");
     phoneInput.type = "hidden";
@@ -29,7 +33,7 @@ function RazorpayButton({ buttonId, phone }: { buttonId: string; phone: string }
     script.dataset.payment_button_id = buttonId;
     formRef.current.appendChild(script);
   }, [buttonId, phone]);
-  return <form ref={formRef} className="flex justify-center" />;
+  return <form ref={formRef} className="flex justify-center min-h-[56px] items-center" />;
 }
 
 export default function PaymentModal({
@@ -49,6 +53,10 @@ export default function PaymentModal({
   const [error, setError] = useState("");
   const [autoStatus, setAutoStatus] = useState<"idle" | "watching" | "found">("idle");
   const pollRef = useRef<number | null>(null);
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
 
   useEffect(() => {
     if (!open) {
@@ -104,7 +112,7 @@ export default function PaymentModal({
             loginAt: new Date().toISOString(),
           });
           setStep("success");
-          setTimeout(() => onSuccess(), 900);
+          setTimeout(() => onSuccessRef.current(), 900);
         }
       } catch {
         // keep polling
@@ -120,7 +128,7 @@ export default function PaymentModal({
         pollRef.current = null;
       }
     };
-  }, [step, phone, email, onSuccess]);
+  }, [step, phone, email]);
 
   async function saveContactAndContinue(plan: Plan) {
     setError("");
@@ -167,9 +175,6 @@ export default function PaymentModal({
     <div
       className="fixed inset-0 z-[100000] flex items-center justify-center p-4"
       style={{ background: "rgba(10,37,64,0.55)", backdropFilter: "blur(4px)" }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
         {/* Header */}
