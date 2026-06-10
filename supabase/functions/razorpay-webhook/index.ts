@@ -121,8 +121,18 @@ Deno.serve(async (req) => {
 
   const paymentId: string = payment.id;
   const amount: number = payment.amount; // in paise
-  const notes = payment.notes || {};
-  const chatId: string = String(notes.telegram_chat_id || "").trim();
+  // Razorpay Payment Buttons attach `notes[...]` to the ORDER, not the payment.
+  // So we have to look in BOTH places.
+  const paymentNotes = payment.notes || {};
+  const orderNotes = event.payload?.order?.entity?.notes || {};
+  const chatId: string = String(
+    paymentNotes.telegram_chat_id ||
+      orderNotes.telegram_chat_id ||
+      paymentNotes.chat_id ||
+      orderNotes.chat_id ||
+      ""
+  ).trim();
+  console.log("Resolved chatId:", chatId, "paymentNotes:", JSON.stringify(paymentNotes), "orderNotes:", JSON.stringify(orderNotes));
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -297,6 +307,7 @@ Deno.serve(async (req) => {
     status: chatId ? "success" : "success_no_chat",
     telegram_sent: userSent,
     error: chatId ? null : "No telegram_chat_id in payment notes",
+    raw: event,
   });
 
   return new Response(JSON.stringify({ ok: true, key }), {
