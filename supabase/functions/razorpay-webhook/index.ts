@@ -15,6 +15,7 @@ function generateKey(): string {
 // Map amount (in paise) to plan days
 function planFromAmount(amountPaise: number): { days: number; label: string } | null {
   const rupees = Math.round(amountPaise / 100);
+  if (rupees === 50) return { days: 1, label: "1 Day (Test)" };
   if (rupees === 100) return { days: 1, label: "1 Day" };
   if (rupees === 500) return { days: 7, label: "7 Days" };
   if (rupees === 1000) return { days: 30, label: "30 Days" };
@@ -155,6 +156,23 @@ Deno.serve(async (req) => {
   const plan = planFromAmount(amount);
   if (!plan) {
     console.error("Unknown amount:", amount);
+    // Notify admin so payment isn't lost
+    if (botToken) {
+      const admins = getAdminChatIds();
+      await Promise.allSettled(
+        admins.map((aid) =>
+          sendTelegram(
+            botToken,
+            aid,
+            `⚠️ <b>Payment received with unknown amount</b>\n\n` +
+              `💰 Amount: ₹${Math.round(amount / 100)}\n` +
+              `👤 Chat ID: <code>${chatId || "—"}</code>\n` +
+              `🧾 Payment ID: <code>${paymentId}</code>\n\n` +
+              `<i>Please deliver key manually or refund.</i>`
+          )
+        )
+      );
+    }
     return new Response(JSON.stringify({ ok: false, error: "unknown_amount", amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
