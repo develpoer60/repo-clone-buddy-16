@@ -202,7 +202,7 @@ Deno.serve(async (req) => {
 
     const { data: link, error: linkErr } = await supabase
       .from("payment_user_links")
-      .select("id, telegram_chat_id")
+      .select("id, telegram_chat_id, source")
       .or(filters.join(","))
       .gt("expires_at", new Date().toISOString())
       .is("used_at", null)
@@ -211,11 +211,16 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (linkErr) console.error("Payment contact link lookup failed:", linkErr);
-    if (link?.telegram_chat_id) {
-      chatId = String(link.telegram_chat_id).trim();
+    if (link) {
+      if (link.telegram_chat_id) {
+        chatId = String(link.telegram_chat_id).trim();
+        debug.resolvedVia = "payment_user_links";
+      } else {
+        // Web/APK flow — no Telegram, identify via source = "web:<deviceId>"
+        debug.resolvedVia = "payment_user_links_web";
+      }
       await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", link.id);
-      debug.resolvedVia = "payment_user_links";
-      console.log("✅ chatId resolved from payment_user_links:", chatId);
+      console.log("✅ resolved from payment_user_links:", { chatId, source: link.source });
     } else {
       debug.resolvedVia = "fallback_failed";
       console.warn("⚠️ Fallback link lookup found nothing for phone/email", { paymentPhone, paymentEmail });
@@ -228,7 +233,9 @@ Deno.serve(async (req) => {
   // ============================================================
   const isOurService = incomingServiceCode === SERVICE_CODE;
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
-  const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote && !!chatId; // resolved via payment_user_links
+  // resolved via payment_user_links (either tg or web)
+  const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
+    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web");
 
   if (!isOurService && !isLegacyOurs && !isResolvedOurs) {
     console.log(
