@@ -29,7 +29,7 @@ async function validateAccessKey(key: string, fp: string): Promise<boolean> {
   if (!key || !fp || !SUPABASE_URL_ENV || !SUPABASE_SRK) return false;
   try {
     const r = await fetch(
-      `${SUPABASE_URL_ENV}/rest/v1/access_keys?key=eq.${encodeURIComponent(key)}&select=active,expires_at,device_fingerprints,max_devices&limit=1`,
+      `${SUPABASE_URL_ENV}/rest/v1/access_keys?key=eq.${encodeURIComponent(key)}&select=active,expires_at,device_fingerprints,max_devices,label,razorpay_payment_id,telegram_chat_id&limit=1`,
       {
         headers: {
           apikey: SUPABASE_SRK,
@@ -45,9 +45,18 @@ async function validateAccessKey(key: string, fp: string): Promise<boolean> {
       expires_at: string | null;
       device_fingerprints: string[] | null;
       max_devices: number | null;
+      label: string | null;
+      razorpay_payment_id: string | null;
+      telegram_chat_id: string | null;
     }>;
     const row = rows?.[0];
     if (!row || !row.active) return false;
+    lastKeyInfo = {
+      label: row.label,
+      razorpay_payment_id: row.razorpay_payment_id,
+      telegram_chat_id: row.telegram_chat_id,
+      expires_at: row.expires_at,
+    };
     if (row.expires_at && new Date(row.expires_at) < new Date()) return false;
     const fps = row.device_fingerprints || [];
     if (fps.includes(fp)) return true;
