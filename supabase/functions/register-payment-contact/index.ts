@@ -27,6 +27,10 @@ Deno.serve(async (req) => {
     const email = normalizeEmail(String(body.email || ""));
     const deviceId = String(body.device_id || "").trim();
     const source = String(body.source || "payment_page").trim() || "payment_page";
+    const deviceOnly = Boolean(deviceId && !phone && !email);
+    const storedEmail = deviceOnly
+      ? `${deviceId.toLowerCase().replace(/[^a-z0-9-]/g, "")}@device.local`
+      : email;
 
     // EITHER a Telegram chat id (bot flow) OR a device id (APK/web flow) is required
     if (!telegramChatId && !deviceId) {
@@ -36,7 +40,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (!phone && !email) {
+    if (!phone && !email && !deviceOnly) {
       return new Response(JSON.stringify({ ok: false, error: "Enter phone or email" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -50,7 +54,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (storedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(storedEmail)) {
       return new Response(JSON.stringify({ ok: false, error: "Enter valid email" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -65,7 +69,7 @@ Deno.serve(async (req) => {
     const { error } = await supabase.from("payment_user_links").insert({
       telegram_chat_id: telegramChatId || null,
       phone: phone || null,
-      email: email || null,
+      email: storedEmail || null,
       source: deviceId ? `web:${deviceId}` : source,
       expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
     });

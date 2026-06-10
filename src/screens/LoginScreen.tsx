@@ -82,6 +82,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [loading, setLoading] = useState(false);
     const [autoWatching, setAutoWatching] = useState(false);
     const hiddenRzpRef = useRef<HTMLDivElement>(null);
+    const pendingPaymentRegisteredRef = useRef(false);
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
@@ -143,6 +144,26 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
             onLoginSuccess();
         } else {
             setError("error" in result ? result.error : "Login failed");
+        }
+    };
+
+    const prepareAutoLoginPayment = async () => {
+        setAutoWatching(true);
+        if (!deviceId || pendingPaymentRegisteredRef.current) return;
+        pendingPaymentRegisteredRef.current = true;
+        try {
+            const res = await fetch(`${SUPABASE_URL}/functions/v1/register-payment-contact`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    apikey: SUPABASE_ANON_KEY,
+                    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ device_id: deviceId, source: "direct_checkout" }),
+            });
+            if (!res.ok) pendingPaymentRegisteredRef.current = false;
+        } catch {
+            pendingPaymentRegisteredRef.current = false;
         }
     };
 
@@ -360,8 +381,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 <div
                                     ref={hiddenRzpRef}
                                     className="rzp-direct-overlay"
-                                    onMouseDown={() => setAutoWatching(true)}
-                                    onTouchStart={() => setAutoWatching(true)}
+                                    onMouseDown={prepareAutoLoginPayment}
+                                    onTouchStart={prepareAutoLoginPayment}
                                 >
                                     <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
                                 </div>
