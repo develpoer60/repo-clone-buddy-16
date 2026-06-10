@@ -340,7 +340,29 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
                         <div className="relative mt-5">
                             <button
-                                onClick={() => setAutoWatching(true)}
+                                onClick={() => {
+                                    setAutoWatching(true);
+                                    const root = hiddenRzpRef.current;
+                                    if (!root) return;
+                                    const tryClick = (attempt = 0) => {
+                                        const el = root.querySelector<HTMLElement>(
+                                            "button, [role='button'], iframe"
+                                        );
+                                        if (el) {
+                                            if (el.tagName === "IFRAME") {
+                                                (el as HTMLIFrameElement).focus();
+                                                el.dispatchEvent(
+                                                    new MouseEvent("click", { bubbles: true })
+                                                );
+                                            } else {
+                                                el.click();
+                                            }
+                                        } else if (attempt < 30) {
+                                            setTimeout(() => tryClick(attempt + 1), 200);
+                                        }
+                                    };
+                                    tryClick();
+                                }}
                                 className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 style={{
                                     background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
@@ -358,27 +380,22 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             {hasDirectPay && rzpPlan && deviceId && (
                                 <div
                                     ref={hiddenRzpRef}
-                                    className="rzp-direct-overlay"
-                                    onMouseDown={() => setAutoWatching(true)}
-                                    onTouchStart={() => setAutoWatching(true)}
+                                    aria-hidden="true"
+                                    style={{
+                                        position: "absolute",
+                                        width: 1,
+                                        height: 1,
+                                        overflow: "hidden",
+                                        opacity: 0,
+                                        pointerEvents: "none",
+                                        left: -9999,
+                                        top: -9999,
+                                    }}
                                 >
                                     <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
                                 </div>
                             )}
                         </div>
-                        {!hasDirectPay && (
-                            <div
-                                className="mt-3 rounded-xl p-3 text-center"
-                                style={{
-                                    fontSize: 12,
-                                    color: "#ffb199",
-                                    background: "rgba(255,80,40,0.08)",
-                                    border: "1px solid rgba(255,120,80,0.18)",
-                                }}
-                            >
-                                Payment button abhi load nahi hua. Page refresh karke try karo.
-                            </div>
-                        )}
                         {hasDirectPay && autoWatching && (
                             <p
                                 className="mt-3 text-center"
