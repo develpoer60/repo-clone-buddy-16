@@ -201,9 +201,9 @@ export type LoginResult =
     | { success: false; error: string };
 
 export async function validateAndLogin(accessKey: string): Promise<LoginResult> {
-    const normalizedKey = accessKey.trim();
+    const normalizedKey = accessKey.trim().toUpperCase();
 
-    if (!normalizedKey) {
+    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(normalizedKey)) {
         return { success: false, error: "Please enter your access key." };
     }
 
