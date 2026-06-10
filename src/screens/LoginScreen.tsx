@@ -545,7 +545,17 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 </div>
             )}
 
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+            <style>{`
+                @keyframes spin { to { transform: rotate(360deg); } }
+                .rzp-overlay, .rzp-overlay > div, .rzp-overlay form,
+                .rzp-overlay iframe, .rzp-overlay button {
+                    width: 100% !important;
+                    height: 100% !important;
+                    min-height: 100% !important;
+                    border-radius: 9999px !important;
+                }
+                .rzp-overlay { pointer-events: auto; }
+            `}</style>
 
             <PaymentModal
                 open={payOpen}
