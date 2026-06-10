@@ -207,20 +207,28 @@ Deno.serve(async (req) => {
       .gt("expires_at", new Date().toISOString())
       .is("used_at", null)
       .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(10);
 
     if (linkErr) console.error("Payment contact link lookup failed:", linkErr);
-    if (link) {
-      if (link.telegram_chat_id) {
-        chatId = String(link.telegram_chat_id).trim();
+    // Prefer web-flow links (telegram_chat_id IS NULL / source starts with "web:")
+    // over legacy Telegram-bot links so a user paying through the APK modal
+    // does not have their key accidentally delivered to an old TG account.
+    const linksArr = Array.isArray(link) ? link : [];
+    const webLink = linksArr.find((l: any) =>
+      !l.telegram_chat_id || String(l.source || "").startsWith("web:") || String(l.source || "").startsWith("apk")
+    );
+    const tgLink = linksArr.find((l: any) => l.telegram_chat_id);
+    const chosen = webLink || tgLink || null;
+    if (chosen) {
+      if (chosen.telegram_chat_id && !webLink) {
+        chatId = String(chosen.telegram_chat_id).trim();
         debug.resolvedVia = "payment_user_links";
       } else {
         // Web/APK flow — no Telegram, identify via source = "web:<deviceId>"
         debug.resolvedVia = "payment_user_links_web";
       }
-      await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", link.id);
-      console.log("✅ resolved from payment_user_links:", { chatId, source: link.source });
+      await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", chosen.id);
+      console.log("✅ resolved from payment_user_links:", { chatId, source: chosen.source, prefer: webLink ? "web" : "tg" });
     } else {
       debug.resolvedVia = "fallback_failed";
       console.warn("⚠️ Fallback link lookup found nothing for phone/email", { paymentPhone, paymentEmail });
