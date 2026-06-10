@@ -63,8 +63,11 @@ const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
 const CACHE_PREFIX = "ig_cache_v9";
-const CACHE_SOFT_TTL_MS = 5 * 60 * 1000;       // serve without background refresh
-const CACHE_HARD_TTL_MS = 24 * 60 * 60 * 1000; // serve stale up to a day, refresh in bg
+// Persistent cache: data stays on this device until the user explicitly hits
+// refresh / re-searches. No silent background refetch — what the user sees
+// stays put across reloads, navigations and days.
+const CACHE_SOFT_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const CACHE_HARD_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
 const SCRAPER_TIMEOUT_MS = 60_000;
 
 export const getConnectedUsername = (): string | null => {
