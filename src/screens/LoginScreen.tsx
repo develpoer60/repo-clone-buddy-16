@@ -35,6 +35,7 @@ const FEATURES = [
 const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [deviceId, setDeviceId] = useState("");
     const [payOpen, setPayOpen] = useState(false);
+    const [payPlanId, setPayPlanId] = useState<string | undefined>(undefined);
     const [keyModalOpen, setKeyModalOpen] = useState(false);
     const [key, setKey] = useState("");
     const [error, setError] = useState("");
@@ -136,7 +137,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     {PLANS.map((p) => (
                         <button
                             key={p.id}
-                            onClick={() => setPayOpen(true)}
+                            onClick={() => { setPayPlanId(p.id); setPayOpen(true); }}
                             className="w-full text-left relative transition-all active:scale-[0.99]"
                             style={{
                                 background: p.highlight
@@ -221,7 +222,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
                 {/* ── Primary CTA ── */}
                 <button
-                    onClick={() => setPayOpen(true)}
+                    onClick={() => { setPayPlanId(undefined); setPayOpen(true); }}
                     className="w-full max-w-md mt-5 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
                     style={{
                         padding: "16px",
@@ -421,8 +422,9 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
             <PaymentModal
                 open={payOpen}
-                onClose={() => setPayOpen(false)}
+                onClose={() => { setPayOpen(false); setPayPlanId(undefined); }}
                 onSuccess={onLoginSuccess}
+                initialPlanId={payPlanId}
             />
         </div>
     );
