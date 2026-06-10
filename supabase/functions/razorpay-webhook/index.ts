@@ -335,11 +335,13 @@ Deno.serve(async (req) => {
             `<i>👆 Tap to copy / forward to user</i>\n\n` +
             `💰 ₹${Math.round(amount / 100)} • ${plan.label}\n` +
             `👤 User Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
+            `📞 Phone: <code>${paymentPhone || "—"}</code>\n` +
+            `✉️ Email: <code>${paymentEmail || "—"}</code>\n` +
             `📨 Sent to user: ${userSent ? "✅ YES" : "❌ NO"}\n` +
             `🧾 Payment: <code>${paymentId}</code>\n\n` +
             (userSent
               ? `<i>User ko key automatically mil gayi.</i>`
-              : `<i>⚠️ User ko nahi gayi. Run:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
+              : `<i>⚠️ User ko nahi gayi. User ko bolo bot me bheje:</i>\n<code>/claim ${paymentId}</code>\n\n<i>Ya admin run kare:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
         )
       )
     );
