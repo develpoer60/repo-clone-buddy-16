@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
   const deviceFpNote: string = String(
     paymentNotes.device_fp || orderNotes.device_fp || ""
   ).trim();
-  const hasDeviceFpNote = Boolean(deviceFpNote);
+  let resolvedDeviceFp = deviceFpNote;
 
   let chatId: string = String(
     paymentNotes.telegram_chat_id ||
@@ -231,6 +231,14 @@ Deno.serve(async (req) => {
       } else {
         // Web/APK flow — no Telegram, identify via source = "web:<deviceId>"
         debug.resolvedVia = "payment_user_links_web";
+        const source = String(chosen.source || "").trim();
+        const sourceDeviceFp = source.startsWith("web:") || source.startsWith("apk:")
+          ? source.slice(4).trim()
+          : "";
+        if (sourceDeviceFp) {
+          resolvedDeviceFp = sourceDeviceFp;
+          (debug as any).resolvedDeviceFp = sourceDeviceFp;
+        }
       }
       await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", chosen.id);
       console.log("✅ resolved from payment_user_links:", { chatId, source: chosen.source, prefer: webLink ? "web" : "tg" });
@@ -245,7 +253,7 @@ Deno.serve(async (req) => {
   // If we still have no signal that this is ours → ignore.
   // ============================================================
   const isOurService = incomingServiceCode === SERVICE_CODE;
-  const isOurDevice = hasDeviceFpNote;
+  const isOurDevice = Boolean(resolvedDeviceFp);
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
   // resolved via payment_user_links (either tg or web)
   const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
@@ -302,7 +310,7 @@ Deno.serve(async (req) => {
   // 2. Dedupe — if this payment_id already processed, skip
   const { data: existing } = await supabase
     .from("access_keys")
-    .select("key, label, expires_at, telegram_chat_id")
+    .select("key, label, expires_at, telegram_chat_id, device_fingerprints")
     .eq("razorpay_payment_id", paymentId)
     .maybeSingle();
 
@@ -310,11 +318,14 @@ Deno.serve(async (req) => {
     console.log("Duplicate webhook for payment:", paymentId);
     let dupSent = false;
     const deliveryChatId = existing.telegram_chat_id || chatId || "";
-    if (deliveryChatId && !existing.telegram_chat_id) {
-      await supabase
-        .from("access_keys")
-        .update({ telegram_chat_id: deliveryChatId, updated_at: new Date().toISOString() })
-        .eq("razorpay_payment_id", paymentId);
+    const existingDevices: string[] = existing.device_fingerprints || [];
+    const updateExisting: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (deliveryChatId && !existing.telegram_chat_id) updateExisting.telegram_chat_id = deliveryChatId;
+    if (resolvedDeviceFp && !existingDevices.includes(resolvedDeviceFp)) {
+      updateExisting.device_fingerprints = Array.from(new Set([...existingDevices, resolvedDeviceFp]));
+    }
+    if (Object.keys(updateExisting).length > 1) {
+      await supabase.from("access_keys").update(updateExisting).eq("razorpay_payment_id", paymentId);
     }
     if (botToken && deliveryChatId) {
       // Re-deliver the existing key in case user lost it
@@ -399,7 +410,7 @@ Deno.serve(async (req) => {
     max_devices: 1,
     razorpay_payment_id: paymentId,
     telegram_chat_id: chatId || null,
-    device_fingerprints: deviceFpNote ? [deviceFpNote] : [],
+    device_fingerprints: resolvedDeviceFp ? [resolvedDeviceFp] : [],
   });
 
   if (insertErr) {
