@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import VideoThumbnail from "@/components/VideoThumbnail";
 import { supabase } from "@/integrations/supabase/client";
-import { clearAuthSession } from "@/lib/auth";
+import { logoutCurrentDevice } from "@/lib/auth";
 import HugeRepostIcon from "@/components/icons/RepostIcon";
 import { applyOverrideToReel, getAllOverrides } from "@/lib/reelsDataStore";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
@@ -1049,10 +1049,10 @@ const ProfileScreen = () => {
 
                 <div className="mt-6 pt-4 border-t border-border">
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       const confirmed = window.confirm("Are you sure you want to log out?");
                       if (!confirmed) return;
-                      clearAuthSession();
+                      await logoutCurrentDevice();
                       window.location.reload();
                     }}
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-xl hover:bg-red-500/10 transition-colors text-left"
