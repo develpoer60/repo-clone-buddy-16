@@ -74,25 +74,9 @@ export function saveAuthSession(session: AuthSession) {
 }
 
 export function clearAuthSession() {
-    // Fire-and-forget backend logout: deactivate every access_key locked
-    // to this device fingerprint so the user MUST pay again to log back in.
-    try {
-        const fp = localStorage.getItem(DEVICE_ID_KEY);
-        if (fp) {
-            fetch(getEdgeFunctionUrl("logout-device"), {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-                    apikey: SUPABASE_ANON_KEY,
-                },
-                body: JSON.stringify({ device_fp: fp }),
-                keepalive: true,
-            }).catch(() => {});
-        }
-    } catch {
-        // ignore — logout still proceeds locally
-    }
+    // Local logout only. Do not deactivate the paid key on the backend here:
+    // transient auth/API failures call this path too, and burning a fresh
+    // payment key prevents auto-login after successful Razorpay payment.
     localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
