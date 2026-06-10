@@ -35,7 +35,11 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    await supabase.rpc("deactivate_expired_access_keys").catch(() => null);
+    try {
+      await supabase.rpc("deactivate_expired_access_keys");
+    } catch {
+      // Best-effort cleanup; the direct expiry check below remains authoritative.
+    }
 
     const { data: row, error } = await supabase
       .from("access_keys")
