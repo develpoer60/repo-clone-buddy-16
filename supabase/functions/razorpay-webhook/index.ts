@@ -286,11 +286,16 @@ Deno.serve(async (req) => {
         sendTelegram(
           botToken,
           aid,
-          `💵 <b>New Payment</b>\n\n` +
-            `👤 Chat ID: <code>${chatId || "—"}</code>\n` +
-            `💰 ₹${Math.round(amount / 100)} (${plan.label})\n` +
+          `💵 <b>NEW PAYMENT — KEY DELIVERED</b>\n\n` +
             `🔑 <code>${key}</code>\n` +
-            `🧾 Payment ID: <code>${paymentId}</code>`
+            `<i>👆 Tap to copy / forward to user</i>\n\n` +
+            `💰 ₹${Math.round(amount / 100)} • ${plan.label}\n` +
+            `👤 User Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
+            `📨 Sent to user: ${userSent ? "✅ YES" : "❌ NO"}\n` +
+            `🧾 Payment: <code>${paymentId}</code>\n\n` +
+            (userSent
+              ? `<i>User ko key automatically mil gayi.</i>`
+              : `<i>⚠️ User ko nahi gayi. Run:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
         )
       )
     );
