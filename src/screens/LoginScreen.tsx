@@ -27,7 +27,7 @@ const PLANS: PlanCard[] = [
         id: "1",
         days: 1,
         label: "Starter",
-        price: 100,
+        price: 149,
         credits: "1 Day Access",
         discount: "Try it",
         tagline: "Perfect for a quick look",
@@ -41,8 +41,8 @@ const PLANS: PlanCard[] = [
     {
         id: "7",
         days: 7,
-        label: "Premium",
-        price: 500,
+        label: "Weekly",
+        price: 599,
         credits: "7 Days Access",
         discount: "35% Off",
         popular: true,
@@ -58,8 +58,8 @@ const PLANS: PlanCard[] = [
     {
         id: "30",
         days: 30,
-        label: "Legendary",
-        price: 1000,
+        label: "Monthly",
+        price: 1199,
         credits: "30 Days Access",
         discount: "Most popular",
         tagline: "Best value for pros",
@@ -68,6 +68,22 @@ const PLANS: PlanCard[] = [
             "Deep growth breakdowns",
             "Full historical data",
             "Early access to features",
+            "1-device secure login",
+        ],
+    },
+    {
+        id: "lifetime",
+        days: 36500,
+        label: "Lifetime",
+        price: 3499,
+        credits: "Lifetime Access",
+        discount: "Best deal",
+        tagline: "Pay once, use forever",
+        features: [
+            "Everything in Monthly",
+            "Lifetime unlimited access",
+            "All future updates included",
+            "VIP priority support",
             "1-device secure login",
         ],
     },
@@ -168,8 +184,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     };
 
     const active = PLANS.find((p) => p.id === activeTab) || PLANS[1];
-    // Use the ₹100 working Razorpay button for EVERY plan — direct pay from "Get it now"
-    const rzpPlan = RZP_PLANS.find((p) => p.buttonId) || RZP_PLANS[0];
+    // Match the active plan to its Razorpay button (each plan has its own)
+    const rzpPlan = RZP_PLANS.find((p) => p.id === activeTab) || RZP_PLANS[0];
     const hasDirectPay = Boolean(rzpPlan?.buttonId);
 
     return (
@@ -236,7 +252,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
                 {/* Tabs */}
                 <div
-                    className="w-full mt-6 grid grid-cols-3 p-1.5 rounded-full"
+                    className="w-full mt-6 grid grid-cols-4 p-1 rounded-full"
                     style={{
                         background: "rgba(255,255,255,0.04)",
                         border: "1px solid rgba(255,180,100,0.12)",
@@ -249,13 +265,13 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             <button
                                 key={p.id}
                                 onClick={() => setActiveTab(p.id)}
-                                className="py-2.5 rounded-full transition-all"
+                                className="py-2 rounded-full transition-all"
                                 style={{
                                     background: isActive
                                         ? "radial-gradient(circle at 50% 50%, #ff7a1a 0%, #c43a07 100%)"
                                         : "transparent",
                                     color: isActive ? "#fff" : "rgba(255,230,200,0.65)",
-                                    fontSize: 13,
+                                    fontSize: 11.5,
                                     fontWeight: 600,
                                     border: "none",
                                     boxShadow: isActive
