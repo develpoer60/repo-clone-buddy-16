@@ -522,7 +522,7 @@ Deno.serve(async (req) => {
   }
 
   // ── Audit log: persist EVERY admin notification for troubleshooting.
-  await supabase.from("admin_notifications").insert({
+  await supabase.from("admin_notifications").upsert({
     payment_id: paymentId,
     access_key: key,
     gmail: paymentEmail || null,
@@ -534,7 +534,7 @@ Deno.serve(async (req) => {
     telegram_sent: adminSentCount > 0,
     admin_chat_ids: adminIdsUsed,
     message_preview: messagePreview.slice(0, 2000),
-  });
+  }, { onConflict: "access_key" });
 
   await supabase.from("webhook_logs").insert({
     payment_id: paymentId,
