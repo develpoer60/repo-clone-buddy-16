@@ -248,6 +248,36 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Direct web checkout fallback: the visible Razorpay Payment Button can drop
+  // hidden notes, so match the most recent unclaimed web checkout started from
+  // this app. This gives the browser a device-bound key for auto-login.
+  if (!chatId && !resolvedDeviceFp) {
+    const sinceWeb = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { data: webLinks, error: webLinkErr } = await supabase
+      .from("payment_user_links")
+      .select("id, source")
+      .is("telegram_chat_id", null)
+      .like("source", "web:%")
+      .gt("expires_at", new Date().toISOString())
+      .gte("created_at", sinceWeb)
+      .is("used_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (webLinkErr) console.error("Recent web checkout lookup failed:", webLinkErr);
+    const chosenWeb = Array.isArray(webLinks) ? webLinks[0] : null;
+    if (chosenWeb?.source) {
+      const sourceDeviceFp = String(chosenWeb.source).slice(4).trim();
+      if (sourceDeviceFp) {
+        resolvedDeviceFp = sourceDeviceFp;
+        debug.resolvedVia = "recent_web_checkout";
+        (debug as any).resolvedDeviceFp = sourceDeviceFp;
+        await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", chosenWeb.id);
+        console.log("✅ resolved from recent web checkout:", { source: chosenWeb.source });
+      }
+    }
+  }
+
   // ============================================================
   // NOW apply the service gate — AFTER payment_user_links lookup.
   // If we still have no signal that this is ours → ignore.
