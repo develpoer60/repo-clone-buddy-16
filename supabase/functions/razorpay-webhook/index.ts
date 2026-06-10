@@ -478,8 +478,14 @@ Deno.serve(async (req) => {
   // 5. Admin-only notification — user ko bot se kuch nahi jata.
   //    User website pe auto-login ho jata hai; admin sirf observability ke liye notify hota hai.
   const userSent = false;
+  let adminSentCount = 0;
+  let verifyLine = "";
+  let missing: string[] = [];
+  let messagePreview = "";
+  let adminIdsUsed: string[] = [];
   if (botToken) {
     const admins = getAdminChatIds();
+    adminIdsUsed = admins;
     const expFmt = new Date(expiresAt).toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       day: "2-digit", month: "short", year: "numeric",
@@ -488,20 +494,15 @@ Deno.serve(async (req) => {
     // ── Verification: every admin alert MUST carry payer Gmail, phone,
     //    amount, and the access key tied to THIS payment.
     const verifyKeyMatches = Boolean(key && paymentId);
-    const missing: string[] = [];
     if (!paymentEmail) missing.push("Gmail");
     if (!paymentPhone) missing.push("Phone");
     if (!amount) missing.push("Amount");
     if (!verifyKeyMatches) missing.push("Key↔Payment link");
-    const verifyLine = missing.length === 0
+    verifyLine = missing.length === 0
       ? `✅ <b>VERIFIED</b> — Gmail, Phone, Amount, Key all matched to payment.`
       : `⚠️ <b>INCOMPLETE</b> — Missing: <b>${missing.join(", ")}</b>`;
-    await Promise.allSettled(
-      admins.map((aid) =>
-        sendTelegram(
-          botToken,
-          aid,
-          `💵 <b>NEW WEBSITE PAYMENT</b>\n\n` +
+    const text =
+      `💵 <b>NEW WEBSITE PAYMENT</b>\n\n` +
             `${verifyLine}\n\n` +
             `━━━━━━━━━━━━━━━\n` +
             `💰 <b>Amount:</b> ₹${Math.round(amount / 100)} • ${plan.label}\n` +
@@ -512,11 +513,28 @@ Deno.serve(async (req) => {
             `📅 <b>Valid till:</b> ${expFmt} IST\n` +
             `📱 <b>Device:</b> <code>${resolvedDeviceFp || "—"}</code>\n\n` +
             `🧾 <b>Payment ID:</b> <code>${paymentId}</code>\n` +
-            `<i>User ko website pe auto-login ho gaya. Bot delivery off.</i>`
-        )
-      )
+      `<i>User ko website pe auto-login ho gaya. Bot delivery off.</i>`;
+    messagePreview = text;
+    const results = await Promise.allSettled(
+      admins.map((aid) => sendTelegram(botToken, aid, text))
     );
+    adminSentCount = results.filter((r) => r.status === "fulfilled" && r.value === true).length;
   }
+
+  // ── Audit log: persist EVERY admin notification for troubleshooting.
+  await supabase.from("admin_notifications").insert({
+    payment_id: paymentId,
+    access_key: key,
+    gmail: paymentEmail || null,
+    phone: paymentPhone || null,
+    rupees: Math.round(amount / 100),
+    plan_label: plan.label,
+    verified: missing.length === 0,
+    missing_fields: missing,
+    telegram_sent: adminSentCount > 0,
+    admin_chat_ids: adminIdsUsed,
+    message_preview: messagePreview.slice(0, 2000),
+  });
 
   await supabase.from("webhook_logs").insert({
     payment_id: paymentId,
