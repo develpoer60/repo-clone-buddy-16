@@ -5,6 +5,8 @@
 
 const AUTH_STORAGE_KEY = "darksidex_auth_session";
 const DEVICE_ID_KEY = "darksidex_device_id";
+const MANUAL_LOGOUT_KEY = "darksidex_manual_logout";
+const AUTH_EVENT = "darksidex-auth-change";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -54,10 +56,24 @@ export function getDeviceFingerprint(): string {
 
 // ==================== SESSION MANAGEMENT ====================
 
-interface AuthSession {
+export interface AuthSession {
     key: string;
     deviceFingerprint: string;
     loginAt: string;
+}
+
+function notifyAuthChange(authenticated: boolean) {
+    try {
+        window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: { authenticated } }));
+    } catch {}
+}
+
+export function subscribeAuthChanges(callback: (authenticated: boolean) => void) {
+    const handler = (event: Event) => {
+        callback(Boolean((event as CustomEvent).detail?.authenticated));
+    };
+    window.addEventListener(AUTH_EVENT, handler);
+    return () => window.removeEventListener(AUTH_EVENT, handler);
 }
 
 export function getAuthSession(): AuthSession | null {
@@ -70,14 +86,72 @@ export function getAuthSession(): AuthSession | null {
 }
 
 export function saveAuthSession(session: AuthSession) {
+    localStorage.removeItem(MANUAL_LOGOUT_KEY);
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    notifyAuthChange(true);
 }
 
-export function clearAuthSession() {
-    // Local logout only. Do not deactivate the paid key on the backend here:
-    // transient auth/API failures call this path too, and burning a fresh
-    // payment key prevents auto-login after successful Razorpay payment.
+export function clearAuthSession(options?: { manual?: boolean }) {
+    if (options?.manual) {
+        localStorage.setItem(MANUAL_LOGOUT_KEY, String(Date.now()));
+    }
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    notifyAuthChange(false);
+}
+
+export function wasManualLoggedOut(): boolean {
+    return Boolean(localStorage.getItem(MANUAL_LOGOUT_KEY));
+}
+
+export async function logoutCurrentDevice(): Promise<void> {
+    const session = getAuthSession();
+    const deviceFP = session?.deviceFingerprint || getDeviceFingerprint();
+    try {
+        await fetch(getEdgeFunctionUrl("logout-device"), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                apikey: SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({ device_fp: deviceFP }),
+            signal: AbortSignal.timeout(8000),
+        });
+    } catch {
+        // Logout must always clear the local session even if the network fails.
+    } finally {
+        clearAuthSession({ manual: true });
+    }
+}
+
+export async function validateStoredSession(): Promise<boolean> {
+    const session = getAuthSession();
+    if (!session?.key || !session.deviceFingerprint) {
+        clearAuthSession();
+        return false;
+    }
+
+    try {
+        const result = await fetch(getEdgeFunctionUrl("check-key-status"), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                apikey: SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({
+                key: session.key,
+                deviceFingerprint: session.deviceFingerprint,
+            }),
+            signal: AbortSignal.timeout(10000),
+        });
+        const data = await result.json().catch(() => ({}));
+        if (result.ok && data?.valid === true) return true;
+        clearAuthSession();
+        return false;
+    } catch {
+        return false;
+    }
 }
 
 // ==================== TELEGRAM ALERT ====================
@@ -173,7 +247,7 @@ export function isAuthenticated(): boolean {
 }
 
 export async function isAuthenticatedAsync(): Promise<boolean> {
-    return isAuthenticated();
+    return validateStoredSession();
 }
 
 export async function getYoutubeUrl(): Promise<string> {
