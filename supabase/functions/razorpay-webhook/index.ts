@@ -475,50 +475,30 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 5. Deliver to user via Telegram
-  let userSent = false;
-  if (botToken && chatId) {
-    const expFmt = new Date(expiresAt).toLocaleString("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    userSent = await sendTelegram(
-      botToken,
-      chatId,
-      `✅ <b>Payment Successful!</b>\n\n` +
-        `💰 <b>Amount:</b> ₹${Math.round(amount / 100)}\n` +
-        `📦 <b>Plan:</b> ${plan.label}\n\n` +
-        `🔑 <b>Your Access Key:</b>\n<code>${key}</code>\n\n` +
-        `📅 <b>Valid till:</b> ${expFmt} IST\n` +
-        `📱 <b>Max Devices:</b> 1\n\n` +
-        `<i>App me login karke ye key use karo. Tap to copy.</i>`
-    );
-  }
-
-  // 6. Notify admins
+  // 5. Admin-only notification — user ko bot se kuch nahi jata.
+  //    User website pe auto-login ho jata hai; admin sirf observability ke liye notify hota hai.
+  const userSent = false;
   if (botToken) {
     const admins = getAdminChatIds();
+    const expFmt = new Date(expiresAt).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit",
+    });
     await Promise.allSettled(
       admins.map((aid) =>
         sendTelegram(
           botToken,
           aid,
-          `💵 <b>NEW PAYMENT — KEY DELIVERED</b>\n\n` +
-            `🔑 <code>${key}</code>\n` +
-            `<i>👆 Tap to copy / forward to user</i>\n\n` +
-            `💰 ₹${Math.round(amount / 100)} • ${plan.label}\n` +
-            `📞 Phone: <code>${paymentPhone || "—"}</code>\n` +
-            `✉️ Email: <code>${paymentEmail || "—"}</code>\n` +
-            `🆔 Telegram Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
-            `📨 Sent to user: ${userSent ? "✅ YES" : "❌ NO"}\n` +
-            `🧾 Payment: <code>${paymentId}</code>\n\n` +
-            (userSent
-              ? `<i>User ko key automatically mil gayi.</i>`
-              : `<i>⚠️ User ko nahi gayi. User ko bolo bot me bheje:</i>\n<code>/claim ${paymentId}</code>\n\n<i>Ya admin run kare:</i>\n<code>/deliver ${paymentId} USER_CHAT_ID</code>`)
+          `💵 <b>NEW WEBSITE PAYMENT</b>\n\n` +
+            `💰 <b>Amount:</b> ₹${Math.round(amount / 100)} • ${plan.label}\n` +
+            `📞 <b>Phone:</b> <code>${paymentPhone || "—"}</code>\n` +
+            `✉️ <b>Gmail:</b> <code>${paymentEmail || "—"}</code>\n\n` +
+            `🔑 <b>Access Key:</b> <code>${key}</code>\n` +
+            `📅 <b>Valid till:</b> ${expFmt} IST\n` +
+            `📱 <b>Device:</b> <code>${resolvedDeviceFp || "—"}</code>\n\n` +
+            `🧾 Payment ID: <code>${paymentId}</code>\n` +
+            `<i>User ko website pe auto-login ho gaya. Bot delivery off.</i>`
         )
       )
     );
