@@ -40,7 +40,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   if (combined.length === 0) throw new Error("No posts found. Please try Refresh data once.");
   const postItems: PostItem[] = combined.map((m) => ({
     thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
-    videoUrl: m.videoUrl || undefined,
+    videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
   }));
 
   const reelItems: ExtendedPostItem[] = combined.map((m, index) => {
@@ -79,7 +79,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
       : Math.round(likes * (0.02 + rand(3) * 0.03));
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
-      videoUrl: m.videoUrl || undefined,
+      videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
       caption: m.caption || "",
       duration: m.duration ? String(m.duration) : undefined,
       musicTitle: m.code ? `Original audio · ${p.username}` : "",
