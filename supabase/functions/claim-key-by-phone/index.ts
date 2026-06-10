@@ -129,10 +129,33 @@ Deno.serve(async (req) => {
         // Pull the actual access_keys row to validate it's still active
         const { data: ak } = await supabase
           .from("access_keys")
-          .select("key, expires_at, active")
+          .select("key, expires_at, active, device_fingerprints, max_devices")
           .eq("razorpay_payment_id", log.payment_id)
           .maybeSingle();
         if (ak?.active) {
+          // Enforce ONE-device-per-payment: if a device is already bound
+          // and the requester is a different device, refuse.
+          const bound: string[] = ak.device_fingerprints || [];
+          const maxDevs = ak.max_devices || 1;
+          if (bound.length >= maxDevs && deviceFp && !bound.includes(deviceFp)) {
+            return new Response(
+              JSON.stringify({
+                found: false,
+                error: "This payment is already activated on another device. Please use the original device or make a new payment.",
+              }),
+              { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+            );
+          }
+          if (bound.length >= maxDevs && !deviceFp) {
+            // No device_fp supplied but key already locked — refuse.
+            return new Response(
+              JSON.stringify({
+                found: false,
+                error: "This payment is already activated on another device.",
+              }),
+              { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+            );
+          }
           foundKey = { key: ak.key, expires_at: ak.expires_at };
           break;
         }
