@@ -45,27 +45,8 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        const fp = getDeviceFingerprint();
-        setDeviceId(fp);
-        // Silent re-claim: if this device already paid before, log in
-        // automatically even after a logout.
-        (async () => {
-            try {
-                const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-                    body: JSON.stringify({ device_fp: fp }),
-                });
-                const data = await res.json();
-                if (data?.found && data.key) {
-                    const result = await validateAndLogin(data.key);
-                    if (result.success) onLoginSuccess();
-                }
-            } catch {
-                // ignore — user can still pay/enter key
-            }
-        })();
-    }, [onLoginSuccess]);
+        setDeviceId(getDeviceFingerprint());
+    }, []);
 
     const handleLogin = async () => {
         if (!key.trim()) {
