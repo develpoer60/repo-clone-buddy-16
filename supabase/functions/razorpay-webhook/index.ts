@@ -274,20 +274,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Direct web checkout fallback: ONLY runs when we already have a strong
-  // signal that this payment belongs to us (service_code OR chat note OR
-  // matched phone/email in payment_user_links). Otherwise this would steal
-  // foreign payments from other projects sharing the same Razorpay account.
-  const alreadyOurs =
-    incomingServiceCode === SERVICE_CODE ||
-    hasOurChatIdNote ||
-    debug.resolvedVia === "payment_user_links" ||
-    debug.resolvedVia === "payment_user_links_web";
-  if (!resolvedDeviceFp && alreadyOurs) {
-    const sinceWeb = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  // Direct web checkout fallback: Razorpay Payment Button can drop hidden
+  // device/service notes. In that case bind the payment to the newest short-
+  // lived web checkout attempt for the SAME plan amount.
+  if (!resolvedDeviceFp) {
+    const sinceWeb = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { data: webLinks, error: webLinkErr } = await supabase
       .from("payment_user_links")
-      .select("id, source")
+      .select("id, source, created_at")
       .is("telegram_chat_id", null)
       .like("source", "web:%")
       .gt("expires_at", new Date().toISOString())
@@ -306,6 +300,7 @@ Deno.serve(async (req) => {
         resolvedDeviceFp = sourceDeviceFp;
         debug.resolvedVia = "recent_web_checkout";
         (debug as any).resolvedDeviceFp = sourceDeviceFp;
+        (debug as any).recentWebCheckoutCreatedAt = chosenWeb.created_at;
         await supabase.from("payment_user_links").update({ used_at: new Date().toISOString() }).eq("id", chosenWeb.id);
         console.log("✅ resolved from recent web checkout:", { source: chosenWeb.source });
       }
@@ -321,7 +316,7 @@ Deno.serve(async (req) => {
   const isLegacyOurs = !incomingServiceCode && hasOurChatIdNote;
   // resolved via payment_user_links (either tg or web)
   const isResolvedOurs = !incomingServiceCode && !hasOurChatIdNote &&
-    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web");
+    (debug.resolvedVia === "payment_user_links" || debug.resolvedVia === "payment_user_links_web" || debug.resolvedVia === "recent_web_checkout");
 
   if (!isOurService && !isOurDevice && !isLegacyOurs && !isResolvedOurs) {
     console.log(
