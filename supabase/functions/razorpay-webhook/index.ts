@@ -404,7 +404,9 @@ Deno.serve(async (req) => {
             aid,
             `⚠️ <b>Payment received with unknown amount</b>\n\n` +
               `💰 Amount: ₹${Math.round(amount / 100)}\n` +
-              `👤 Chat ID: <code>${chatId || "—"}</code>\n` +
+              `📞 Phone: <code>${paymentPhone || "—"}</code>\n` +
+              `✉️ Email/Gmail: <code>${paymentEmail || "—"}</code>\n` +
+              `🆔 Telegram Chat ID: <code>${chatId || "—"}</code>\n` +
               `🧾 Payment ID: <code>${paymentId}</code>\n\n` +
               `<i>Please deliver key manually or refund.</i>`
           )
@@ -504,9 +506,9 @@ Deno.serve(async (req) => {
             `🔑 <code>${key}</code>\n` +
             `<i>👆 Tap to copy / forward to user</i>\n\n` +
             `💰 ₹${Math.round(amount / 100)} • ${plan.label}\n` +
-            `👤 User Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
             `📞 Phone: <code>${paymentPhone || "—"}</code>\n` +
             `✉️ Email: <code>${paymentEmail || "—"}</code>\n` +
+            `🆔 Telegram Chat ID: <code>${chatId || "— (missing!)"}</code>\n` +
             `📨 Sent to user: ${userSent ? "✅ YES" : "❌ NO"}\n` +
             `🧾 Payment: <code>${paymentId}</code>\n\n` +
             (userSent
