@@ -121,16 +121,13 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 // keep polling
             }
         };
-        // start polling once user has interacted with payment
-        if (autoWatching) {
-            const first = window.setTimeout(tick, 2000);
-            intervalId = window.setInterval(tick, 3000);
-            return () => {
-                cancelled = true;
-                window.clearTimeout(first);
-                if (intervalId) window.clearInterval(intervalId);
-            };
-        }
+        const first = window.setTimeout(tick, 2000);
+        intervalId = window.setInterval(tick, 3000);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(first);
+            if (intervalId) window.clearInterval(intervalId);
+        };
     }, [autoWatching, deviceId, onLoginSuccess]);
 
     const handleLogin = async () => {
