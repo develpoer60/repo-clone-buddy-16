@@ -288,6 +288,76 @@ Deno.serve(async (req) => {
         await sendToAllAdmins(botToken, adminChatIds, "❌ Usage: <code>/revoke KEY-CODE</code>");
         return new Response("ok", { status: 200 });
       }
+    }
+
+    // /deliver <payment_id|key> <user_chat_id>  → re-send a generated key to user
+    if (text.startsWith("/deliver") || text.startsWith("/send")) {
+      const parts = text.split(/\s+/);
+      if (parts.length < 3) {
+        await sendToAllAdmins(
+          botToken,
+          adminChatIds,
+          `❌ <b>Usage:</b>\n<code>/deliver pay_XXXX 123456789</code>\n<code>/deliver KEY-CODE-HERE 123456789</code>\n\nUser ka chat_id /admin/logs me Chat ID column me bhi dikhta hai jab user /start karta hai.`,
+        );
+        return new Response("ok", { status: 200 });
+      }
+      const ref = parts[1];
+      const targetChat = parts[2];
+      const supabase = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      );
+      const isPayment = ref.startsWith("pay_");
+      const { data: row } = await supabase
+        .from("access_keys")
+        .select("key, label, expires_at, telegram_chat_id, razorpay_payment_id")
+        .eq(isPayment ? "razorpay_payment_id" : "key", isPayment ? ref : ref.toUpperCase())
+        .maybeSingle();
+
+      if (!row) {
+        await sendToAllAdmins(botToken, adminChatIds, `❌ Not found: <code>${ref}</code>`);
+        return new Response("ok", { status: 200 });
+      }
+
+      // Attach chat_id so user can also "I already paid" login
+      await supabase
+        .from("access_keys")
+        .update({ telegram_chat_id: targetChat, updated_at: new Date().toISOString() })
+        .eq("key", row.key);
+
+      const expFmt = row.expires_at
+        ? new Date(row.expires_at).toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit",
+          })
+        : "Lifetime";
+
+      const userMsg =
+        `✅ <b>Your Access Key</b>\n\n` +
+        `🔑 <code>${row.key}</code>\n` +
+        `📅 <b>Valid till:</b> ${expFmt} IST\n\n` +
+        `<i>👆 Tap the key to copy. App me paste karke login karo.</i>`;
+
+      const sendRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: targetChat, text: userMsg, parse_mode: "HTML" }),
+      });
+      const ok = sendRes.ok;
+      await sendToAllAdmins(
+        botToken,
+        adminChatIds,
+        ok
+          ? `📨 <b>Delivered to user</b> <code>${targetChat}</code>\n\n🔑 <code>${row.key}</code>\n📅 ${expFmt}`
+          : `❌ Send failed (${sendRes.status}). User ne shayad bot /start nahi kiya. Bolo: pehle bot pe /start bhejo, phir dobara try.`,
+      );
+      return new Response("ok", { status: 200 });
+    }
+
+    // Re-enter /revoke continuation
+    if (text.startsWith("/revoke")) {
+      const parts = text.split(/\s+/);
 
       const targetKey = parts[1].toUpperCase();
       const supabase = createClient(
