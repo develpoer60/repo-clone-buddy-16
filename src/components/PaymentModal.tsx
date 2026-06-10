@@ -44,6 +44,7 @@ export default function PaymentModal({
   const [step, setStep] = useState<"plan" | "pay" | "polling">("plan");
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [pollMsg, setPollMsg] = useState("Waiting for payment...");
@@ -54,6 +55,7 @@ export default function PaymentModal({
       setStep("plan");
       setSelectedPlan(null);
       setPhone("");
+      setEmail("");
       setError("");
       if (pollRef.current) {
         window.clearInterval(pollRef.current);
@@ -65,8 +67,13 @@ export default function PaymentModal({
   async function saveContactAndContinue(plan: Plan) {
     setError("");
     const cleanPhone = phone.replace(/\D/g, "");
+    const cleanEmail = email.trim().toLowerCase();
     if (cleanPhone.length !== 10) {
       setError("Enter valid 10 digit phone number");
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Enter valid email (same as Razorpay checkout)");
       return;
     }
     if (!plan.buttonId) {
@@ -80,6 +87,7 @@ export default function PaymentModal({
         headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
         body: JSON.stringify({
           phone: cleanPhone,
+          email: cleanEmail,
           device_id: getDeviceFingerprint(),
           source: "apk_modal",
         }),
@@ -99,6 +107,7 @@ export default function PaymentModal({
     setStep("polling");
     setPollMsg("Verifying payment... (up to 60s)");
     const cleanPhone = phone.replace(/\D/g, "");
+    const cleanEmail = email.trim().toLowerCase();
     let attempts = 0;
     pollRef.current = window.setInterval(async () => {
       attempts++;
@@ -113,7 +122,7 @@ export default function PaymentModal({
         const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-          body: JSON.stringify({ phone: cleanPhone }),
+          body: JSON.stringify({ phone: cleanPhone, email: cleanEmail }),
         });
         const data = await res.json();
         if (data?.found && data.key) {
@@ -167,7 +176,7 @@ export default function PaymentModal({
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
-                  Phone number (10 digit)
+                  Phone number (10 digit) — SAME as Razorpay checkout
                 </label>
                 <input
                   value={phone}
@@ -178,7 +187,23 @@ export default function PaymentModal({
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Same number Razorpay me bhi use karna — key isse hi match hogi.
+                  ⚠️ Razorpay pe bhi YAHI number daalna — typo se key dusre user ko ja sakti hai.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                  Email — SAME as Razorpay checkout
+                </label>
+                <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  inputMode="email"
+                  placeholder="you@email.com"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Backup matching — agar phone me typo ho jaye to email se key mil jayegi.
                 </p>
               </div>
 
