@@ -336,13 +336,16 @@ Deno.serve(async (req) => {
 
   let profileItems: any[];
   let feedItems: any[];
+  let reelItems: any[];
   try {
-    const [details, posts] = await Promise.all([
+    const [details, posts, reels] = await Promise.all([
       runApify(username, 1, "details"),
       runApify(username, limit, "posts"),
+      runApify(username, limit, "reels"),
     ]);
     profileItems = details;
     feedItems = posts;
+    reelItems = reels;
   } catch (e) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
@@ -374,12 +377,16 @@ Deno.serve(async (req) => {
     return json({ error: "username_mismatch", actual: profileUsername }, 502, extra);
   }
 
-  const rawLatest: any[] = feedItems.length > 0
-    ? feedItems
-    : Array.isArray(profileItem.latestPosts)
-      ? profileItem.latestPosts
-      : [];
-  const latest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
+  const fallbackLatest = Array.isArray(profileItem.latestPosts) ? profileItem.latestPosts : [];
+  const rawLatest: any[] = [...(feedItems ?? []), ...(reelItems ?? []), ...fallbackLatest];
+  const seen = new Set<string>();
+  const latest = rawLatest.filter((post) => {
+    if (!belongsToProfile(post, profileUsername)) return false;
+    const key = String(post?.id ?? post?.shortCode ?? post?.code ?? post?.url ?? post?.displayUrl ?? post?.videoUrl ?? "");
+    if (key && seen.has(key)) return false;
+    if (key) seen.add(key);
+    return true;
+  });
 
   const allPosts = latest.map(normalizePost);
   const reels = allPosts.filter((p) => !!p.videoUrl);
