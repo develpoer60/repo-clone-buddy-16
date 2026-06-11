@@ -187,14 +187,37 @@ function notifyAdmins(args: {
   }
 }
 
+function firstUrl(...values: any[]): string {
+  for (const value of values) {
+    if (!value) continue;
+    if (typeof value === "string" && /^https?:\/\//i.test(value)) return value;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = firstUrl(item?.url, item?.src, item?.link, item);
+        if (found) return found;
+      }
+    }
+  }
+  return "";
+}
+
 function normalizePost(p: any) {
-  const isVideo = p?.type === "Video" || !!p?.videoUrl;
+  const videoUrl = firstUrl(
+    p?.videoUrl,
+    p?.video_url,
+    p?.video?.url,
+    p?.videoVersions,
+    p?.video_versions,
+    p?.videoResources,
+  );
+  const thumbnail = firstUrl(p?.displayUrl, p?.display_url, p?.thumbnailUrl, p?.thumbnail_url, p?.imageUrl, p?.images);
+  const isVideo = p?.type === "Video" || p?.type === "Sidecar" || !!videoUrl || !!p?.videoViewCount || !!p?.videoPlayCount;
   return {
     id: String(p?.id ?? p?.shortCode ?? crypto.randomUUID()),
     code: String(p?.shortCode ?? ""),
     caption: String(p?.caption ?? ""),
-    thumbnail: String(p?.displayUrl ?? p?.images?.[0] ?? ""),
-    videoUrl: isVideo ? String(p?.videoUrl ?? "") : "",
+    thumbnail,
+    videoUrl: isVideo ? videoUrl : "",
     duration: Number(p?.videoDuration ?? 0),
     views: Number(
       p?.videoViewCount ??
@@ -223,13 +246,13 @@ function belongsToProfile(post: any, profileUsername: string) {
   return !owner || owner === profileUsername.toLowerCase();
 }
 
-async function runApify(username: string, limit: number) {
+async function runApify(username: string, limit: number, resultsType: "details" | "posts" | "reels") {
   const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=90`;
   const body = {
     directUrls: [`https://www.instagram.com/${username}/`],
-    resultsType: "details",
+    resultsType,
     resultsLimit: limit,
-    addParentData: false,
+    addParentData: true,
   };
   const r = await fetch(url, {
     method: "POST",
@@ -282,9 +305,15 @@ Deno.serve(async (req) => {
   }
   const limit = Math.min(80, Math.max(20, Number(payload?.pages ?? 1) * 20));
 
-  let items: any[];
+  let profileItems: any[];
+  let feedItems: any[];
   try {
-    items = await runApify(username, limit);
+    const [details, posts] = await Promise.all([
+      runApify(username, 1, "details"),
+      runApify(username, limit, "posts"),
+    ]);
+    profileItems = details;
+    feedItems = posts;
   } catch (e) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
@@ -298,7 +327,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const profileItem = items?.find((i) => i?.username || i?.fullName) ?? items?.[0];
+  const profileItem = profileItems?.find((i) => i?.username || i?.fullName) ?? profileItems?.[0];
   if (!profileItem) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
@@ -316,9 +345,11 @@ Deno.serve(async (req) => {
     return json({ error: "username_mismatch", actual: profileUsername }, 502, extra);
   }
 
-  const rawLatest: any[] = Array.isArray(profileItem.latestPosts)
-    ? profileItem.latestPosts
-    : items.filter((i) => i?.shortCode);
+  const rawLatest: any[] = feedItems.length > 0
+    ? feedItems
+    : Array.isArray(profileItem.latestPosts)
+      ? profileItem.latestPosts
+      : [];
   const latest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
 
   const allPosts = latest.map(normalizePost);
