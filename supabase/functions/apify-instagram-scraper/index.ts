@@ -350,7 +350,6 @@ Deno.serve(async (req) => {
   // not capped by Instagram's small latestPosts payload.
   let profileItems: any[] = [];
   let feedItems: any[] = [];
-  let reelItems: any[] = [];
   try {
     const shouldFetchGrid = requestType !== "profile";
     const [details, postsBatch] = await Promise.all([
@@ -396,7 +395,7 @@ Deno.serve(async (req) => {
   }
 
   const fallbackLatest = Array.isArray(profileItem.latestPosts) ? profileItem.latestPosts : [];
-  const rawLatest: any[] = [...(feedItems ?? []), ...(reelItems ?? []), ...fallbackLatest];
+  const rawLatest: any[] = [...(feedItems ?? []), ...fallbackLatest];
   // Group all source entries for the same post (it can appear in BOTH `posts`
   // and `reels` Apify datasets, often with different fields populated — e.g.
   // the `posts` row has likesCount but no play count, while the `reels` row
