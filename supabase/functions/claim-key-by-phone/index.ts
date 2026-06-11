@@ -25,6 +25,10 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const deviceFp = String(body.device_fp || "").trim();
+    const createdAfterRaw = String(body.created_after || "").trim();
+    const createdAfterIso = createdAfterRaw && !Number.isNaN(Date.parse(createdAfterRaw))
+      ? new Date(createdAfterRaw).toISOString()
+      : "";
 
     if (!deviceFp) {
       return new Response(JSON.stringify({ found: false, error: "device_fp required" }), {
@@ -42,12 +46,14 @@ Deno.serve(async (req) => {
     // Phone/email lookups removed — they allowed unauthenticated key theft.
     {
       const nowIso = new Date().toISOString();
-      const { data: ak } = await supabase
+      let keyQuery = supabase
         .from("access_keys")
         .select("key, expires_at, active, device_fingerprints, created_at")
         .contains("device_fingerprints", [deviceFp])
         .eq("active", true)
-        .or(`expires_at.gt.${nowIso},expires_at.is.null`)
+        .or(`expires_at.gt.${nowIso},expires_at.is.null`);
+      if (createdAfterIso) keyQuery = keyQuery.gte("created_at", createdAfterIso);
+      const { data: ak } = await keyQuery
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -58,7 +64,7 @@ Deno.serve(async (req) => {
         );
       }
       // Fallback — scan recent webhook_logs whose raw notes carry this device_fp
-      const sinceFp = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const sinceFp = createdAfterIso || new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data: fpLogs } = await supabase
         .from("webhook_logs")
         .select("generated_key, payment_id, raw, created_at")
