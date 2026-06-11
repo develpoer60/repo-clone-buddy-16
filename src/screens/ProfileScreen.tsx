@@ -14,7 +14,6 @@ import VideoThumbnail from "@/components/VideoThumbnail";
 import { supabase } from "@/integrations/supabase/client";
 import { logoutCurrentDevice } from "@/lib/auth";
 import HugeRepostIcon from "@/components/icons/RepostIcon";
-import { applyOverrideToReel, getAllOverrides } from "@/lib/reelsDataStore";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 
 const ProfileScreen = () => {
