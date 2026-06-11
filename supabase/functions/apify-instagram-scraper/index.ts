@@ -254,10 +254,14 @@ function normalizePost(p: any) {
       p?.playsCount ??
       p?.igPlayCount ??
       p?.viewsCount ??
+      p?.viewCount ??
+      p?.playCount ??
+      p?.video?.viewCount ??
+      p?.video?.playCount ??
       0,
     ),
-    likes: Number(p?.likesCount ?? 0),
-    comments: Number(p?.commentsCount ?? 0),
+    likes: Number(p?.likesCount ?? p?.likes ?? p?.likeCount ?? p?.edge_liked_by?.count ?? 0),
+    comments: Number(p?.commentsCount ?? p?.comments ?? p?.commentCount ?? p?.edge_media_to_comment?.count ?? 0),
     shares: 0,
     ownerUsername: String(
       p?.ownerUsername ?? p?.owner?.username ?? p?.owner?.userName ?? p?.username ?? "",
@@ -379,16 +383,44 @@ Deno.serve(async (req) => {
 
   const fallbackLatest = Array.isArray(profileItem.latestPosts) ? profileItem.latestPosts : [];
   const rawLatest: any[] = [...(feedItems ?? []), ...(reelItems ?? []), ...fallbackLatest];
-  const seen = new Set<string>();
-  const latest = rawLatest.filter((post) => {
-    if (!belongsToProfile(post, profileUsername)) return false;
-    const key = String(post?.id ?? post?.shortCode ?? post?.code ?? post?.url ?? post?.displayUrl ?? post?.videoUrl ?? "");
-    if (key && seen.has(key)) return false;
-    if (key) seen.add(key);
-    return true;
+  // Group all source entries for the same post (it can appear in BOTH `posts`
+  // and `reels` Apify datasets, often with different fields populated — e.g.
+  // the `posts` row has likesCount but no play count, while the `reels` row
+  // has videoPlayCount). Merge them by id/shortCode and pick the MAX of every
+  // numeric field so views/likes never silently fall back to 0.
+  const groups = new Map<string, any[]>();
+  let anonIdx = 0;
+  for (const post of rawLatest) {
+    if (!belongsToProfile(post, profileUsername)) continue;
+    const key = String(
+      post?.id ?? post?.shortCode ?? post?.code ?? post?.url ??
+      post?.displayUrl ?? post?.videoUrl ?? `__anon_${anonIdx++}`,
+    );
+    const list = groups.get(key) ?? [];
+    list.push(post);
+    groups.set(key, list);
+  }
+  const allPosts = Array.from(groups.values()).map((entries) => {
+    const normalized = entries.map(normalizePost);
+    // Merge: keep first non-empty string/url, MAX of numeric counters so the
+    // entry that actually carried the public count wins.
+    const merged = normalized.reduce((acc, cur) => {
+      acc.id = acc.id || cur.id;
+      acc.code = acc.code || cur.code;
+      acc.caption = acc.caption || cur.caption;
+      acc.thumbnail = acc.thumbnail || cur.thumbnail;
+      acc.videoUrl = acc.videoUrl || cur.videoUrl;
+      acc.ownerUsername = acc.ownerUsername || cur.ownerUsername;
+      acc.duration = Math.max(acc.duration || 0, cur.duration || 0);
+      acc.views = Math.max(acc.views || 0, cur.views || 0);
+      acc.likes = Math.max(acc.likes || 0, cur.likes || 0);
+      acc.comments = Math.max(acc.comments || 0, cur.comments || 0);
+      acc.shares = Math.max(acc.shares || 0, cur.shares || 0);
+      acc.takenAt = Math.max(acc.takenAt || 0, cur.takenAt || 0);
+      return acc;
+    });
+    return merged;
   });
-
-  const allPosts = latest.map(normalizePost);
   const reels = allPosts.filter((p) => !!p.videoUrl);
   const posts = allPosts;
 
