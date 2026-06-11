@@ -100,6 +100,13 @@ export default function PaymentPage() {
 
   async function checkMyKey() {
     if (!chatId) return;
+    const initData = window.Telegram?.WebApp?.initData || "";
+    if (!initData) {
+      setChecking(false);
+      setCheckStatus("not_found");
+      setCheckMsg("Open this page inside the Telegram Mini App to check your key.");
+      return;
+    }
     setChecking(true);
     setCheckMsg("");
     setCheckStatus("idle");
@@ -111,7 +118,7 @@ export default function PaymentPage() {
           "Content-Type": "application/json",
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
-        body: JSON.stringify({ telegram_chat_id: chatId }),
+        body: JSON.stringify({ init_data: initData }),
       });
       const data = await res.json();
       if (data?.found && data.key) {
