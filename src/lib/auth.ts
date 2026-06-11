@@ -106,6 +106,11 @@ export function wasManualLoggedOut(): boolean {
 export async function logoutCurrentDevice(): Promise<void> {
     const session = getAuthSession();
     const deviceFP = session?.deviceFingerprint || getDeviceFingerprint();
+    const key = session?.key;
+    if (!key) {
+      clearAuthSession({ manual: true });
+      return;
+    }
     try {
         await fetch(getEdgeFunctionUrl("logout-device"), {
             method: "POST",
@@ -114,7 +119,7 @@ export async function logoutCurrentDevice(): Promise<void> {
                 "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
                 apikey: SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify({ device_fp: deviceFP }),
+            body: JSON.stringify({ device_fp: deviceFP, key }),
             signal: AbortSignal.timeout(8000),
         });
     } catch {
