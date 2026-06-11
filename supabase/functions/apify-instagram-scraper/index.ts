@@ -187,14 +187,37 @@ function notifyAdmins(args: {
   }
 }
 
+function firstUrl(...values: any[]): string {
+  for (const value of values) {
+    if (!value) continue;
+    if (typeof value === "string" && /^https?:\/\//i.test(value)) return value;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = firstUrl(item?.url, item?.src, item?.link, item);
+        if (found) return found;
+      }
+    }
+  }
+  return "";
+}
+
 function normalizePost(p: any) {
-  const isVideo = p?.type === "Video" || !!p?.videoUrl;
+  const videoUrl = firstUrl(
+    p?.videoUrl,
+    p?.video_url,
+    p?.video?.url,
+    p?.videoVersions,
+    p?.video_versions,
+    p?.videoResources,
+  );
+  const thumbnail = firstUrl(p?.displayUrl, p?.display_url, p?.thumbnailUrl, p?.thumbnail_url, p?.imageUrl, p?.images);
+  const isVideo = p?.type === "Video" || p?.type === "Sidecar" || !!videoUrl || !!p?.videoViewCount || !!p?.videoPlayCount;
   return {
     id: String(p?.id ?? p?.shortCode ?? crypto.randomUUID()),
     code: String(p?.shortCode ?? ""),
     caption: String(p?.caption ?? ""),
-    thumbnail: String(p?.displayUrl ?? p?.images?.[0] ?? ""),
-    videoUrl: isVideo ? String(p?.videoUrl ?? "") : "",
+    thumbnail,
+    videoUrl: isVideo ? videoUrl : "",
     duration: Number(p?.videoDuration ?? 0),
     views: Number(
       p?.videoViewCount ??
