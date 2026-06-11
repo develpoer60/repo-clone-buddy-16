@@ -127,12 +127,17 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 const data = await res.json();
                 if (data?.found && data.key && !cancelled) {
                     if (intervalId) window.clearInterval(intervalId);
-                    saveAuthSession({
+                    const saved = saveAuthSession({
                         key: data.key,
                         deviceFingerprint: deviceId,
                         loginAt: new Date().toISOString(),
                     });
-                    onLoginSuccess();
+                    if (saved) {
+                        onLoginSuccess();
+                    } else {
+                        setAutoWatching(false);
+                        setError("Aapne is key se logout kar diya tha. Dobara login ke liye new subscription lena hoga.");
+                    }
                 }
             } catch {
                 // keep polling
