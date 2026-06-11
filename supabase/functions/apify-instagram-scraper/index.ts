@@ -207,6 +207,9 @@ function normalizePost(p: any) {
     likes: Number(p?.likesCount ?? 0),
     comments: Number(p?.commentsCount ?? 0),
     shares: 0,
+    ownerUsername: String(
+      p?.ownerUsername ?? p?.owner?.username ?? p?.owner?.userName ?? p?.username ?? "",
+    ),
     takenAt: p?.timestamp
       ? Math.floor(new Date(p.timestamp).getTime() / 1000)
       : 0,
@@ -277,7 +280,7 @@ Deno.serve(async (req) => {
   if (!username || !/^[a-z0-9._]{1,30}$/.test(username)) {
     return json({ error: "invalid_username" }, 400, extra);
   }
-  const limit = Math.min(50, Math.max(12, Number(payload?.pages ?? 1) * 20));
+  const limit = Math.min(80, Math.max(20, Number(payload?.pages ?? 1) * 20));
 
   let items: any[];
   try {
@@ -316,8 +319,7 @@ Deno.serve(async (req) => {
   const rawLatest: any[] = Array.isArray(profileItem.latestPosts)
     ? profileItem.latestPosts
     : items.filter((i) => i?.shortCode);
-  const filteredLatest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
-  const latest = filteredLatest.length ? filteredLatest : rawLatest;
+  const latest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
 
   const allPosts = latest.map(normalizePost);
   const reels = allPosts.filter((p) => !!p.videoUrl);

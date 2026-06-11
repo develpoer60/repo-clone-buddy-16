@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
-import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import { getPersistentItem, getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import DecimalInput from "@/components/DecimalInput";
 
@@ -100,6 +100,15 @@ const FollowersDetailScreen = () => {
     const t = setTimeout(() => setIsLoading(false), 550);
     return () => clearTimeout(t);
   }, []);
+  const dataScopeRef = useRef(getPersistentScope());
+  useEffect(() => {
+    void usernameVersion;
+    const nextScope = getPersistentScope();
+    if (dataScopeRef.current === nextScope) return;
+    dataScopeRef.current = nextScope;
+    hasSavedRef.current = !!getPersistentItem("ig_followers_detail_data_v3");
+    setData(getPersistentJson("ig_followers_detail_data_v3", defaultData));
+  }, [usernameVersion]);
   const topContent = useMemo(() => isEditing || hasSavedRef.current ? data.topContent : getInsightTopReels("follows", 4).map(item => ({ image: item.image, count: item.value, date: item.date })), [data.topContent, isEditing, usernameVersion]);
 
   // Edit mode only via double-click on the title — no body long-press so

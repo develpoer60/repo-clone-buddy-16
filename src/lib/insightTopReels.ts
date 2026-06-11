@@ -30,7 +30,7 @@ const thumbnailFromReel = (reel: ExtendedPostItem) => {
 
 const getActiveUsername = (): string => {
   try {
-    return localStorage.getItem("ig_active_profile_username") || "just4abhii";
+    return localStorage.getItem("ig_connected_username") || localStorage.getItem("ig_active_profile_username") || "just4abhii";
   } catch {
     return "just4abhii";
   }
