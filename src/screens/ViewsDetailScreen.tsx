@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import reelsIcon from "@/assets/reels-icon.png";
 import { getInsightTopReels } from "@/lib/insightTopReels";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
-import { getPersistentItem, getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import { getPersistentItem, getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import DecimalInput from "@/components/DecimalInput";
 
@@ -103,6 +103,15 @@ const ViewsDetailScreen = () => {
     return () => clearTimeout(t);
   }, []);
   const usernameVersion = useActiveUsernameVersion();
+  const dataScopeRef = useRef(getPersistentScope());
+  useEffect(() => {
+    void usernameVersion;
+    const nextScope = getPersistentScope();
+    if (dataScopeRef.current === nextScope) return;
+    dataScopeRef.current = nextScope;
+    hasSavedRef.current = !!getPersistentItem("ig_views_detail_data");
+    setData(getPersistentJson("ig_views_detail_data", defaultData));
+  }, [usernameVersion]);
   const topContent = useMemo(() => {
     void usernameVersion;
     if (isEditing) return data.topContent;
