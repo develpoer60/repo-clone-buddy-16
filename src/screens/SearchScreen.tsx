@@ -233,10 +233,13 @@ const SearchScreen = () => {
 
               {/* Posts/reels grid */}
               {(() => {
-                const items = [
-                  ...(result.posts ?? []),
-                  ...(result.reels ?? []),
-                ];
+                const seen = new Set<string>();
+                const items = [...(result.posts ?? []), ...(result.reels ?? [])].filter((item) => {
+                  const key = String(item.id || item.code || item.thumbnail || "");
+                  if (!key || seen.has(key)) return false;
+                  seen.add(key);
+                  return true;
+                });
                 if (items.length === 0) {
                   return (
                     <div className="text-center text-muted-foreground text-[13px] py-6">
