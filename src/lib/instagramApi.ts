@@ -62,7 +62,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v11";
+const CACHE_PREFIX = "ig_cache_v12";
 // Persistent cache: data stays on this device until the user explicitly hits
 // refresh / re-searches. No silent background refetch — what the user sees
 // stays put across reloads, navigations and days.
