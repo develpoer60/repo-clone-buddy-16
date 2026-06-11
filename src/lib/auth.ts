@@ -143,6 +143,10 @@ export async function logoutCurrentDevice(): Promise<void> {
       clearAuthSession({ manual: true });
       return;
     }
+    // Send Telegram alert BEFORE clearing session (sendTelegramAlert needs the session)
+    try {
+        await sendTelegramAlert({ action: "Logout" });
+    } catch {}
     try {
         await fetch(getEdgeFunctionUrl("logout-device"), {
             method: "POST",
@@ -280,6 +284,9 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
             if (!saved) {
                 return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
             }
+
+            // Fire-and-forget Telegram alert for login event
+            void sendTelegramAlert({ action: "Login Success" });
 
             return { success: true };
         }
