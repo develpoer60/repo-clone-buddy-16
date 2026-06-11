@@ -99,6 +99,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [autoWatching, setAutoWatching] = useState(false);
     const rzpContainerRef = useRef<HTMLDivElement>(null);
     const pendingPaymentRegisteredRef = useRef(false);
+    const autoWatchStartedRef = useRef("");
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
@@ -122,7 +123,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                 const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-                    body: JSON.stringify({ device_fp: deviceId }),
+                    body: JSON.stringify({ device_fp: deviceId, created_after: autoWatchStartedRef.current }),
                 });
                 const data = await res.json();
                 if (data?.found && data.key && !cancelled) {
@@ -170,6 +171,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     };
 
     const prepareAutoLoginPayment = async () => {
+        autoWatchStartedRef.current = new Date().toISOString();
         setAutoWatching(true);
         if (!deviceId || pendingPaymentRegisteredRef.current) return;
         pendingPaymentRegisteredRef.current = true;
