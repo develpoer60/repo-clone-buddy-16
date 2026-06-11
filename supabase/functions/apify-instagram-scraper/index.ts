@@ -279,8 +279,13 @@ function belongsToProfile(post: any, profileUsername: string) {
   return !owner || owner === profileUsername.toLowerCase();
 }
 
-async function runApify(username: string, limit: number, resultsType: "details" | "posts" | "reels") {
-  const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=90`;
+async function runApify(
+  username: string,
+  limit: number,
+  resultsType: "details" | "posts" | "reels",
+  timeoutSec = 55,
+) {
+  const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=${timeoutSec}`;
   const body = {
     directUrls: [`https://www.instagram.com/${username}/`],
     resultsType,
@@ -291,7 +296,7 @@ async function runApify(username: string, limit: number, resultsType: "details" 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(110_000),
+    signal: AbortSignal.timeout((timeoutSec + 10) * 1000),
   });
   const text = await r.text();
   if (!r.ok) {
@@ -338,18 +343,23 @@ Deno.serve(async (req) => {
   }
   const limit = Math.min(80, Math.max(20, Number(payload?.pages ?? 1) * 20));
 
-  let profileItems: any[];
-  let feedItems: any[];
-  let reelItems: any[];
+  // Speed-first strategy: a single `details` call returns the profile AND its
+  // `latestPosts` (mix of posts + reels with view/like counts) in one round
+  // trip — typically 6-15s. Only fall back to extra calls when latestPosts
+  // came back empty. This avoids the 3-way parallel scrape that frequently
+  // exceeded Apify's run timeout on slower accounts.
+  let profileItems: any[] = [];
+  let feedItems: any[] = [];
+  let reelItems: any[] = [];
   try {
-    const [details, posts, reels] = await Promise.all([
-      runApify(username, 1, "details"),
-      runApify(username, limit, "posts"),
-      runApify(username, limit, "reels").catch(() => []),
-    ]);
-    profileItems = details;
-    feedItems = posts;
-    reelItems = reels;
+    profileItems = await runApify(username, Math.min(limit, 40), "details", 55);
+    const profileItem0 = profileItems?.find((i) => i?.username || i?.fullName) ?? profileItems?.[0];
+    const latest0 = Array.isArray(profileItem0?.latestPosts) ? profileItem0.latestPosts : [];
+    if (latest0.length < 6) {
+      // Profile didn't include enough recent media — supplement with a posts
+      // scrape (single extra call, capped timeout).
+      feedItems = await runApify(username, limit, "posts", 50).catch(() => []);
+    }
   } catch (e) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
