@@ -122,11 +122,16 @@ export default function PaymentPage() {
       });
       const data = await res.json();
       if (data?.found && data.key) {
-        saveAuthSession({
+        const saved = saveAuthSession({
           key: data.key,
           deviceFingerprint: getDeviceFingerprint(),
           loginAt: new Date().toISOString(),
         });
+        if (!saved) {
+          setCheckStatus("not_found");
+          setCheckMsg("");
+          return;
+        }
         setCheckStatus("success");
         setCheckMsg("Active key mil gayi — login ho rahe ho…");
         setTimeout(() => {

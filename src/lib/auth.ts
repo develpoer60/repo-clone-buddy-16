@@ -6,6 +6,7 @@
 const AUTH_STORAGE_KEY = "darksidex_auth_session";
 const DEVICE_ID_KEY = "darksidex_device_id";
 const MANUAL_LOGOUT_KEY = "darksidex_manual_logout";
+const LOGGED_OUT_KEYS_KEY = "darksidex_logged_out_keys";
 const AUTH_EVENT = "darksidex-auth-change";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -85,15 +86,46 @@ export function getAuthSession(): AuthSession | null {
     }
 }
 
-export function saveAuthSession(session: AuthSession) {
+function getLoggedOutKeys(): string[] {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(LOGGED_OUT_KEYS_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed.filter((k) => typeof k === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+function rememberLoggedOutKey(key?: string) {
+    const normalizedKey = String(key || "").trim().toUpperCase();
+    if (!normalizedKey) return;
+    const keys = getLoggedOutKeys().filter((k) => k !== normalizedKey);
+    keys.unshift(normalizedKey);
+    localStorage.setItem(LOGGED_OUT_KEYS_KEY, JSON.stringify(keys.slice(0, 20)));
+}
+
+export function isKeyBlockedAfterLogout(key: string): boolean {
+    const normalizedKey = String(key || "").trim().toUpperCase();
+    return Boolean(normalizedKey && getLoggedOutKeys().includes(normalizedKey));
+}
+
+export function saveAuthSession(session: AuthSession): boolean {
+    const normalizedSession = { ...session, key: session.key.trim().toUpperCase() };
+    if (isKeyBlockedAfterLogout(normalizedSession.key)) {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+        notifyAuthChange(false);
+        return false;
+    }
     localStorage.removeItem(MANUAL_LOGOUT_KEY);
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(normalizedSession));
     notifyAuthChange(true);
+    return true;
 }
 
 export function clearAuthSession(options?: { manual?: boolean }) {
+    const existingSession = getAuthSession();
     if (options?.manual) {
         localStorage.setItem(MANUAL_LOGOUT_KEY, String(Date.now()));
+        rememberLoggedOutKey(existingSession?.key);
     }
     localStorage.removeItem(AUTH_STORAGE_KEY);
     notifyAuthChange(false);
@@ -217,6 +249,10 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
         return { success: false, error: "Please enter your access key." };
     }
 
+    if (isKeyBlockedAfterLogout(normalizedKey)) {
+        return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
+    }
+
     try {
         const deviceFP = getDeviceFingerprint();
 
@@ -235,11 +271,15 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
         const data = await result.json();
 
         if (result.ok && data.valid) {
-            saveAuthSession({
+            const saved = saveAuthSession({
                 key: normalizedKey,
                 deviceFingerprint: deviceFP,
                 loginAt: new Date().toISOString(),
             });
+
+            if (!saved) {
+                return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
+            }
 
             return { success: true };
         }
