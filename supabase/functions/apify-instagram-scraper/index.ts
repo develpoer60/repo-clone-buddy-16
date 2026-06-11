@@ -341,25 +341,29 @@ Deno.serve(async (req) => {
   if (!username || !/^[a-z0-9._]{1,30}$/.test(username)) {
     return json({ error: "invalid_username" }, 400, extra);
   }
+  const requestType = String(payload?.type ?? "all").toLowerCase();
   const limit = Math.min(80, Math.max(20, Number(payload?.pages ?? 1) * 20));
 
-  // Speed-first strategy: a single `details` call returns the profile AND its
-  // `latestPosts` (mix of posts + reels with view/like counts) in one round
-  // trip — typically 6-15s. Only fall back to extra calls when latestPosts
-  // came back empty. This avoids the 3-way parallel scrape that frequently
-  // exceeded Apify's run timeout on slower accounts.
+  // Speed + complete grid strategy: `details` gives profile + the first
+  // `latestPosts` batch (often only 11 items), while `posts` returns the larger
+  // grid requested by the UI. Run both together for clone/search so the page is
+  // not capped by Instagram's small latestPosts payload.
   let profileItems: any[] = [];
   let feedItems: any[] = [];
   let reelItems: any[] = [];
   try {
-    profileItems = await runApify(username, Math.min(limit, 40), "details", 55);
-    const profileItem0 = profileItems?.find((i) => i?.username || i?.fullName) ?? profileItems?.[0];
-    const latest0 = Array.isArray(profileItem0?.latestPosts) ? profileItem0.latestPosts : [];
-    if (latest0.length < 6) {
-      // Profile didn't include enough recent media — supplement with a posts
-      // scrape (single extra call, capped timeout).
-      feedItems = await runApify(username, limit, "posts", 50).catch(() => []);
-    }
+    const shouldFetchGrid = requestType !== "profile";
+    const [details, postsBatch] = await Promise.all([
+      runApify(username, Math.min(limit, 40), "details", 55),
+      shouldFetchGrid
+        ? runApify(username, limit, "posts", 55).catch((err) => {
+            console.warn(`[${traceId}] posts supplement failed:`, (err as Error).message);
+            return [];
+          })
+        : Promise.resolve([]),
+    ]);
+    profileItems = details;
+    feedItems = postsBatch;
   } catch (e) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
