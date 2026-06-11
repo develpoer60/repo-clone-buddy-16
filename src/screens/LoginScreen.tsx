@@ -395,8 +395,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             <button
                                 type="button"
                                 aria-label="Get it now"
-                                onPointerDown={prepareAutoLoginPayment}
-                                onClick={openPaymentNow}
+                                onClick={() => setKeyModalOpen(true)}
                                 className="w-full py-3.5 rounded-full flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 style={{
                                     background: "linear-gradient(90deg, #ff7a1a 0%, #ffb347 50%, #ff7a1a 100%)",
@@ -411,16 +410,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                                 Get it now
                                 <ArrowRight size={15} />
                             </button>
-                            {hasDirectPay && rzpPlan && deviceId && (
-                                <div
-                                    ref={rzpContainerRef}
-                                    className="rzp-direct-overlay"
-                                    onPointerDownCapture={prepareAutoLoginPayment}
-                                    onClickCapture={prepareAutoLoginPayment}
-                                >
-                                    <RazorpayButton buttonId={rzpPlan.buttonId} deviceFp={deviceId} />
-                                </div>
-                            )}
+                            {/* Razorpay direct-pay overlay temporarily hidden — naya payment gateway aane ke baad enable hoga */}
                         </div>
                     </div>
                 </div>
