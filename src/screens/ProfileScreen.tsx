@@ -157,21 +157,17 @@ const ProfileScreen = () => {
     if (isJust4abhii) {
       return reelsData
         .filter((reel): reel is NonNullable<typeof reel> => !!reel && (!!reel.thumbnail || !!reel.videoUrl))
-        .map((reel, i) => {
-          const seed = (i * 9301 + 49297) % 233280;
-          const rand = seed / 233280;
-          const fallbackViews = Math.floor(12000 + rand * 13000); // 12k–25k
-          const fallbackLikes = Math.floor(800 + rand * 2200); // 800–3k
-          const realViews = Number(reel.insights?.views) || 0;
-          const realLikes = Number(reel.insights?.likes) || 0;
+        .map((reel) => {
+          // Show ONLY real public counts from the scraper. No synthetic fallback —
+          // if Instagram didn't expose a number, render 0 instead of a fake one.
+          const realViews = Math.max(0, Number(reel.insights?.views) || 0);
+          const realLikes = Math.max(0, Number(reel.insights?.likes) || 0);
           return {
             image: getThumb(reel),
             videoUrl: reel.videoUrl,
-            // For just4abhii, every saved item IS a reel (even if videoUrl was
-            // stripped during save because it was a blob URL).
             isReel: true,
-            views: realViews > 0 ? realViews : fallbackViews,
-            likes: realLikes > 0 ? realLikes : fallbackLikes,
+            views: realViews,
+            likes: realLikes,
           };
         });
     }
