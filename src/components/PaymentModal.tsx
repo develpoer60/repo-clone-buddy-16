@@ -155,13 +155,19 @@ export default function PaymentModal({
             pollRef.current = null;
           }
           setAutoStatus("found");
-          saveAuthSession({
+          const saved = saveAuthSession({
             key: data.key,
             deviceFingerprint: fp,
             loginAt: new Date().toISOString(),
           });
-          setStep("success");
-          setTimeout(() => onSuccessRef.current(), 900);
+          if (saved) {
+            setStep("success");
+            setTimeout(() => onSuccessRef.current(), 900);
+          } else {
+            setAutoStatus("idle");
+            setError("Aapne is key se logout kar diya tha. Dobara login ke liye new subscription lena hoga.");
+            setStep("plan");
+          }
         }
       } catch {
         // keep polling
