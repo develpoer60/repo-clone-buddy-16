@@ -143,6 +143,10 @@ export async function logoutCurrentDevice(): Promise<void> {
       clearAuthSession({ manual: true });
       return;
     }
+    // Send Telegram alert BEFORE clearing session (sendTelegramAlert needs the session)
+    try {
+        await sendTelegramAlert({ action: "Logout" });
+    } catch {}
     try {
         await fetch(getEdgeFunctionUrl("logout-device"), {
             method: "POST",
