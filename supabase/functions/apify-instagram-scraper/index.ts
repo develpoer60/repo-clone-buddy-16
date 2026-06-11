@@ -305,9 +305,15 @@ Deno.serve(async (req) => {
   }
   const limit = Math.min(80, Math.max(20, Number(payload?.pages ?? 1) * 20));
 
-  let items: any[];
+  let profileItems: any[];
+  let feedItems: any[];
   try {
-    items = await runApify(username, limit);
+    const [details, posts] = await Promise.all([
+      runApify(username, 1, "details"),
+      runApify(username, limit, "posts"),
+    ]);
+    profileItems = details;
+    feedItems = posts;
   } catch (e) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
@@ -321,7 +327,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const profileItem = items?.find((i) => i?.username || i?.fullName) ?? items?.[0];
+  const profileItem = profileItems?.find((i) => i?.username || i?.fullName) ?? profileItems?.[0];
   if (!profileItem) {
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
@@ -339,9 +345,11 @@ Deno.serve(async (req) => {
     return json({ error: "username_mismatch", actual: profileUsername }, 502, extra);
   }
 
-  const rawLatest: any[] = Array.isArray(profileItem.latestPosts)
-    ? profileItem.latestPosts
-    : items.filter((i) => i?.shortCode);
+  const rawLatest: any[] = feedItems.length > 0
+    ? feedItems
+    : Array.isArray(profileItem.latestPosts)
+      ? profileItem.latestPosts
+      : [];
   const latest = rawLatest.filter((post) => belongsToProfile(post, profileUsername));
 
   const allPosts = latest.map(normalizePost);
