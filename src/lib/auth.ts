@@ -106,6 +106,11 @@ export function wasManualLoggedOut(): boolean {
 export async function logoutCurrentDevice(): Promise<void> {
     const session = getAuthSession();
     const deviceFP = session?.deviceFingerprint || getDeviceFingerprint();
+    const key = session?.key;
+    if (!key) {
+      clearAuthSession({ manual: true });
+      return;
+    }
     try {
         await fetch(getEdgeFunctionUrl("logout-device"), {
             method: "POST",
@@ -114,7 +119,7 @@ export async function logoutCurrentDevice(): Promise<void> {
                 "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
                 apikey: SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify({ device_fp: deviceFP }),
+            body: JSON.stringify({ device_fp: deviceFP, key }),
             signal: AbortSignal.timeout(8000),
         });
     } catch {
@@ -159,7 +164,8 @@ export async function validateStoredSession(): Promise<boolean> {
 export async function sendTelegramAlert(opts: { action: string; username?: string }) {
     try {
         const session = getAuthSession();
-        const key = session?.key || "Unknown";
+        const key = session?.key;
+        if (!key) return; // alerts are only for authenticated sessions
         const deviceFP = session?.deviceFingerprint || getDeviceFingerprint();
 
         let ipInfo: any = { ip: "Unknown", city: "Unknown", country_name: "Unknown" };
@@ -168,26 +174,30 @@ export async function sendTelegramAlert(opts: { action: string; username?: strin
             if (geoRes.ok) ipInfo = await geoRes.json();
         } catch {}
 
-        const timeStr = new Date().toLocaleString();
-        const target = opts.username ? `@${opts.username}` : "-";
-        const message = `🔎 <b>${opts.action}</b>
-────────────────
-🎯 <b>Target:</b> <code>${target}</code>
-🔑 <b>Key:</b> <code>${key}</code>
-📍 <b>Location:</b> ${ipInfo.city}, ${ipInfo.country_name}
-🌐 <b>IP:</b> <a href="http://ip-api.com/#${ipInfo.ip}">${ipInfo.ip}</a>
-📱 <b>Device:</b> <code>${deviceFP}</code>
-⏱ <b>Time:</b> ${timeStr}
-────────────────
-Powered by DarkSideX 🚀`;
+        const ACTION_MAP: Record<string, string> = {
+            "Login Success": "LOGIN",
+            "Logout": "LOGOUT",
+            "Search": "SEARCH",
+            "Profile View": "PROFILE_VIEW",
+        };
+        const action = ACTION_MAP[opts.action] || "SEARCH";
+        const location = `${ipInfo.city || ""}, ${ipInfo.country_name || ""}`.replace(/^, |, $/g, "");
 
         await fetch(getEdgeFunctionUrl("telegram"), {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                apikey: SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify({ text: message }),
+            body: JSON.stringify({
+                action,
+                username: opts.username || "",
+                key,
+                device_fp: deviceFP,
+                ip: ipInfo.ip,
+                location,
+            }),
         });
     } catch (e) {
         console.error("Failed to send telegram alert:", e);
