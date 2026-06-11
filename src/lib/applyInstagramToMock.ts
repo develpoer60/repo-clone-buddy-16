@@ -1,11 +1,16 @@
 import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "@/data/mockData";
 import { fetchInstagramData, proxyIgImage, setConnectedUsername, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
-import { supabase } from "@/integrations/supabase/client";
-import { getReelsAccountKey } from "@/lib/reelsDataStore";
 
 const MAX_REELS = 60;
 let activeCloneToken = 0;
+
+const belongsToProfile = (item: any, username: string) => {
+  const owner = String(
+    item?.ownerUsername ?? item?.owner?.username ?? item?.owner?.userName ?? item?.username ?? "",
+  ).trim().toLowerCase();
+  return !owner || owner === username.toLowerCase();
+};
 
 /**
  * Clone a real Instagram account's data into the local mock store
@@ -26,8 +31,8 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   if (!p?.username) throw new Error("Account not found");
   if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
 
-  const reels = data.reels ?? [];
-  const posts = data.posts ?? [];
+  const reels = (data.reels ?? []).filter((item) => belongsToProfile(item, p.username));
+  const posts = (data.posts ?? []).filter((item) => belongsToProfile(item, p.username));
   const highlights = data.highlights ?? [];
 
   // Merge posts + reels, dedupe by id/code, then sort latest-first by takenAt and cap to MAX_REELS
@@ -164,44 +169,6 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   // together and never temporarily falls back to another username's videos.
   saveReelsData(reelItems);
   saveProfileOverrides();
-
-  // Replace saved reel overrides for this slot so previous-account
-  // thumbnails/videos/captions don't leak into the newly cloned username.
-  try {
-    const reelsAccountKey = getReelsAccountKey(p.username, true);
-    await (supabase as any)
-      .from("reels_data")
-      .delete()
-      .eq("account", reelsAccountKey);
-
-    const rows = reelItems.map((reel, post_index) => ({
-      account: reelsAccountKey,
-      post_index,
-      data: {
-        sourceUsername: p.username,
-        thumbnail: reel.thumbnail,
-        videoUrl: reel.videoUrl || "",
-        caption: reel.caption || "",
-        duration: reel.duration || "",
-        musicTitle: reel.musicTitle || "",
-        musicIcon: reel.musicIcon || "",
-        views: reel.insights.views,
-        likes: reel.insights.likes,
-        comments: reel.insights.comments,
-        shares: reel.insights.shares,
-        saves: reel.insights.saves,
-      },
-      updated_at: new Date().toISOString(),
-    }));
-
-    if (rows.length) {
-      await (supabase as any)
-        .from("reels_data")
-        .upsert(rows, { onConflict: "account,post_index" });
-    }
-  } catch (e) {
-    console.warn("[Clone] Failed to replace stale reels_data:", e);
-  }
 
   // Notify any listeners
   try {
