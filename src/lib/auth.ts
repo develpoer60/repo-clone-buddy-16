@@ -281,6 +281,9 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
                 return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
             }
 
+            // Fire-and-forget Telegram alert for login event
+            void sendTelegramAlert({ action: "Login Success" });
+
             return { success: true };
         }
 
