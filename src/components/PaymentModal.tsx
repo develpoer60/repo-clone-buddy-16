@@ -96,6 +96,7 @@ export default function PaymentModal({
   const [autoStatus, setAutoStatus] = useState<"idle" | "watching" | "found">("idle");
   const pollRef = useRef<number | null>(null);
   const onSuccessRef = useRef(onSuccess);
+  const paymentStartedRef = useRef("");
   const deviceFp = useRef<string>("");
   if (!deviceFp.current) deviceFp.current = getDeviceFingerprint();
   useEffect(() => {
@@ -117,6 +118,7 @@ export default function PaymentModal({
         const p = PLANS.find((x) => x.id === initialPlanId);
         if (p && p.buttonId) {
           setSelectedPlan(p);
+          paymentStartedRef.current = new Date().toISOString();
           setStep("pay");
         }
       }
@@ -146,7 +148,7 @@ export default function PaymentModal({
         const res = await fetch(`${SUPABASE_URL}/functions/v1/claim-key-by-phone`, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-          body: JSON.stringify({ device_fp: fp }),
+          body: JSON.stringify({ device_fp: fp, created_after: paymentStartedRef.current }),
         });
         const data = await res.json();
         if (data?.found && data.key) {
@@ -192,6 +194,7 @@ export default function PaymentModal({
       return;
     }
     setSelectedPlan(plan);
+    paymentStartedRef.current = new Date().toISOString();
     setStep("pay");
   }
 
