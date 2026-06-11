@@ -68,7 +68,8 @@ const CACHE_PREFIX = "ig_cache_v12";
 // stays put across reloads, navigations and days.
 const CACHE_SOFT_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_HARD_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
-const SCRAPER_TIMEOUT_MS = 60_000;
+// Edge fn details call ≈ up to 65s; allow margin so client doesn't abort first.
+const SCRAPER_TIMEOUT_MS = 90_000;
 
 export const getConnectedUsername = (): string | null => {
   try {
