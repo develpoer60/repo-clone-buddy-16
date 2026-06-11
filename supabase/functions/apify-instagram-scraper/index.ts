@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
     const [details, posts, reels] = await Promise.all([
       runApify(username, 1, "details"),
       runApify(username, limit, "posts"),
-      runApify(username, limit, "reels"),
+      runApify(username, limit, "reels").catch(() => []),
     ]);
     profileItems = details;
     feedItems = posts;
