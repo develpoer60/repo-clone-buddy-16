@@ -246,13 +246,13 @@ function belongsToProfile(post: any, profileUsername: string) {
   return !owner || owner === profileUsername.toLowerCase();
 }
 
-async function runApify(username: string, limit: number) {
+async function runApify(username: string, limit: number, resultsType: "details" | "posts" | "reels") {
   const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}&timeout=90`;
   const body = {
     directUrls: [`https://www.instagram.com/${username}/`],
-    resultsType: "details",
+    resultsType,
     resultsLimit: limit,
-    addParentData: false,
+    addParentData: true,
   };
   const r = await fetch(url, {
     method: "POST",
