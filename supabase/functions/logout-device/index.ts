@@ -13,8 +13,9 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const deviceFp = String(body.device_fp || "").trim();
-    if (!deviceFp) {
-      return new Response(JSON.stringify({ ok: false, error: "device_fp required" }), {
+    const key = String(body.key || "").trim().toUpperCase();
+    if (!deviceFp || !key) {
+      return new Response(JSON.stringify({ ok: false, error: "key and device_fp required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -25,14 +26,28 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Deactivate every access_key locked to THIS device fingerprint.
-    // After this, claim-key-by-phone will not return them, so the user
-    // must complete a fresh payment to log back in.
+    // Proof of ownership: caller must supply the key currently bound to
+    // this device fingerprint. Prevents random attackers from revoking
+    // other users' keys via guessed fingerprints.
+    const { data: ak } = await supabase
+      .from("access_keys")
+      .select("key, device_fingerprints, active")
+      .eq("key", key)
+      .eq("active", true)
+      .maybeSingle();
+    const fps: string[] = Array.isArray(ak?.device_fingerprints) ? ak!.device_fingerprints : [];
+    if (!ak || !fps.includes(deviceFp)) {
+      return new Response(JSON.stringify({ ok: false, error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Only deactivate THIS key, not every key on the device.
     const { error } = await supabase
       .from("access_keys")
       .update({ active: false, updated_at: new Date().toISOString() })
-      .contains("device_fingerprints", [deviceFp])
-      .eq("active", true);
+      .eq("key", key);
 
     if (error) {
       console.error("logout-device update error", error);
