@@ -1,10 +1,10 @@
 /**
  * Media Upload Utility
- * Uses Lovable Cloud Storage (reel-media bucket) for permanent file hosting.
- * Falls back to base64 if upload fails.
+ * Uses Lovable Cloud Storage (reel-media bucket) through a secure backend
+ * uploader so client-side storage policies do not block thumbnail/graph uploads.
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { getAuthSession, getDeviceFingerprint } from "@/lib/auth";
 
 export interface UploadResponse {
   url: string;
@@ -20,35 +20,44 @@ export async function uploadToCloudinary(
   file: File,
   onProgress?: (pct: number) => void
 ): Promise<string> {
-  // Generate a unique filename
-  const ext = file.name.split(".").pop() || (file.type.includes("video") ? "mp4" : "jpg");
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).slice(2, 8);
-  const filePath = `uploads/${timestamp}-${random}.${ext}`;
+  const session = getAuthSession();
+  const key = session?.key;
+  const deviceFp = session?.deviceFingerprint || getDeviceFingerprint();
 
   onProgress?.(10);
 
-  const { data, error } = await supabase.storage
-    .from("reel-media")
-    .upload(filePath, file, {
-      cacheControl: "3600",
-      upsert: false,
-    });
-
-  if (error) {
-    console.error("[Storage] Upload failed:", error.message);
-    throw new Error(`Upload failed: ${error.message}`);
+  if (!key || !deviceFp) {
+    throw new Error("Please login again before uploading media.");
   }
+
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const endpoint = `${supabaseUrl}/functions/v1/upload-media`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${anonKey}`,
+      "apikey": anonKey,
+      "Content-Type": file.type || "application/octet-stream",
+      "X-Access-Key": key,
+      "X-Device-Fp": deviceFp,
+      "X-File-Name": encodeURIComponent(file.name || "upload"),
+    },
+    body: file,
+  });
 
   onProgress?.(90);
 
-  // Get public URL
-  const { data: urlData } = supabase.storage
-    .from("reel-media")
-    .getPublicUrl(data.path);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload?.url) {
+    const message = typeof payload?.error === "string" ? payload.error : "Upload failed";
+    console.error("[Storage] Upload failed:", message);
+    throw new Error(message);
+  }
 
   onProgress?.(100);
 
-  console.log("[Storage] Upload success:", urlData.publicUrl);
-  return urlData.publicUrl;
+  console.log("[Storage] Upload success:", payload.url);
+  return payload.url;
 }
