@@ -282,7 +282,7 @@ const SearchScreen = () => {
         </div>
       )}
 
-      {!submitted && !query && recent.length > 0 && (
+      {false && !submitted && !query && recent.length > 0 && (
         <div className="px-2 pt-2 pb-3">
           <div className="flex items-center justify-between px-2 mb-1">
             <span className="text-[13px] font-semibold text-muted-foreground">Recent</span>
@@ -466,7 +466,7 @@ const SearchScreen = () => {
       )}
 
       {/* Explore Grid - Instagram-style 3-column with large tiles */}
-      {!submitted && !query && recent.length === 0 && (
+      {!submitted && !query && (
       <div className="grid grid-cols-3 gap-[2px]">
         {shuffledGrid.map((item, i) => {
           // Every group of 6: first 3 are small squares, then 1 large (2x2) + 2 small stacked
