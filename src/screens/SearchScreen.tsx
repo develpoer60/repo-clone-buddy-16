@@ -1,5 +1,5 @@
-import { useState, useMemo, useRef } from "react";
-import { Search, BadgeCheck, Loader2, AlertCircle } from "lucide-react";
+import { useState, useMemo, useRef, useEffect, useCallback, memo } from "react";
+import { Search, BadgeCheck, Loader2, AlertCircle, Clock, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import {
@@ -31,6 +31,56 @@ const seededShuffle = <T,>(arr: T[], seed: number): T[] => {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
+};
+
+// ---------- Recent searches + in-memory cache ----------
+const RECENT_KEY = "ig_recent_searches_v1";
+const SEARCH_CACHE_KEY = "ig_search_cache_v1";
+const RECENT_MAX = 10;
+const SEARCH_CACHE_TTL = 24 * 60 * 60 * 1000; // 24h
+
+type RecentItem = {
+  username: string;
+  fullName?: string;
+  avatarUrl?: string;
+  isVerified?: boolean;
+  at: number;
+};
+
+const readRecent = (): RecentItem[] => {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+  } catch {
+    return [];
+  }
+};
+const writeRecent = (list: RecentItem[]) => {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
+  } catch {}
+};
+
+const memCache = new Map<string, { at: number; data: InstaScrapeResult }>();
+const readSearchCache = (u: string): InstaScrapeResult | null => {
+  const mem = memCache.get(u);
+  if (mem && Date.now() - mem.at < SEARCH_CACHE_TTL) return mem.data;
+  try {
+    const raw = sessionStorage.getItem(`${SEARCH_CACHE_KEY}:${u}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - parsed.at > SEARCH_CACHE_TTL) return null;
+    memCache.set(u, parsed);
+    return parsed.data;
+  } catch {
+    return null;
+  }
+};
+const writeSearchCache = (u: string, data: InstaScrapeResult) => {
+  const entry = { at: Date.now(), data };
+  memCache.set(u, entry);
+  try {
+    sessionStorage.setItem(`${SEARCH_CACHE_KEY}:${u}`, JSON.stringify(entry));
+  } catch {}
 };
 
 // Curated explore images that actually load well from Unsplash
@@ -70,42 +120,77 @@ const SearchScreen = () => {
   const [result, setResult] = useState<InstaScrapeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recent, setRecent] = useState<RecentItem[]>(() => readRecent());
   const searchSeq = useRef(0);
 
   // Shuffle images differently per device
   const shuffledGrid = useMemo(() => seededShuffle(exploreGrid, getDeviceSeed()), []);
 
-  const runSearch = async (raw: string) => {
+  const saveRecent = useCallback((item: RecentItem) => {
+    setRecent((prev) => {
+      const next = [item, ...prev.filter((r) => r.username !== item.username)].slice(0, RECENT_MAX);
+      writeRecent(next);
+      return next;
+    });
+  }, []);
+
+  const removeRecent = useCallback((u: string) => {
+    setRecent((prev) => {
+      const next = prev.filter((r) => r.username !== u);
+      writeRecent(next);
+      return next;
+    });
+  }, []);
+
+  const runSearch = useCallback(async (raw: string) => {
     const u = raw.trim().replace(/^@/, "").toLowerCase();
     if (!u) return;
     const seq = ++searchSeq.current;
     setSubmitted(u);
-    setLoading(true);
     setError(null);
-    setResult(null);
     trackEvent("user_search", { username: u });
+
+    // 1) Instant paint from cache if available
+    const cached = readSearchCache(u);
+    if (cached) {
+      setResult(cached);
+      setLoading(false);
+    } else {
+      setResult(null);
+      setLoading(true);
+    }
+
     try {
-      const data = await fetchInstagramData(u, "all", { pages: 6 });
+      // 2 pages is plenty for a search preview — much faster than 6.
+      const data = await fetchInstagramData(u, "all", { pages: 2 });
       if (seq !== searchSeq.current) return;
       if (!data?.profile?.username) {
-        setError("User not found. Username check karo.");
+        if (!cached) setError("User not found. Username check karo.");
       } else {
         setResult(data);
+        writeSearchCache(u, data);
+        saveRecent({
+          username: data.profile.username,
+          fullName: data.profile.fullName,
+          avatarUrl: data.profile.avatarUrl,
+          isVerified: data.profile.isVerified,
+          at: Date.now(),
+        });
       }
     } catch (e: any) {
       if (seq !== searchSeq.current) return;
-      setError(e?.message || "Search failed. Try again.");
+      if (!cached) setError(e?.message || "Search failed. Try again.");
     } finally {
       if (seq === searchSeq.current) setLoading(false);
     }
-  };
+  }, [saveRecent]);
 
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     setQuery("");
     setSubmitted("");
     setResult(null);
     setError(null);
-  };
+  }, []);
 
   return (
     <div className="pb-16">
