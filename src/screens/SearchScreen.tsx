@@ -233,6 +233,100 @@ const SearchScreen = () => {
       </div>
 
       {/* Search states */}
+      {!submitted && query && recent.length > 0 && (
+        <div className="px-2 pt-2">
+          <div className="flex items-center justify-between px-2 mb-1">
+            <span className="text-[13px] font-semibold text-muted-foreground">Recent</span>
+            {recent.length > 0 && (
+              <button
+                type="button"
+                className="text-[13px] text-[hsl(var(--ig-blue))]"
+                onClick={() => { writeRecent([]); setRecent([]); }}
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+          {recent
+            .filter((r) => r.username.includes(query.trim().replace(/^@/, "").toLowerCase()))
+            .map((r) => (
+              <div
+                key={r.username}
+                className="flex items-center gap-3 px-2 py-2 active:bg-secondary rounded-lg cursor-pointer"
+                onClick={() => { setQuery(r.username); runSearch(r.username); }}
+              >
+                {r.avatarUrl ? (
+                  <img src={proxyIgImage(r.avatarUrl)} alt="" className="w-11 h-11 rounded-full object-cover bg-secondary" loading="lazy" />
+                ) : (
+                  <div className="w-11 h-11 rounded-full bg-secondary flex items-center justify-center">
+                    <Clock size={18} className="text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="text-[14px] font-semibold truncate">{r.username}</span>
+                    {r.isVerified && <BadgeCheck size={14} className="text-[hsl(var(--ig-blue))]" />}
+                  </div>
+                  {r.fullName && <div className="text-[13px] text-muted-foreground truncate">{r.fullName}</div>}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); removeRecent(r.username); }}
+                  className="p-1 text-muted-foreground"
+                  aria-label="Remove"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {!submitted && !query && recent.length > 0 && (
+        <div className="px-2 pt-2 pb-3">
+          <div className="flex items-center justify-between px-2 mb-1">
+            <span className="text-[13px] font-semibold text-muted-foreground">Recent</span>
+            <button
+              type="button"
+              className="text-[13px] text-[hsl(var(--ig-blue))]"
+              onClick={() => { writeRecent([]); setRecent([]); }}
+            >
+              Clear all
+            </button>
+          </div>
+          {recent.map((r) => (
+            <div
+              key={r.username}
+              className="flex items-center gap-3 px-2 py-2 active:bg-secondary rounded-lg cursor-pointer"
+              onClick={() => { setQuery(r.username); runSearch(r.username); }}
+            >
+              {r.avatarUrl ? (
+                <img src={proxyIgImage(r.avatarUrl)} alt="" className="w-11 h-11 rounded-full object-cover bg-secondary" loading="lazy" />
+              ) : (
+                <div className="w-11 h-11 rounded-full bg-secondary flex items-center justify-center">
+                  <Clock size={18} className="text-muted-foreground" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1">
+                  <span className="text-[14px] font-semibold truncate">{r.username}</span>
+                  {r.isVerified && <BadgeCheck size={14} className="text-[hsl(var(--ig-blue))]" />}
+                </div>
+                {r.fullName && <div className="text-[13px] text-muted-foreground truncate">{r.fullName}</div>}
+              </div>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); removeRecent(r.username); }}
+                className="p-1 text-muted-foreground"
+                aria-label="Remove"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {submitted && (
         <div className="px-4 py-3">
           {loading && (
