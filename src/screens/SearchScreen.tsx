@@ -466,7 +466,7 @@ const SearchScreen = () => {
       )}
 
       {/* Explore Grid - Instagram-style 3-column with large tiles */}
-      {!submitted && (
+      {!submitted && !query && recent.length === 0 && (
       <div className="grid grid-cols-3 gap-[2px]">
         {shuffledGrid.map((item, i) => {
           // Every group of 6: first 3 are small squares, then 1 large (2x2) + 2 small stacked
