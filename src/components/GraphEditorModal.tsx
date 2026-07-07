@@ -84,14 +84,21 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
   // Convert any incoming data to 0..1 by dividing by the data's own max.
   const initPoints = (key: "thisReel" | "typical"): DrawPoint[] => {
     if (!initialData || initialData.length < 2) return [];
-    const localMax = Math.max(
-      ...initialData.map(d => Math.max(d.thisReel, d.typical)),
-      1
-    );
-    return initialData.map((d, i) => ({
-      x: i / (initialData.length - 1),
-      y: d[key] / localMax, // normalize to 0..1
-    }));
+    // Ignore nulls when computing max so a partial line still normalizes correctly.
+    const nums = initialData
+      .flatMap(d => [d.thisReel, d.typical])
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    const localMax = Math.max(1, ...nums);
+    return initialData
+      .map((d, i) => {
+        const raw = d[key];
+        if (raw == null || !Number.isFinite(raw)) return null;
+        return {
+          x: i / (initialData.length - 1),
+          y: raw / localMax,
+        };
+      })
+      .filter((p): p is DrawPoint => p !== null);
   };
 
   const [reelPoints, setReelPoints] = useState<DrawPoint[]>(() => initPoints("thisReel"));
