@@ -827,13 +827,14 @@ const ReelInsightsScreen = () => {
                     : (editYTopLabel?.trim() ? editYTopLabel : fmt(topVal));
                   return (
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={visualData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                       <LineChart data={visualData} margin={{ top: 10, right: 24, left: 0, bottom: 0 }}>
                         <XAxis
                           dataKey="day"
                           fontSize={11}
                           tickLine={false}
                           axisLine={false}
                           interval={0}
+                          padding={{ left: 4, right: 12 }}
                           tick={{ fill: 'hsl(var(--muted-foreground))' }}
                         />
                         <YAxis
