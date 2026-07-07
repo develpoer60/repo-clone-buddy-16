@@ -350,27 +350,53 @@ Deno.serve(async (req) => {
   // not capped by Instagram's small latestPosts payload.
   let profileItems: any[] = [];
   let feedItems: any[] = [];
-  try {
-    const shouldFetchGrid = requestType !== "profile";
-    const [details, postsBatch] = await Promise.all([
-      runApify(username, Math.min(limit, 40), "details", 55),
-      shouldFetchGrid
-        ? runApify(username, limit, "posts", 55).catch((err) => {
-            console.warn(`[${traceId}] posts supplement failed:`, (err as Error).message);
-            return [];
-          })
-        : Promise.resolve([]),
-    ]);
-    profileItems = details;
-    feedItems = postsBatch;
-  } catch (e) {
+  const shouldFetchGrid = requestType !== "profile";
+  const [detailsRes, postsRes] = await Promise.allSettled([
+    runApify(username, Math.min(limit, 30), "details", 70),
+    shouldFetchGrid
+      ? runApify(username, limit, "posts", 70)
+      : Promise.resolve([] as any[]),
+  ]);
+  if (detailsRes.status === "fulfilled") {
+    profileItems = detailsRes.value;
+  } else {
+    console.warn(`[${traceId}] details failed:`, (detailsRes.reason as Error)?.message);
+  }
+  if (postsRes.status === "fulfilled") {
+    feedItems = postsRes.value;
+  } else {
+    console.warn(`[${traceId}] posts supplement failed:`, (postsRes.reason as Error)?.message);
+  }
+  // If details failed but posts succeeded, synthesize a minimal profileItem
+  // from the first post so we can still render the account instead of 502ing.
+  if ((!profileItems || profileItems.length === 0) && feedItems.length > 0) {
+    const first = feedItems.find((p: any) => p?.ownerUsername || p?.owner?.username) ?? feedItems[0];
+    const owner = first?.owner ?? {};
+    profileItems = [{
+      username: first?.ownerUsername ?? owner?.username ?? username,
+      fullName: owner?.fullName ?? owner?.full_name ?? "",
+      biography: "",
+      profilePicUrl: owner?.profilePicUrl ?? owner?.profile_pic_url ?? "",
+      profilePicUrlHD: owner?.profilePicUrlHD ?? owner?.profile_pic_url_hd ?? "",
+      verified: !!(owner?.verified ?? owner?.is_verified),
+      followersCount: Number(owner?.followersCount ?? 0),
+      followsCount: Number(owner?.followsCount ?? 0),
+      postsCount: Number(owner?.postsCount ?? feedItems.length),
+      externalUrl: "",
+      businessCategoryName: "",
+      latestPosts: [],
+    }];
+  }
+  if ((!profileItems || profileItems.length === 0) && feedItems.length === 0) {
+    const detErr = detailsRes.status === "rejected" ? (detailsRes.reason as Error)?.message : "";
+    const postErr = postsRes.status === "rejected" ? (postsRes.reason as Error)?.message : "";
     notifyAdmins({
       username, traceId, accessKey, info: auth.info,
       durationMs: Date.now() - startedAt, ok: false,
-      errMsg: (e as Error).message.slice(0, 120),
+      errMsg: (detErr || postErr || "scraper_failed").slice(0, 120),
     });
     return json(
-      { error: "scraper_failed", detail: (e as Error).message },
+      { error: "scraper_failed", detail: detErr || postErr || "Both Apify runs failed" },
       502,
       extra,
     );
