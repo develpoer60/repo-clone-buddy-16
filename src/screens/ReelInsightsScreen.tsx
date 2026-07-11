@@ -288,6 +288,7 @@ const ReelInsightsScreen = () => {
   );
   const [editAccountsReached, setEditAccountsReached] = useState(ins?.accountsReached ?? 567);
   const [editFollows, setEditFollows] = useState(ins?.follows ?? 0);
+  const [editInteractions, setEditInteractions] = useState<number | null>((post as any)?.interactions ?? null);
   const [monetisationStatus, setMonetisationStatus] = useState((post as any)?.monetisationStatus || "Not monetising");
   const [editTypicalViewRate, setEditTypicalViewRate] = useState((post as any)?.typicalViewRate ?? 41.1);
   const [editProfileVisits, setEditProfileVisits] = useState((post as any)?.profileVisits ?? 0);
@@ -505,7 +506,6 @@ const ReelInsightsScreen = () => {
       : viewsOverTimeAll;
 
   const computedInteractions = likes + comments + shares + saves;
-  const [editInteractions, setEditInteractions] = useState<number | null>(null);
   const totalInteractions = editInteractions ?? computedInteractions;
   const fmtNum = (n: number) => {
     if (!Number.isFinite(n)) return String(n);
@@ -547,9 +547,14 @@ const ReelInsightsScreen = () => {
       typicalRetentionCurve,
     };
     reel.graphStartDate = editStartDate;
+    (reel as any).displayDate = editDisplayDate;
     reel.duration = editDuration;
+    (reel as any).editTypicalTop = editTypicalTop;
+    (reel as any).timeRangeMode = timeRangeMode;
+    (reel as any).interactions = editInteractions;
     (reel as any).profileVisits = editProfileVisits;
     (reel as any).audienceText = editAudienceText;
+    (reel as any).retentionImage = retentionImageUrl;
     // Save custom X-axis labels into viewsOverTime (first / middle / last)
     if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
       const vot = reel.insights.viewsOverTime;
@@ -578,7 +583,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editProfileVisits, editAudienceText, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);
