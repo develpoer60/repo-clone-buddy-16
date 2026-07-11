@@ -14,7 +14,7 @@ import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Refe
 import GraphEditorModal from "@/components/GraphEditorModal";
 import RetentionEditorModal from "@/components/RetentionEditorModal";
 import { uploadToCloudinary } from "@/lib/cloudinary";
-import { applyOverrideToReel, getOverride, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
+import { applyOverrideToReel, getOverrideSync, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
 
 // Seeded pseudo-random number generator
@@ -138,7 +138,7 @@ const ReelInsightsScreen = () => {
   const reelsAccountKey = getReelsAccountKey(accountUsername, isMainAccount);
   const reelsScope = getCurrentReelsScope(account?.profile?.username || accountUsername);
   const reelsData = isMainAccount ? loadReelsData() : null;
-  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(null);
+  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex));
   const post = isMainAccount && reelsData?.[postIndex] ? applyOverrideToReel(reelsData[postIndex], savedOverride) : null;
   console.log("[Insights] isMain:", isMainAccount, "postIndex:", postIndex, "graphStartDate:", post?.graphStartDate, "views:", post?.insights?.views, "caption:", post?.caption?.slice(0, 20));
   const fallbackPost = account?.posts?.[postIndex] || account?.posts?.[0];
