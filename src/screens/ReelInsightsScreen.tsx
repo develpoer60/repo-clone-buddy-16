@@ -155,7 +155,7 @@ const ReelInsightsScreen = () => {
   const [postImage, setPostImage] = useState(getPostImage());
   const [postVideoUrl, setPostVideoUrl] = useState(post?.videoUrl || "");
   const [postCaption, setPostCaption] = useState(post?.caption || "❤️🤍...");
-  const [retentionImageUrl, setRetentionImageUrl] = useState<string>('');
+  const [retentionImageUrl, setRetentionImageUrl] = useState<string>((post as any)?.retentionImage || '');
 
   // Get insights data
   const ins = post?.insights || null;
@@ -185,7 +185,7 @@ const ReelInsightsScreen = () => {
   );
   const [editViewRate, setEditViewRate] = useState(ins?.viewRatePast3Sec ?? 42);
   const [editStartDate, setEditStartDate] = useState(post?.graphStartDate || ins?.viewsOverTime?.[0]?.day || "23 Jan");
-  const [editDisplayDate, setEditDisplayDate] = useState(post?.graphStartDate || "5 February");
+  const [editDisplayDate, setEditDisplayDate] = useState((post as any)?.displayDate || post?.graphStartDate || "5 February");
   const [editDuration, setEditDuration] = useState(post?.duration || "0:10");
   const [isEditMode, setIsEditMode] = useState(false);
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
@@ -203,7 +203,7 @@ const ReelInsightsScreen = () => {
     }
     return null;
   });
-  const [editTypicalTop, setEditTypicalTop] = useState(Math.round((ins?.views ?? 1000) * 0.55));
+  const [editTypicalTop, setEditTypicalTop] = useState((post as any)?.editTypicalTop ?? Math.round((ins?.views ?? 1000) * 0.55));
   const [editGraphYMax, setEditGraphYMax] = useState<number | null>(null);
 
   // Watch time editable state
@@ -277,7 +277,7 @@ const ReelInsightsScreen = () => {
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[2];
   });
-  const [timeRangeMode, setTimeRangeMode] = useState<"custom" | "12h" | "24h">("custom");
+  const [timeRangeMode, setTimeRangeMode] = useState<"custom" | "12h" | "24h">(((post as any)?.timeRangeMode as "custom" | "12h" | "24h") || "custom");
   const [showGraph, setShowGraph] = useState(() => getReelGraphVisibility(reelsAccountKey, postIndex));
   const [editCountries, setEditCountries] = useState(hasAudienceRows(ins?.countries) ? ins.countries : defaultCountries);
   const [editAgeGroups, setEditAgeGroups] = useState(hasAudienceRows(ins?.ageGroups) ? ins.ageGroups : defaultAgeGroups);
@@ -323,6 +323,7 @@ const ReelInsightsScreen = () => {
       ageGroups: editAgeGroups,
       accountsReached: editAccountsReached,
       follows: editFollows,
+      interactions: editInteractions,
       profileVisits: editProfileVisits,
       audienceText: editAudienceText,
       thumbnail: postImage,
@@ -347,7 +348,7 @@ const ReelInsightsScreen = () => {
     editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve,
     customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
-    editSources, editCountries, editAgeGroups, editAccountsReached, editFollows,
+    editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
     account.profile.username, reelsAccountKey, reelsScope, postIndex,
   ]);
@@ -378,6 +379,7 @@ const ReelInsightsScreen = () => {
         if (u.shares != null) setEditShares(u.shares);
         if (u.saves != null) setEditSaves(u.saves);
         if (u.reposts != null) setEditReposts(u.reposts);
+        if (u.interactions != null) setEditInteractions(u.interactions);
       } else {
         // Fallback: re-read fresh data from localStorage when the event
         // didn't carry payload data (e.g. older event shape).
@@ -392,6 +394,7 @@ const ReelInsightsScreen = () => {
             if (typeof ins.shares === "number") setEditShares(ins.shares);
             if (typeof ins.saves === "number") setEditSaves(ins.saves);
             if (typeof ins.reposts === "number") setEditReposts(ins.reposts);
+            if (typeof (reel as any).interactions === "number") setEditInteractions((reel as any).interactions);
           }
         } catch {}
       }
