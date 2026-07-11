@@ -3,6 +3,7 @@ import { getPersistentScope } from "@/lib/persistentStorage";
 
 export type OverrideData = Record<string, any>;
 export const OWNED_REELS_ACCOUNT = "just4abhii";
+const OVERRIDES_KEY = "ig_reel_overrides_v2";
 
 const accountScope = (account: string) => getPersistentScope(account).slice(0, 18);
 
@@ -13,6 +14,27 @@ const INSIGHT_KEYS = [
   "accountsReached", "follows", "skipRate", "typicalSkipRate",
   "retentionCurve", "engagementCurve", "typicalRetentionCurve",
 ] as const;
+
+type OverrideStore = Record<string, Record<string, OverrideData>>;
+
+const readStore = (): OverrideStore => {
+  try {
+    const raw = localStorage.getItem(OVERRIDES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeStore = (store: OverrideStore) => {
+  try {
+    localStorage.setItem(OVERRIDES_KEY, JSON.stringify(store));
+  } catch (error) {
+    console.warn("[ReelOverrides] Failed to save overrides", error);
+  }
+};
+
+const normalizeAccountKey = (account: string) => account || OWNED_REELS_ACCOUNT;
 
 export function getReelsAccountKey(account: string, isMainAccount: boolean): string {
   return isMainAccount ? `${OWNED_REELS_ACCOUNT}:${accountScope(account)}` : account;
@@ -51,14 +73,13 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
 }
 
 export async function getOverride(account: string, postIndex: number): Promise<OverrideData | null> {
-  void account;
-  void postIndex;
-  return null;
+  const store = readStore();
+  return store[normalizeAccountKey(account)]?.[String(postIndex)] ?? null;
 }
 
 export async function getAllOverrides(account: string): Promise<Record<number, OverrideData>> {
-  void account;
-  return {};
+  const scoped = readStore()[normalizeAccountKey(account)] ?? {};
+  return Object.fromEntries(Object.entries(scoped).map(([index, value]) => [Number(index), value]));
 }
 
 export async function saveOverride(
@@ -66,9 +87,15 @@ export async function saveOverride(
   postIndex: number,
   data: OverrideData
 ): Promise<boolean> {
-  void account;
-  void postIndex;
-  void data;
+  const store = readStore();
+  const accountKey = normalizeAccountKey(account);
+  store[accountKey] = store[accountKey] ?? {};
+  store[accountKey][String(postIndex)] = {
+    ...(store[accountKey][String(postIndex)] ?? {}),
+    ...data,
+    updatedAt: Date.now(),
+  };
+  writeStore(store);
   return true;
 }
 
