@@ -50,7 +50,7 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
     },
   };
 
-  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage"] as const) {
+  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "interactions"] as const) {
     if (override[key] !== undefined && override[key] !== null) (next as any)[key] = override[key];
   }
   if (override.engagementYCenter != null) (next as any).engagementYCenter = override.engagementYCenter;
