@@ -72,9 +72,13 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   return next;
 }
 
-export async function getOverride(account: string, postIndex: number): Promise<OverrideData | null> {
+export function getOverrideSync(account: string, postIndex: number): OverrideData | null {
   const store = readStore();
   return store[normalizeAccountKey(account)]?.[String(postIndex)] ?? null;
+}
+
+export async function getOverride(account: string, postIndex: number): Promise<OverrideData | null> {
+  return getOverrideSync(account, postIndex);
 }
 
 export async function getAllOverrides(account: string): Promise<Record<number, OverrideData>> {
