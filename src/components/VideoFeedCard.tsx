@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 import { trackEvent } from "@/lib/analytics";
 import type { FeedVideo } from "@/data/mockData";
 
@@ -173,7 +174,7 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                     className="relative select-none"
                     onDoubleClick={handleDoubleTap}
                 >
-                    <video
+                    <RecordingSafeVideo
                         ref={videoRef}
                         src={video.videoUrl}
                         className="w-full aspect-square object-cover"
@@ -182,8 +183,6 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                         playsInline
                         autoPlay
                         preload="metadata"
-                        x-webkit-airplay="allow"
-                        style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
                     />
 
                     {/* Double-tap heart animation */}

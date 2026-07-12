@@ -10,6 +10,7 @@ import { getCurrentReelsScope, type ExtendedPostItem } from "@/data/reelInsights
 import { getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { currentUser } from "@/data/mockData";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 
 const SectionTitle = ({ children }: { children: string }) => (
   <h3 className="text-[14px] font-bold text-foreground mt-4 mb-2 uppercase tracking-wide">{children}</h3>
@@ -325,7 +326,7 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
             {/* Video preview if uploaded */}
             {data.videoUrl && (
               <div className="relative w-full rounded-md overflow-hidden border border-border bg-black">
-                <video src={data.videoUrl} className="w-full aspect-[9/16] object-cover" muted playsInline preload="metadata" />
+                <RecordingSafeVideo src={data.videoUrl} className="w-full aspect-[9/16] object-cover" muted playsInline preload="metadata" />
                 <button
                   onClick={() => setData((prev) => prev ? { ...prev, videoUrl: "" } : prev)}
                   className="absolute top-1 right-1 bg-black/60 rounded-full p-1"

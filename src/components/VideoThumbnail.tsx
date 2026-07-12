@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 
 interface VideoThumbnailProps {
   videoUrl: string;
@@ -148,7 +149,7 @@ const VideoThumbnail = ({ videoUrl, fallbackThumbnail, altThumbnails, className 
   if (isVideo) {
     return (
       <div className={"relative overflow-hidden bg-secondary " + className}>
-        <video
+        <RecordingSafeVideo
           ref={videoRef}
           src={videoUrl}
           className="absolute inset-0 h-full w-full object-cover"
@@ -156,6 +157,7 @@ const VideoThumbnail = ({ videoUrl, fallbackThumbnail, altThumbnails, className 
           playsInline
           preload="metadata"
           crossOrigin="anonymous"
+          recorderMode="always"
           onLoadedData={() => {
             const v = videoRef.current;
             if (!v) return;
