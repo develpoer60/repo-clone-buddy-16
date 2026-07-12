@@ -158,6 +158,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
           {...({ "x-webkit-airplay": "allow" } as Record<string, string>)}
           ref={setVideoRef}
           className={videoClassName}
+          crossOrigin={props.crossOrigin ?? "anonymous"}
           playsInline
           disablePictureInPicture
           controlsList="nodownload noremoteplayback nofullscreen"
