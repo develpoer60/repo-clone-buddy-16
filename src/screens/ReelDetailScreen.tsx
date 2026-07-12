@@ -182,6 +182,10 @@ const ProfileReelCard = ({
             loop
             playsInline
             preload="metadata"
+            x-webkit-airplay="allow"
+            /* Force main compositor path so iOS screen recording captures
+               the frames instead of showing a black hardware-overlay plane. */
+            style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
           />
         ) : data.thumbnail ? (
           <img src={data.thumbnail} alt="Reel" className="absolute inset-0 w-full h-full object-cover" />
