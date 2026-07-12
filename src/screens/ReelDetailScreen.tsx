@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 import { applyOverrideToReel, getAllOverrides, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 
 const CameraIcon = () => (
@@ -175,17 +176,14 @@ const ProfileReelCard = ({
       <div className="relative w-full h-full bg-black overflow-hidden" onClick={handleTap}>
         {/* Video or Image */}
         {data.videoUrl ? (
-          <video
+          <RecordingSafeVideo
             ref={videoRef}
             src={data.videoUrl}
             className="absolute inset-0 w-full h-full object-cover"
             loop
             playsInline
             preload="metadata"
-            x-webkit-airplay="allow"
-            /* Force main compositor path so iOS screen recording captures
-               the frames instead of showing a black hardware-overlay plane. */
-            style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
+            poster={data.thumbnail}
           />
         ) : data.thumbnail ? (
           <img src={data.thumbnail} alt="Reel" className="absolute inset-0 w-full h-full object-cover" />

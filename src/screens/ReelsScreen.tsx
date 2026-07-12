@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 import { loadFeedVideos, currentUser, mockAccounts } from "@/data/mockData";
 import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 
@@ -222,7 +223,7 @@ const ReelCard = ({
       >
         {/* Video or Image background */}
         {reel.videoUrl ? (
-          <video
+          <RecordingSafeVideo
             ref={videoRef}
             src={reel.videoUrl}
             className="absolute inset-0 w-full h-full object-cover"
@@ -230,8 +231,7 @@ const ReelCard = ({
             loop
             playsInline
             preload="metadata"
-            x-webkit-airplay="allow"
-            style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
+            poster={reel.image}
           />
         ) : (
           <img

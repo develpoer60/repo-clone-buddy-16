@@ -2,7 +2,9 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, range",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Expose-Headers": "content-length, content-range, accept-ranges",
+  "Access-Control-Expose-Headers": "content-type, content-length, content-range, accept-ranges",
+  "Cross-Origin-Resource-Policy": "cross-origin",
+  "Timing-Allow-Origin": "*",
 };
 
 const ALLOWED = ["cdninstagram.com", "fbcdn.net", "instagram.com"];
@@ -78,6 +80,7 @@ Deno.serve(async (req) => {
       ...corsHeaders,
       "Content-Type": contentType,
       "Accept-Ranges": "bytes",
+      "Content-Disposition": "inline",
     };
     const cl = upstream.headers.get("content-length");
     const cr = upstream.headers.get("content-range");
