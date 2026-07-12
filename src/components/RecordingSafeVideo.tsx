@@ -92,6 +92,15 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       if (canvasMirror) startMirror();
     }, [props.src, canvasMirror, startMirror, stopMirror]);
 
+    const hasPositionClass = /\b(absolute|fixed|relative|sticky)\b/.test(className || "");
+    const objectFit = style?.objectFit || (/(^|\s)object-contain(\s|$)/.test(className || "") ? "contain" : "cover");
+
+    const wrapperStyle: React.CSSProperties = {
+      ...style,
+      ...(hasPositionClass ? {} : { position: "relative" }),
+      overflow: style?.overflow || "hidden",
+    };
+
     const baseCompositorStyle: React.CSSProperties = {
       transform: "translateZ(0)",
       WebkitTransform: "translateZ(0)",
@@ -103,17 +112,17 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
 
     const videoStyle: React.CSSProperties = {
       ...baseCompositorStyle,
-      ...style,
       opacity: canvasMirror ? 0.01 : style?.opacity,
+      objectFit,
     };
 
     return (
-      <>
+      <div className={className} style={wrapperStyle}>
         <video
           {...props}
           {...({ "x-webkit-airplay": "allow" } as Record<string, string>)}
           ref={setVideoRef}
-          className={className}
+          className="absolute inset-0 h-full w-full"
           playsInline
           disablePictureInPicture
           controlsList="nodownload noremoteplayback nofullscreen"
@@ -142,12 +151,12 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
         {canvasMirror && (
           <canvas
             ref={canvasRef}
-            className={className}
+            className="absolute inset-0 h-full w-full"
             aria-hidden="true"
-            style={{ ...baseCompositorStyle, pointerEvents: "none" }}
+            style={{ ...baseCompositorStyle, pointerEvents: "none", objectFit }}
           />
         )}
-      </>
+      </div>
     );
   }
 );
