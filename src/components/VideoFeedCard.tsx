@@ -182,6 +182,8 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                         playsInline
                         autoPlay
                         preload="metadata"
+                        x-webkit-airplay="allow"
+                        style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
                     />
 
                     {/* Double-tap heart animation */}
