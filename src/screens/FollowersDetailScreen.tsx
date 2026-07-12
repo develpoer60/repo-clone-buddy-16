@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
-import { ArrowLeft, ChevronDown, Check, Film, Camera, Info } from "lucide-react";
+import { ArrowLeft, ChevronDown, Check, Film, Camera, Info, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -341,8 +341,9 @@ const FollowersDetailScreen = () => {
                   <div className="absolute top-1.5 right-1.5">
                     <img src={reelsIcon} alt="" className="w-[14px] h-[14px] invert" />
                   </div>
-                  <div className="absolute bottom-2 left-0 right-0 flex justify-center">
-                    <span className="text-white text-[13px] font-bold drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">{item.count}</span>
+                  <div className="absolute bottom-2 left-0 right-0 flex justify-center items-center gap-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    <Eye size={12} strokeWidth={2.4} className="text-white" />
+                    <span className="text-white text-[13px] font-bold">{item.count}</span>
                   </div>
                 </div>
                 <div className="mt-1 text-center">
