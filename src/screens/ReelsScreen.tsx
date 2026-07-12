@@ -230,6 +230,8 @@ const ReelCard = ({
             loop
             playsInline
             preload="metadata"
+            x-webkit-airplay="allow"
+            style={{ transform: "translateZ(0)", WebkitTransform: "translateZ(0)" }}
           />
         ) : (
           <img
