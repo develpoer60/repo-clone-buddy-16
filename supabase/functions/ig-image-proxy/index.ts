@@ -55,9 +55,28 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Infer a proper Content-Type. iOS Safari refuses to render video frames
+    // when the MIME type is application/octet-stream or missing — it silently
+    // falls back to audio-only playback, which is exactly what screen
+    // recorders capture as "black video with audio".
+    const upstreamCT = (upstream.headers.get("content-type") || "").toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+    let contentType = upstreamCT;
+    const isBadCT = !contentType || contentType.includes("octet-stream") || contentType.includes("binary");
+    if (isBadCT) {
+      if (path.endsWith(".mp4") || path.includes(".mp4")) contentType = "video/mp4";
+      else if (path.endsWith(".webm")) contentType = "video/webm";
+      else if (path.endsWith(".mov")) contentType = "video/quicktime";
+      else if (path.endsWith(".m3u8")) contentType = "application/vnd.apple.mpegurl";
+      else if (path.endsWith(".jpg") || path.endsWith(".jpeg")) contentType = "image/jpeg";
+      else if (path.endsWith(".png")) contentType = "image/png";
+      else if (path.endsWith(".webp")) contentType = "image/webp";
+      else contentType = "application/octet-stream";
+    }
+
     const passHeaders: Record<string, string> = {
       ...corsHeaders,
-      "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
+      "Content-Type": contentType,
       "Accept-Ranges": "bytes",
     };
     const cl = upstream.headers.get("content-length");
