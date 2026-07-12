@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
-import { ArrowLeft, ChevronDown, Check, Film, Camera, Info, Eye } from "lucide-react";
+import { ArrowLeft, ChevronDown, Check, Film, Camera, Info } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -471,8 +471,17 @@ const ViewsDetailScreen = () => {
                     <img src={reelsIcon} alt="" className="w-[14px] h-[14px] invert" />
                   </div>
                   {/* Views count bottom-center */}
-                  <div className="absolute bottom-2 left-0 right-0 flex justify-center items-center gap-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                    <Eye size={12} strokeWidth={2.4} className="text-white" />
+                  <div className="absolute bottom-2 left-0 right-0 flex justify-center items-center gap-[3px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    <svg width="14" height="12" viewBox="0 0 120 100">
+                      <defs>
+                        <mask id={`eye-views-${i}`}>
+                          <rect width="120" height="100" fill="white" />
+                          <circle cx="74" cy="48" r="14" fill="black" />
+                        </mask>
+                      </defs>
+                      <path d="M15 45 C30 8, 90 8, 105 45" stroke="white" strokeWidth="10" strokeLinecap="round" fill="none" />
+                      <circle cx="60" cy="62" r="30" fill="white" mask={`url(#eye-views-${i})`} />
+                    </svg>
                     <span className="text-white text-[13px] font-bold">{item.views}</span>
                   </div>
                   {isEditing && (
