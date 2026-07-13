@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Heart, MessageCircle, Bookmark, MoreHorizontal, BadgeCheck } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, MoreHorizontal } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import RepostIcon from "@/components/icons/RepostIcon";
 import { useNavigate } from "react-router-dom";
@@ -147,9 +148,9 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                                     {video.username}
                                 </button>
                                 {video.isVerified && (
-                                    <BadgeCheck
+                                    <VerifiedBadge
                                         size={14}
-                                        className="fill-[hsl(var(--ig-blue))] text-white"
+                                        className="text-[hsl(var(--ig-blue))]"
                                     />
                                 )}
                             </div>
