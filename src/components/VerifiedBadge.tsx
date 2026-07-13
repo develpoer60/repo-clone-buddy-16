@@ -4,6 +4,7 @@ interface VerifiedBadgeProps {
 }
 
 export const VerifiedBadge = ({ size = 16, className = "" }: VerifiedBadgeProps) => {
+  // Instagram-style scalloped verified badge (same shape as light mode)
   return (
     <svg
       width={size}
@@ -13,13 +14,9 @@ export const VerifiedBadge = ({ size = 16, className = "" }: VerifiedBadgeProps)
       className={`inline-block align-middle ${className}`}
       aria-label="Verified"
     >
-      <circle cx="12" cy="12" r="10" fill="currentColor" />
       <path
-        d="M7.5 12.5 L10.5 15.5 L16.5 9"
-        stroke="white"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        fill="currentColor"
+        d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"
       />
     </svg>
   );
