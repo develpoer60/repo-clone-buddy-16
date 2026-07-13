@@ -1,5 +1,6 @@
-import { Grid3X3, ChevronDown, Plus, Menu, Play, Eye, TrendingUp, Contact, Search, X, BadgeCheck, ChevronRight, ArrowUpRight, LogOut, Settings, HelpCircle, Bookmark, Clock, Star } from "lucide-react";
+import { Grid3X3, ChevronDown, Plus, Menu, Play, Eye, TrendingUp, Contact, Search, X, ChevronRight, ArrowUpRight, LogOut, Settings, HelpCircle, Bookmark, Clock, Star } from "lucide-react";
 import threadsLogo from "@/assets/threads-logo.png";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { currentUser, mockAccounts, findMockAccount, saveProfileOverrides, type MockAccount } from "@/data/mockData";
@@ -647,7 +648,7 @@ const ProfileScreen = () => {
                     <div className="text-left flex-1">
                       <div className="flex items-center gap-1">
                         <p className="text-[14px] font-semibold text-foreground">{acc.profile.username}</p>
-                        {acc.profile.isVerified && <BadgeCheck size={14} className="text-[hsl(var(--ig-blue))] fill-[hsl(var(--ig-blue))]" stroke="white" />}
+                        {acc.profile.isVerified && <VerifiedBadge size={14} className="text-[hsl(var(--ig-blue))]" />}
                       </div>
                       <p className="text-[12px] text-muted-foreground">{acc.profile.fullName} • {formatCount(acc.profile.followers)} followers</p>
                     </div>
@@ -671,7 +672,7 @@ const ProfileScreen = () => {
           </button>
           <button onClick={() => setSearchOpen(true)} className="flex items-center gap-1.5 justify-self-center">
             <span className="text-[16px] font-medium text-foreground">{profile.username}</span>
-            {profile.isVerified && <BadgeCheck size={16} className="text-[hsl(var(--ig-blue))] fill-[hsl(var(--ig-blue))]" stroke="white" />}
+            {profile.isVerified && <VerifiedBadge size={16} className="text-[hsl(var(--ig-blue))]" />}
             <ChevronDown size={16} className="text-foreground" />
             <div className="h-[7px] w-[7px] rounded-full bg-[hsl(0,100%,50%)] ml-0.5" />
           </button>

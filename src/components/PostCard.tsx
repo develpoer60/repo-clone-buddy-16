@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from "react";
-import { Heart, MessageCircle, Bookmark, MoreHorizontal, BadgeCheck } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, MoreHorizontal } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { useNavigate } from "react-router-dom";
 import type { Post } from "@/data/mockData";
@@ -128,7 +129,7 @@ const PostCard = ({ post }: PostCardProps) => {
                   {username}
                 </button>
                 {post.isVerified && (
-                  <BadgeCheck size={14} className="fill-[hsl(var(--ig-blue))] text-white" />
+                  <VerifiedBadge size={14} className="text-[hsl(var(--ig-blue))]" />
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground leading-tight">Suggested for you</p>

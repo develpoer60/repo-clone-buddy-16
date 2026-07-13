@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback, memo } from "react";
-import { Search, BadgeCheck, Loader2, AlertCircle, Clock, X } from "lucide-react";
+import { Search, Loader2, AlertCircle, Clock, X } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import {
@@ -265,7 +266,7 @@ const SearchScreen = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1">
                     <span className="text-[14px] font-semibold truncate">{r.username}</span>
-                    {r.isVerified && <BadgeCheck size={14} className="text-[hsl(var(--ig-blue))]" />}
+                    {r.isVerified && <VerifiedBadge size={14} className="text-[hsl(var(--ig-blue))]" />}
                   </div>
                   {r.fullName && <div className="text-[13px] text-muted-foreground truncate">{r.fullName}</div>}
                 </div>
@@ -310,7 +311,7 @@ const SearchScreen = () => {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
                   <span className="text-[14px] font-semibold truncate">{r.username}</span>
-                  {r.isVerified && <BadgeCheck size={14} className="text-[hsl(var(--ig-blue))]" />}
+                  {r.isVerified && <VerifiedBadge size={14} className="text-[hsl(var(--ig-blue))]" />}
                 </div>
                 {r.fullName && <div className="text-[13px] text-muted-foreground truncate">{r.fullName}</div>}
               </div>
@@ -382,7 +383,7 @@ const SearchScreen = () => {
                     {result.profile.fullName || result.profile.username}
                   </span>
                   {result.profile.isVerified && (
-                    <BadgeCheck size={16} className="text-[hsl(var(--ig-blue))]" />
+                    <VerifiedBadge size={16} className="text-[hsl(var(--ig-blue))]" />
                   )}
                 </div>
                 <div className="text-[13px] text-muted-foreground">
