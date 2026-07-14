@@ -1396,9 +1396,11 @@ async function fetchProfile(username: string, ctx?: ReqCtx) {
   let webRaw: any = null;
   try {
     const raw = await tryEndpoints([
-      { path: "/profile", query: { username }, host: LOOTER2_HOST },
+      // instagram120 (primary subscribed host) FIRST — looter2 is a fallback
+      // only, since users may not be subscribed to it.
       { path: "/api/instagram/userInfo", method: "POST", body: { username } },
       { path: "/api/instagram/userInfoByUsername", method: "POST", body: { username } },
+      { path: "/profile", query: { username }, host: LOOTER2_HOST },
       { path: "/v1/info", query: { username_or_id_or_url: username } },
       { path: "/userinfo", query: { username } },
       { path: "/api/v1/users/web_profile_info", query: { username } },
@@ -1497,9 +1499,13 @@ async function fetchPosts(
   // (userPosts, /v1/posts, /posts) always 404 — keep them out of the hot path
   // so we don't burn quota & latency. Retry the real endpoint a few times with
   // small backoff on transient 500s before giving up.
+  // instagram120 endpoints FIRST (primary subscribed host). looter2 /profile
+  // is a last-resort fallback because it doesn't return a real feed for many
+  // accounts (was causing postsCount:0 for users only subscribed to instagram120).
   const variants = [
-    { path: "/profile", query: { username }, host: LOOTER2_HOST },
     { path: "/api/instagram/posts", method: "POST" as const, body: { username } },
+    { path: "/api/instagram/reels", method: "POST" as const, body: { username } },
+    { path: "/profile", query: { username }, host: LOOTER2_HOST },
   ];
   let lastErr: any;
   let result: PaginatedResult | null = null;
