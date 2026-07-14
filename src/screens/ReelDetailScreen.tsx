@@ -160,7 +160,7 @@ const ProfileReelCard = ({
         // Best-effort media teardown for Android WebView screen recorders.
       }
     }
-    requestAnimationFrame(() => onNavigateInsights());
+    window.setTimeout(() => onNavigateInsights(), 80);
   }, [onNavigateInsights]);
 
   const startPress = useCallback((field: string, value: string) => {
