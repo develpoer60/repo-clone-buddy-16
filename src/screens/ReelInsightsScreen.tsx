@@ -599,12 +599,7 @@ const ReelInsightsScreen = () => {
     return () => clearTimeout(timer);
   }, [persistEdits, saveToSupabase]);
 
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const handleStart = (e: any) => {
