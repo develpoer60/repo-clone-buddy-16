@@ -148,6 +148,21 @@ const ProfileReelCard = ({
     lastTap.current = now;
   };
 
+  const openInsightsSafely = useCallback(() => {
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.pause();
+        video.muted = true;
+        video.removeAttribute("src");
+        video.load();
+      } catch {
+        // Best-effort media teardown for Android WebView screen recorders.
+      }
+    }
+    window.setTimeout(() => onNavigateInsights(), 80);
+  }, [onNavigateInsights]);
+
   const startPress = useCallback((field: string, value: string) => {
     longPressTriggered.current = false;
     pressTimer.current = setTimeout(() => {
@@ -332,7 +347,7 @@ const ProfileReelCard = ({
           <div className="border-t-[2px] border-white/25 mt-1" />
           <div className="flex items-center justify-between pt-4 pb-2 px-4">
             <button
-              onClick={onNavigateInsights}
+              onClick={openInsightsSafely}
               onPointerDown={() => startPress("views", String(viewCount))}
               onPointerUp={endPress}
               onPointerLeave={endPress}
