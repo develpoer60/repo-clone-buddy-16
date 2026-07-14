@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Heart, MessageCircle, Bookmark, MoreVertical, ArrowLeft } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, MoreVertical, ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import RepostIcon from "@/components/icons/RepostIcon";
 import { mockAccounts, currentUser } from "@/data/mockData";
@@ -57,6 +57,10 @@ const ProfileReelCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(true);
   const [saved, setSaved] = useState(false);
+  // Keep audio OFF by default. iOS auto-stops the system Screen Recording the
+  // moment an HTML5 <video> starts playing with sound (audio-session takeover).
+  // User can tap the speaker icon to unmute intentionally.
+  const [muted, setMuted] = useState(true);
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -122,14 +126,12 @@ const ProfileReelCard = ({
     if (!vid) return;
     if (isActive) {
       vid.currentTime = 0;
-      vid.muted = true;
+      vid.muted = muted;
       vid.play().catch(() => { });
-      // Try unmuting after play
-      setTimeout(() => { try { vid.muted = false; } catch { } }, 200);
     } else {
       vid.pause();
     }
-  }, [isActive]);
+  }, [isActive, muted]);
 
   const handleTap = () => {
     const now = Date.now();
@@ -183,6 +185,7 @@ const ProfileReelCard = ({
             loop
             playsInline
             preload="metadata"
+            muted={muted}
             poster={data.thumbnail}
           />
         ) : data.thumbnail ? (
@@ -191,6 +194,18 @@ const ProfileReelCard = ({
 
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
+
+        {/* Mute / unmute toggle — kept manual so iOS screen recording does not
+            get killed by an automatic audio-session takeover. */}
+        {data.videoUrl && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
+            aria-label={muted ? "Unmute" : "Mute"}
+            className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center"
+          >
+            {muted ? <VolumeX size={18} className="text-white" /> : <Volume2 size={18} className="text-white" />}
+          </button>
+        )}
 
         {/* Double tap heart */}
         {showDoubleTapHeart && (
