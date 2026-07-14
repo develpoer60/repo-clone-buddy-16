@@ -105,7 +105,23 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       scheduleFrame(drawFrame);
     }, [canvasMirror, drawFrame, scheduleFrame, stopMirror]);
 
-    useEffect(() => stopMirror, [stopMirror]);
+    useEffect(() => {
+      return () => {
+        stopMirror();
+        const video = videoRef.current;
+        if (video) {
+          try {
+            video.pause();
+            video.muted = true;
+            video.removeAttribute("src");
+            video.load();
+          } catch {
+            // Best-effort cleanup: Android WebView needs the media surface released
+            // before route changes, otherwise some OEM recorders stop immediately.
+          }
+        }
+      };
+    }, [stopMirror]);
 
     useEffect(() => {
       stopMirror();
@@ -155,12 +171,13 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
         )}
         <video
           {...props}
-          {...({ "x-webkit-airplay": "allow" } as Record<string, string>)}
+          {...({ "x-webkit-airplay": "deny", "webkit-playsinline": "true" } as Record<string, string>)}
           ref={setVideoRef}
           className={videoClassName}
           crossOrigin={props.crossOrigin ?? "anonymous"}
           playsInline
           disablePictureInPicture
+          disableRemotePlayback
           controlsList="nodownload noremoteplayback nofullscreen"
           style={videoStyle}
           onCanPlay={(event) => {
