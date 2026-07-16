@@ -26,8 +26,8 @@ const SUPABASE_SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const PRIMARY_BASE = "https://w-ig-fudt.vercel.app";
 const LEGACY_URL = "https://instaprofile-production.up.railway.app/api/profile";
 
-const PRIMARY_TIMEOUT_MS = 12_000;
-const LEGACY_TIMEOUT_MS = 8_000;
+const PRIMARY_TIMEOUT_MS = 25_000;
+const LEGACY_TIMEOUT_MS = 15_000;
 const CACHE_TTL_MS = 60_000; // 60 s in-memory cache per username
 const KEY_CACHE_TTL_MS = 30_000;
 
@@ -204,17 +204,27 @@ interface PrimaryPost {
   image_url?: string; video_url?: string;
 }
 
-async function fetchJson<T>(url: string, ms: number): Promise<T | null> {
-  try {
-    const r = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(ms),
-    });
-    if (!r.ok) return null;
-    return (await r.json()) as T;
-  } catch (_) {
-    return null;
+async function fetchJson<T>(url: string, ms: number, retries = 1): Promise<T | null> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Mozilla/5.0 (compatible; IGScraper/1.0)",
+        },
+        signal: AbortSignal.timeout(ms),
+      });
+      if (!r.ok) {
+        if (attempt < retries) continue;
+        return null;
+      }
+      return (await r.json()) as T;
+    } catch (_) {
+      if (attempt < retries) continue;
+      return null;
+    }
   }
+  return null;
 }
 
 function normalizeItem(p: PrimaryPost) {
