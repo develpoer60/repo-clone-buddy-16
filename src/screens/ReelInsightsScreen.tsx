@@ -774,7 +774,7 @@ const ReelInsightsScreen = () => {
           <div className="px-4 pb-2">
             <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Views", value: String(views), onSave: setEditViews })}>
               <div className="flex items-center gap-2">
-                <span className="text-[16px] font-bold text-foreground">Views</span>
+                <span className="text-[16px] font-bold text-foreground">Views over time</span>
                 <Info size={14} className="text-muted-foreground" />
               </div>
               <span className="text-[16px] font-bold text-foreground">{fmtNum(views)}</span>
