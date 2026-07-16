@@ -891,10 +891,10 @@ const ReelInsightsScreen = () => {
             </div>
           )}
 
-          {/* What affects your views */}
+          {/* What impacts your views */}
           <div className="px-4 pt-4 pb-2">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-[16px] font-bold text-foreground">What affects your views</h3>
+              <h3 className="text-[16px] font-bold text-foreground">What impacts your views</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
             <p className="text-[12px] text-muted-foreground mb-3">Rates are listed in order of importance to reach.</p>
