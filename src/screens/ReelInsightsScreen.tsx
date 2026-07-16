@@ -223,7 +223,7 @@ const ReelInsightsScreen = () => {
     ]
   );
   const [editEngagementCurve, setEditEngagementCurve] = useState<{ t: string; pct: number }[]>(
-    (post as any)?.engagementCurve || ins?.retentionCurve || [
+    (ins as any)?.engagementCurve || (post as any)?.engagementCurve || ins?.retentionCurve || [
       { t: "0:00", pct: 68 },
       { t: "", pct: 0 },
       { t: "", pct: 18 },
