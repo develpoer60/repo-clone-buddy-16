@@ -41,20 +41,10 @@ const RetentionEditorModal = ({
     const isDrawingFreehand = useRef(false);
     const freehandPoints = useRef<{ x: number; y: number }[]>([]);
 
-    const safeTop = Math.max(1, yTop);
-    const safeCenter = Math.min(Math.max(0, yCenter), safeTop);
-    const valueToScale = (v: number) => {
-        const clamped = Math.max(0, Math.min(safeTop, v));
-        if (!threeLineScale) return clamped / 100;
-        if (clamped <= safeCenter) return safeCenter === 0 ? 0 : (clamped / safeCenter) / 2;
-        return 0.5 + ((clamped - safeCenter) / (safeTop - safeCenter || 1)) / 2;
-    };
-    const scaleToValue = (scale: number) => {
-        const clamped = Math.max(0, Math.min(1, scale));
-        if (!threeLineScale) return clamped * 100;
-        if (clamped <= 0.5) return safeCenter === 0 ? 0 : (clamped / 0.5) * safeCenter;
-        return safeCenter + ((clamped - 0.5) / 0.5) * (safeTop - safeCenter);
-    };
+    // Always use a standard linear 0-100 axis inside the editor so the Y
+    // labels never overlap regardless of the parent graph's scale mode.
+    const valueToScale = (v: number) => Math.max(0, Math.min(100, v)) / 100;
+    const scaleToValue = (scale: number) => Math.max(0, Math.min(1, scale)) * 100;
     const valToY = (v: number) => PT + DH - valueToScale(v) * DH;
     const yToVal = (py: number) => scaleToValue((PT + DH - py) / DH);
     const fracToX = (f: number) => PL + f * DW;
@@ -256,8 +246,8 @@ const RetentionEditorModal = ({
                     onTouchMove={handlePointerMove}
                     onTouchEnd={handlePointerUp}
                 >
-                    {/* Grid lines */}
-                    {(threeLineScale ? [0, safeCenter, safeTop] : [0, 25, 50, 75, 100]).map(tick => (
+                    {/* Grid lines - fixed evenly-spaced ticks */}
+                    {[0, 25, 50, 75, 100].map(tick => (
                         <g key={tick}>
                             <line x1={PL} y1={valToY(tick)} x2={CW - PR} y2={valToY(tick)}
                                 stroke="hsl(var(--border))" strokeOpacity={0.3} strokeWidth={0.5} />
