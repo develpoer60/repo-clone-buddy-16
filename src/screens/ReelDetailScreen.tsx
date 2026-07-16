@@ -60,7 +60,8 @@ const ProfileReelCard = ({
   // Keep audio OFF by default. iOS auto-stops the system Screen Recording the
   // moment an HTML5 <video> starts playing with sound (audio-session takeover).
   // User can tap the speaker icon to unmute intentionally.
-  const [muted, setMuted] = useState(true);
+  // Audio ON by default when reel opens; muted automatically on unmount/close.
+  const [muted, setMuted] = useState(false);
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -210,17 +211,7 @@ const ProfileReelCard = ({
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
 
-        {/* Mute / unmute toggle — kept manual so iOS screen recording does not
-            get killed by an automatic audio-session takeover. */}
-        {data.videoUrl && (
-          <button
-            onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
-            aria-label={muted ? "Unmute" : "Mute"}
-            className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center"
-          >
-            {muted ? <VolumeX size={18} className="text-white" /> : <Volume2 size={18} className="text-white" />}
-          </button>
-        )}
+        {/* Mute/unmute icon removed per request — audio auto-plays on open, stops on close */}
 
         {/* Double tap heart */}
         {showDoubleTapHeart && (
