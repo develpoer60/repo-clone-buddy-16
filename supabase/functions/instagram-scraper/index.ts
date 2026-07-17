@@ -418,6 +418,112 @@ async function rapidApiScrape(username: string) {
 }
 
 // ---- Legacy Railway fallback (only if /posts returns empty) ----------------
+// ---- Instagram public web feed (unauth, 12/page, paginated) ---------------
+const IG_APP_ID = "936619743392459";
+const IG_HEADERS = {
+  "x-ig-app-id": IG_APP_ID,
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  Accept: "*/*",
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+async function igPublicUser(username: string) {
+  console.log(JSON.stringify({ event: "ig_public_user_start", username }));
+  try {
+    const r = await fetch(
+      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+      { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_public_user_non_ok", status: r.status }));
+      return null;
+    }
+    const j = await r.json();
+    const u = j?.data?.user;
+    if (!u) return null;
+    console.log(JSON.stringify({ event: "ig_public_user_ok", id: u.id }));
+    return {
+      id: String(u.id || ""),
+      profile: {
+        username: u.username || username,
+        fullName: u.full_name || "",
+        bio: u.biography || "",
+        avatarUrl: u.profile_pic_url_hd || u.profile_pic_url || "",
+        isVerified: !!u.is_verified,
+        followers: Number(u.edge_followed_by?.count || 0),
+        following: Number(u.edge_follow?.count || 0),
+        postsCount: Number(u.edge_owner_to_timeline_media?.count || 0),
+        category: u.category_name || "",
+        externalUrl: u.external_url || "",
+      },
+    };
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_public_user_err", err: (e as Error).message }));
+    return null;
+  }
+}
+
+async function igPublicFeedPage(username: string, maxId?: string) {
+  try {
+    const qs = new URLSearchParams({ count: "18" });
+    if (maxId) qs.set("max_id", maxId);
+    const r = await fetch(
+      `https://i.instagram.com/api/v1/feed/user/${encodeURIComponent(username)}/username/?${qs.toString()}`,
+      { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_public_feed_non_ok", status: r.status }));
+      return null;
+    }
+    const j = await r.json();
+    console.log(JSON.stringify({ event: "ig_public_feed_ok", count: (j?.items || []).length, more: !!j?.more_available }));
+    return {
+      items: Array.isArray(j?.items) ? j.items : [],
+      nextMaxId: j?.next_max_id ? String(j.next_max_id) : "",
+      more: !!j?.more_available,
+    };
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_public_feed_err", err: (e as Error).message }));
+    return null;
+  }
+}
+
+async function instagramPublicScrape(username: string, target = 25) {
+  const [user, ...rest] = await Promise.all([igPublicUser(username)]);
+  const items: any[] = [];
+  let nextId: string | undefined = undefined;
+  for (let i = 0; i < 3 && items.length < target; i++) {
+    const page = await igPublicFeedPage(username, nextId);
+    if (!page || page.items.length === 0) break;
+    items.push(...page.items);
+    if (!page.more || !page.nextMaxId) break;
+    nextId = page.nextMaxId;
+  }
+  if (!user && items.length === 0) return null;
+  // Fallback profile: extract from first feed item's embedded user object
+  let profile = user?.profile || null;
+  const feedUser = items[0]?.user;
+  if (!profile && feedUser) {
+    profile = {
+      username: feedUser.username || username,
+      fullName: feedUser.full_name || "",
+      bio: "",
+      avatarUrl: feedUser.profile_pic_url_hd || feedUser.profile_pic_url || "",
+      isVerified: !!feedUser.is_verified,
+      followers: 0,
+      following: 0,
+      postsCount: items.length,
+      category: "",
+      externalUrl: "",
+    };
+  }
+  const norm = items
+    .slice(0, target)
+    .map((n, idx) => normalizeRapidItem(n, idx));
+  return { profile, items: norm };
+}
+
 interface LegacyResp {
   response?: {
     biography?: string; category?: string; followers?: number;
@@ -502,6 +608,43 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string) {
+  // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.
+  //    Run Railway legacy in parallel purely to enrich profile stats (followers/bio).
+  const [pub, legacy] = await Promise.all([
+    instagramPublicScrape(username, 25),
+    legacyFallback(username).catch(() => null),
+  ]);
+  if (pub && pub.items.length >= 12) {
+    let profile = pub.profile || {
+      username, fullName: username, bio: "", avatarUrl: "",
+      isVerified: false, followers: 0, following: 0,
+      postsCount: pub.items.length, category: "", externalUrl: "",
+    };
+    if (legacy?.profile) {
+      profile = {
+        ...profile,
+        fullName: profile.fullName || legacy.profile.fullName,
+        bio: profile.bio || legacy.profile.bio,
+        avatarUrl: profile.avatarUrl || legacy.profile.avatarUrl,
+        isVerified: profile.isVerified || legacy.profile.isVerified,
+        followers: profile.followers || legacy.profile.followers,
+        following: profile.following || legacy.profile.following,
+        postsCount: legacy.profile.postsCount || profile.postsCount,
+        category: profile.category || legacy.profile.category,
+      };
+    }
+    return {
+      username,
+      profile: { ...profile, postsCount: profile.postsCount || pub.items.length },
+      reels: pub.items.filter((x) => x.isVideo),
+      posts: pub.items.filter((x) => !x.isVideo),
+      highlights: [] as Array<{ id: string; name: string; image: string }>,
+      profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+      postsHasMore: false, reelsHasMore: false,
+      postsNextCursor: "", reelsNextCursor: "",
+    };
+  }
+
   const rapid = await rapidApiScrape(username);
   if (rapid?.profile || rapid?.items?.length) {
     const profile = rapid.profile || {
