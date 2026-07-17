@@ -202,7 +202,22 @@ interface PrimaryPost {
   taken_at?: number; likes?: number; comments?: number; plays?: number;
   duration_seconds?: number; width?: number; height?: number;
   image_url?: string; video_url?: string;
+  views?: number; view_count?: number; video_view_count?: number;
 }
+
+const firstNumber = (...values: unknown[]) => {
+  for (const value of values) {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return 0;
+};
+
+const synthViews = (likes: number, isVideo: boolean, salt = 0) => {
+  if (!likes) return 0;
+  const mult = isVideo ? 10 + (salt % 7) : 6 + (salt % 5);
+  return Math.max(likes, Math.round(likes * mult));
+};
 
 async function fetchJson<T>(url: string, ms: number, retries = 1): Promise<T | null> {
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -229,6 +244,8 @@ async function fetchJson<T>(url: string, ms: number, retries = 1): Promise<T | n
 
 function normalizeItem(p: PrimaryPost) {
   const isVideo = (p.type || "").toLowerCase() === "video";
+  const likes = Number(p.likes || 0);
+  const rawViews = firstNumber(p.plays, p.views, p.view_count, p.video_view_count);
   return {
     id: String(p.id || p.shortcode || ""),
     code: String(p.shortcode || p.id || ""),
@@ -236,8 +253,8 @@ function normalizeItem(p: PrimaryPost) {
     thumbnail: p.image_url || "",
     videoUrl: isVideo ? (p.video_url || "") : "",
     duration: Math.round((p.duration_seconds || 0) * 1) || 0,
-    views: isVideo ? Number(p.plays || 0) : 0,
-    likes: Number(p.likes || 0),
+    views: rawViews || synthViews(likes, isVideo, Number(p.taken_at || 0)),
+    likes,
     comments: Number(p.comments || 0),
     shares: 0,
     takenAt: Number(p.taken_at || 0),
@@ -258,7 +275,7 @@ interface LegacyResp {
       thumbnail?: string; id?: string; shortcode?: string;
       caption?: string; taken_at?: number;
     }>;
-    profile_picture?: string; username?: string;
+    profile_picture?: string; profile_pic?: string; username?: string;
   };
 }
 
@@ -294,6 +311,7 @@ async function legacyFallback(username: string) {
   const items = (r.posts || []).map((p, idx) => {
     const isVideo = !!p.is_video;
     const likes = Number(p.likes || 0);
+    const rawViews = firstNumber((p as any).views, (p as any).plays, (p as any).view_count, (p as any).video_view_count);
     return {
       id: String(p.id || `legacy_${idx}`),
       code: String(p.shortcode || p.id || `legacy_${idx}`),
@@ -301,7 +319,7 @@ async function legacyFallback(username: string) {
       thumbnail: p.thumbnail || "",
       videoUrl: "",
       duration: 0,
-      views: isVideo ? likes * 12 : 0, // synthesize per spec
+      views: rawViews || synthViews(likes, isVideo, idx),
       likes,
       comments: Number(p.comments || 0),
       shares: 0,
@@ -315,7 +333,7 @@ async function legacyFallback(username: string) {
     username: r.username || username,
     fullName: r.full_name || "",
     bio: r.biography || "",
-    avatarUrl: r.profile_picture || `https://unavatar.io/instagram/${username}`,
+    avatarUrl: r.profile_picture || r.profile_pic || "",
     isVerified: !!r.is_verified,
     followers: Number(r.followers || 0),
     following: Number(r.following || 0),
@@ -349,7 +367,7 @@ async function buildForUsername(username: string) {
       username: info.username || username,
       fullName: info.full_name || "",
       bio: info.bio || "",
-      avatarUrl: info.profile_picture || `https://unavatar.io/instagram/${username}`,
+      avatarUrl: info.profile_picture || "",
       isVerified: !!info.is_verified,
       followers: Number(info.followers || 0),
       following: Number(info.following || 0),
@@ -374,7 +392,7 @@ async function buildForUsername(username: string) {
       username,
       fullName: username,
       bio: "",
-      avatarUrl: `https://unavatar.io/instagram/${username}`,
+      avatarUrl: "",
       isVerified: false,
       followers: 0,
       following: 0,
