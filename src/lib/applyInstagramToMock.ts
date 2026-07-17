@@ -46,7 +46,6 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   }
   merged.sort((a, b) => (Number((b as any).takenAt) || 0) - (Number((a as any).takenAt) || 0));
   const combined = merged.slice(0, MAX_REELS);
-  if (combined.length === 0) throw new Error("No posts found. Please try Refresh data once.");
   const postItems: PostItem[] = combined.map((m) => ({
     thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
     videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
@@ -121,6 +120,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
 
   // Apply to the canonical "just4abhii" slot which the UI uses everywhere.
   // We REPLACE posts entirely (no padding from previous account) to avoid leakage.
+  // Accounts with 0/1 posts are valid — profile must still load and persist.
   const realPosts = p.postsCount || 0;
   const realFollowers = p.followers || 0;
   const realFollowing = p.following || 0;
