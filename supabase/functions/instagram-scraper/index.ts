@@ -608,14 +608,31 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string) {
-  // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs
-  const pub = await instagramPublicScrape(username, 25);
+  // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.
+  //    Run Railway legacy in parallel purely to enrich profile stats (followers/bio).
+  const [pub, legacy] = await Promise.all([
+    instagramPublicScrape(username, 25),
+    legacyFallback(username).catch(() => null),
+  ]);
   if (pub && pub.items.length >= 12) {
-    const profile = pub.profile || {
+    let profile = pub.profile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0,
       postsCount: pub.items.length, category: "", externalUrl: "",
     };
+    if (legacy?.profile) {
+      profile = {
+        ...profile,
+        fullName: profile.fullName || legacy.profile.fullName,
+        bio: profile.bio || legacy.profile.bio,
+        avatarUrl: profile.avatarUrl || legacy.profile.avatarUrl,
+        isVerified: profile.isVerified || legacy.profile.isVerified,
+        followers: profile.followers || legacy.profile.followers,
+        following: profile.following || legacy.profile.following,
+        postsCount: legacy.profile.postsCount || profile.postsCount,
+        category: profile.category || legacy.profile.category,
+      };
+    }
     return {
       username,
       profile: { ...profile, postsCount: profile.postsCount || pub.items.length },
