@@ -429,6 +429,7 @@ const IG_HEADERS = {
 };
 
 async function igPublicUser(username: string) {
+  console.log(JSON.stringify({ event: "ig_public_user_start", username }));
   try {
     const r = await fetch(
       `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
@@ -441,6 +442,7 @@ async function igPublicUser(username: string) {
     const j = await r.json();
     const u = j?.data?.user;
     if (!u) return null;
+    console.log(JSON.stringify({ event: "ig_public_user_ok", id: u.id }));
     return {
       id: String(u.id || ""),
       profile: {
@@ -456,7 +458,10 @@ async function igPublicUser(username: string) {
         externalUrl: u.external_url || "",
       },
     };
-  } catch { return null; }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_public_user_err", err: (e as Error).message }));
+    return null;
+  }
 }
 
 async function igPublicFeedPage(username: string, maxId?: string) {
@@ -472,12 +477,16 @@ async function igPublicFeedPage(username: string, maxId?: string) {
       return null;
     }
     const j = await r.json();
+    console.log(JSON.stringify({ event: "ig_public_feed_ok", count: (j?.items || []).length, more: !!j?.more_available }));
     return {
       items: Array.isArray(j?.items) ? j.items : [],
       nextMaxId: j?.next_max_id ? String(j.next_max_id) : "",
       more: !!j?.more_available,
     };
-  } catch { return null; }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_public_feed_err", err: (e as Error).message }));
+    return null;
+  }
 }
 
 async function instagramPublicScrape(username: string, target = 25) {
