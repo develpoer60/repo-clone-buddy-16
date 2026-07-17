@@ -490,7 +490,7 @@ async function igPublicFeedPage(username: string, maxId?: string) {
 }
 
 async function instagramPublicScrape(username: string, target = 25) {
-  const user = await igPublicUser(username);
+  const [user, ...rest] = await Promise.all([igPublicUser(username)]);
   const items: any[] = [];
   let nextId: string | undefined = undefined;
   for (let i = 0; i < 3 && items.length < target; i++) {
@@ -501,10 +501,27 @@ async function instagramPublicScrape(username: string, target = 25) {
     nextId = page.nextMaxId;
   }
   if (!user && items.length === 0) return null;
+  // Fallback profile: extract from first feed item's embedded user object
+  let profile = user?.profile || null;
+  const feedUser = items[0]?.user;
+  if (!profile && feedUser) {
+    profile = {
+      username: feedUser.username || username,
+      fullName: feedUser.full_name || "",
+      bio: "",
+      avatarUrl: feedUser.profile_pic_url_hd || feedUser.profile_pic_url || "",
+      isVerified: !!feedUser.is_verified,
+      followers: 0,
+      following: 0,
+      postsCount: items.length,
+      category: "",
+      externalUrl: "",
+    };
+  }
   const norm = items
     .slice(0, target)
     .map((n, idx) => normalizeRapidItem(n, idx));
-  return { profile: user?.profile || null, items: norm };
+  return { profile, items: norm };
 }
 
 interface LegacyResp {
