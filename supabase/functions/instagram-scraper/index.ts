@@ -434,7 +434,10 @@ async function igPublicUser(username: string) {
       `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
       { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
     );
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_public_user_non_ok", status: r.status }));
+      return null;
+    }
     const j = await r.json();
     const u = j?.data?.user;
     if (!u) return null;
@@ -464,7 +467,10 @@ async function igPublicFeedPage(username: string, maxId?: string) {
       `https://i.instagram.com/api/v1/feed/user/${encodeURIComponent(username)}/username/?${qs.toString()}`,
       { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
     );
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_public_feed_non_ok", status: r.status }));
+      return null;
+    }
     const j = await r.json();
     return {
       items: Array.isArray(j?.items) ? j.items : [],
