@@ -418,6 +418,80 @@ async function rapidApiScrape(username: string) {
 }
 
 // ---- Legacy Railway fallback (only if /posts returns empty) ----------------
+// ---- Instagram public web feed (unauth, 12/page, paginated) ---------------
+const IG_APP_ID = "936619743392459";
+const IG_HEADERS = {
+  "x-ig-app-id": IG_APP_ID,
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  Accept: "*/*",
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+async function igPublicUser(username: string) {
+  try {
+    const r = await fetch(
+      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+      { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!r.ok) return null;
+    const j = await r.json();
+    const u = j?.data?.user;
+    if (!u) return null;
+    return {
+      id: String(u.id || ""),
+      profile: {
+        username: u.username || username,
+        fullName: u.full_name || "",
+        bio: u.biography || "",
+        avatarUrl: u.profile_pic_url_hd || u.profile_pic_url || "",
+        isVerified: !!u.is_verified,
+        followers: Number(u.edge_followed_by?.count || 0),
+        following: Number(u.edge_follow?.count || 0),
+        postsCount: Number(u.edge_owner_to_timeline_media?.count || 0),
+        category: u.category_name || "",
+        externalUrl: u.external_url || "",
+      },
+    };
+  } catch { return null; }
+}
+
+async function igPublicFeedPage(username: string, maxId?: string) {
+  try {
+    const qs = new URLSearchParams({ count: "18" });
+    if (maxId) qs.set("max_id", maxId);
+    const r = await fetch(
+      `https://i.instagram.com/api/v1/feed/user/${encodeURIComponent(username)}/username/?${qs.toString()}`,
+      { headers: IG_HEADERS, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!r.ok) return null;
+    const j = await r.json();
+    return {
+      items: Array.isArray(j?.items) ? j.items : [],
+      nextMaxId: j?.next_max_id ? String(j.next_max_id) : "",
+      more: !!j?.more_available,
+    };
+  } catch { return null; }
+}
+
+async function instagramPublicScrape(username: string, target = 25) {
+  const user = await igPublicUser(username);
+  const items: any[] = [];
+  let nextId: string | undefined = undefined;
+  for (let i = 0; i < 3 && items.length < target; i++) {
+    const page = await igPublicFeedPage(username, nextId);
+    if (!page || page.items.length === 0) break;
+    items.push(...page.items);
+    if (!page.more || !page.nextMaxId) break;
+    nextId = page.nextMaxId;
+  }
+  if (!user && items.length === 0) return null;
+  const norm = items
+    .slice(0, target)
+    .map((n, idx) => normalizeRapidItem(n, idx));
+  return { profile: user?.profile || null, items: norm };
+}
+
 interface LegacyResp {
   response?: {
     biography?: string; category?: string; followers?: number;
