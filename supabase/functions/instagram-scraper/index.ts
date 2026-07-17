@@ -576,6 +576,26 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string) {
+  // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs
+  const pub = await instagramPublicScrape(username, 25);
+  if (pub && pub.items.length >= 12) {
+    const profile = pub.profile || {
+      username, fullName: username, bio: "", avatarUrl: "",
+      isVerified: false, followers: 0, following: 0,
+      postsCount: pub.items.length, category: "", externalUrl: "",
+    };
+    return {
+      username,
+      profile: { ...profile, postsCount: profile.postsCount || pub.items.length },
+      reels: pub.items.filter((x) => x.isVideo),
+      posts: pub.items.filter((x) => !x.isVideo),
+      highlights: [] as Array<{ id: string; name: string; image: string }>,
+      profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+      postsHasMore: false, reelsHasMore: false,
+      postsNextCursor: "", reelsNextCursor: "",
+    };
+  }
+
   const rapid = await rapidApiScrape(username);
   if (rapid?.profile || rapid?.items?.length) {
     const profile = rapid.profile || {
