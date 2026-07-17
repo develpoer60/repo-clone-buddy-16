@@ -614,7 +614,9 @@ async function buildForUsername(username: string) {
     instagramPublicScrape(username, 25),
     legacyFallback(username).catch(() => null),
   ]);
-  if (pub && pub.items.length >= 12) {
+  // Accept small/new accounts too. Some valid public profiles have 0 followers
+  // or only 1-2 posts, so requiring 12+ items incorrectly rejected them.
+  if (pub && (pub.profile || pub.items.length > 0)) {
     let profile = pub.profile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0,
