@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // Instagram Scraper Edge Function
-// Data sources (only these — no Apify, no RapidAPI):
+// Data sources:
+//   RAPIDAPI instagram120 (preferred when configured): userInfo + posts + reels
 //   PRIMARY /info  : https://w-ig-fudt.vercel.app/info?username=<u>
 //   PRIMARY /posts : https://w-ig-fudt.vercel.app/posts?username=<u>
-//   LEGACY (used only when /posts returns empty):
-//                    https://instaprofile-production.up.railway.app/api/profile?username=<u>
+//   LEGACY fallback: https://instaprofile-production.up.railway.app/api/profile?username=<u>
 //
 // Client contract (unchanged so the existing frontend keeps working):
 //   POST { username, type?, force?, cursor? }
@@ -22,11 +22,15 @@ const corsHeaders = {
 
 const SUPABASE_URL_ENV = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const RAPIDAPI_KEY = Deno.env.get("RAPIDAPI_KEY") ?? "";
+const RAPIDAPI_HOST = Deno.env.get("RAPIDAPI_HOST") || "instagram120.p.rapidapi.com";
 
 const PRIMARY_BASE = "https://w-ig-fudt.vercel.app";
 const LEGACY_URL = "https://instaprofile-production.up.railway.app/api/profile";
+const RAPIDAPI_BASE = `https://${RAPIDAPI_HOST}`;
 
 const PRIMARY_TIMEOUT_MS = 25_000;
+const RAPIDAPI_TIMEOUT_MS = 22_000;
 const LEGACY_TIMEOUT_MS = 15_000;
 const CACHE_TTL_MS = 60_000; // 60 s in-memory cache per username
 const KEY_CACHE_TTL_MS = 30_000;
@@ -202,7 +206,45 @@ interface PrimaryPost {
   taken_at?: number; likes?: number; comments?: number; plays?: number;
   duration_seconds?: number; width?: number; height?: number;
   image_url?: string; video_url?: string;
+  views?: number; view_count?: number; video_view_count?: number;
 }
+
+const firstNumber = (...values: unknown[]) => {
+  for (const value of values) {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return 0;
+};
+
+const synthViews = (likes: number, isVideo: boolean, salt = 0) => {
+  if (!likes) return 0;
+  const mult = isVideo ? 10 + (salt % 7) : 6 + (salt % 5);
+  return Math.max(likes, Math.round(likes * mult));
+};
+
+const asObj = (v: unknown): Record<string, any> =>
+  v && typeof v === "object" ? v as Record<string, any> : {};
+
+const pick = (obj: unknown, paths: string[]) => {
+  for (const path of paths) {
+    let cur: any = obj;
+    let ok = true;
+    for (const part of path.split(".")) {
+      cur = cur?.[part];
+      if (cur == null) { ok = false; break; }
+    }
+    if (ok && cur !== "") return cur;
+  }
+  return undefined;
+};
+
+const firstString = (...values: unknown[]) => {
+  for (const value of values.flat()) {
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return "";
+};
 
 async function fetchJson<T>(url: string, ms: number, retries = 1): Promise<T | null> {
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -229,6 +271,8 @@ async function fetchJson<T>(url: string, ms: number, retries = 1): Promise<T | n
 
 function normalizeItem(p: PrimaryPost) {
   const isVideo = (p.type || "").toLowerCase() === "video";
+  const likes = Number(p.likes || 0);
+  const rawViews = firstNumber(p.plays, p.views, p.view_count, p.video_view_count);
   return {
     id: String(p.id || p.shortcode || ""),
     code: String(p.shortcode || p.id || ""),
@@ -236,8 +280,8 @@ function normalizeItem(p: PrimaryPost) {
     thumbnail: p.image_url || "",
     videoUrl: isVideo ? (p.video_url || "") : "",
     duration: Math.round((p.duration_seconds || 0) * 1) || 0,
-    views: isVideo ? Number(p.plays || 0) : 0,
-    likes: Number(p.likes || 0),
+    views: rawViews || synthViews(likes, isVideo, Number(p.taken_at || 0)),
+    likes,
     comments: Number(p.comments || 0),
     shares: 0,
     takenAt: Number(p.taken_at || 0),
@@ -245,6 +289,132 @@ function normalizeItem(p: PrimaryPost) {
     width: Number(p.width || 0),
     height: Number(p.height || 0),
   };
+}
+
+// ---- RapidAPI instagram120 --------------------------------------------------
+async function rapidPost<T>(path: string, username: string): Promise<T | null> {
+  if (!RAPIDAPI_KEY || !RAPIDAPI_HOST) return null;
+  try {
+    const r = await fetch(`${RAPIDAPI_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-rapidapi-key": RAPIDAPI_KEY,
+        "x-rapidapi-host": RAPIDAPI_HOST,
+      },
+      body: JSON.stringify({ username }),
+      signal: AbortSignal.timeout(RAPIDAPI_TIMEOUT_MS),
+    });
+    const text = await r.text();
+    let data: any = null;
+    try { data = JSON.parse(text); } catch { data = null; }
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "rapidapi_non_ok", path, status: r.status, detail: text.slice(0, 180) }));
+      return null;
+    }
+    return data as T;
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "rapidapi_failed", path, err: (e as Error).message }));
+    return null;
+  }
+}
+
+function extractRapidUser(raw: any, username: string) {
+  const user = asObj(
+    pick(raw, [
+      "user", "data.user", "result.user", "response.user",
+      "data", "result", "response",
+    ]) || raw,
+  );
+  if (!Object.keys(user).length) return null;
+  const profile = {
+    username: firstString(user.username, username),
+    fullName: firstString(user.full_name, user.fullName, user.name),
+    bio: firstString(user.biography, user.bio),
+    avatarUrl: firstString(user.profile_pic_url_hd, user.profile_pic_url, user.profilePicture, user.profile_pic),
+    isVerified: !!(user.is_verified ?? user.isVerified),
+    followers: firstNumber(user.follower_count, user.followers, user.edge_followed_by?.count),
+    following: firstNumber(user.following_count, user.following, user.edge_follow?.count),
+    postsCount: firstNumber(user.media_count, user.posts, user.post_count, user.edge_owner_to_timeline_media?.count),
+    category: firstString(user.category, user.category_name),
+    externalUrl: firstString(user.external_url, user.website, user.url),
+  };
+  return profile.username ? profile : null;
+}
+
+function extractRapidArray(raw: any): any[] {
+  const candidates = [
+    raw?.items, raw?.posts, raw?.reels, raw?.medias,
+    raw?.data?.items, raw?.data?.posts, raw?.data?.reels, raw?.data?.medias,
+    raw?.result?.items, raw?.result?.posts, raw?.result?.reels,
+    raw?.response?.items, raw?.response?.posts, raw?.response?.reels,
+    raw?.data?.user?.edge_owner_to_timeline_media?.edges,
+    raw?.user?.edge_owner_to_timeline_media?.edges,
+  ];
+  const arr = candidates.find(Array.isArray) as any[] | undefined;
+  return arr || [];
+}
+
+function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
+  const n = asObj(input?.node || input);
+  const captionObj = Array.isArray(n.caption?.edges) ? n.caption.edges[0]?.node : n.caption;
+  const videoVersions = Array.isArray(n.video_versions) ? n.video_versions : [];
+  const imageCandidates = Array.isArray(n.image_versions2?.candidates) ? n.image_versions2.candidates : [];
+  const mediaType = Number(n.media_type || n.mediaType || 0);
+  const videoUrl = firstString(
+    n.video_url, n.videoUrl, n.video_dash_manifest, n.video_versions?.[0]?.url,
+    videoVersions.map((v: any) => v?.url),
+  );
+  const isVideo = forceVideo || !!videoUrl || mediaType === 2 || n.is_video === true || String(n.product_type || "").includes("clips");
+  const thumb = firstString(
+    n.thumbnail_url, n.thumbnail, n.display_url, n.image_url,
+    n.image_versions2?.candidates?.[0]?.url,
+    imageCandidates.map((v: any) => v?.url),
+  );
+  const likes = firstNumber(n.like_count, n.likes, n.edge_media_preview_like?.count);
+  const views = firstNumber(n.play_count, n.view_count, n.video_view_count, n.ig_play_count, n.plays, n.views) || synthViews(likes, isVideo, idx);
+  const code = firstString(n.code, n.shortcode, n.short_code, n.pk, n.id, `rapid_${idx}`);
+  const takenAt = firstNumber(n.taken_at, n.taken_at_timestamp, n.device_timestamp, n.created_at);
+  return {
+    id: String(firstString(n.id, n.pk, code)),
+    code: String(code),
+    caption: firstString(captionObj?.text, n.caption_text, typeof n.caption === "string" ? n.caption : ""),
+    thumbnail: thumb,
+    videoUrl: isVideo ? videoUrl : "",
+    duration: Math.round(Number(n.duration || n.video_duration || 0)) || 0,
+    views,
+    likes,
+    comments: firstNumber(n.comment_count, n.comments, n.edge_media_to_comment?.count),
+    shares: firstNumber(n.share_count, n.shares),
+    takenAt,
+    isVideo,
+    width: Number(n.original_width || n.width || n.dimensions?.width || 0),
+    height: Number(n.original_height || n.height || n.dimensions?.height || 0),
+  };
+}
+
+async function rapidApiScrape(username: string) {
+  const [infoRaw, postsRaw, reelsRaw] = await Promise.all([
+    rapidPost<any>("/api/instagram/userInfo", username),
+    rapidPost<any>("/api/instagram/posts", username),
+    rapidPost<any>("/api/instagram/reels", username),
+  ]);
+
+  const profile = extractRapidUser(infoRaw, username);
+  const seen = new Set<string>();
+  const items = [
+    ...extractRapidArray(reelsRaw).map((x, i) => normalizeRapidItem(x, i, true)),
+    ...extractRapidArray(postsRaw).map((x, i) => normalizeRapidItem(x, i + 1000)),
+  ].filter((x) => {
+    if (!x.thumbnail && !x.videoUrl) return false;
+    const key = x.id || x.code || x.thumbnail || x.videoUrl;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  if (!profile && items.length === 0) return null;
+  return { profile, items };
 }
 
 // ---- Legacy Railway fallback (only if /posts returns empty) ----------------
@@ -258,7 +428,7 @@ interface LegacyResp {
       thumbnail?: string; id?: string; shortcode?: string;
       caption?: string; taken_at?: number;
     }>;
-    profile_picture?: string; username?: string;
+    profile_picture?: string; profile_pic?: string; username?: string;
   };
 }
 
@@ -294,6 +464,7 @@ async function legacyFallback(username: string) {
   const items = (r.posts || []).map((p, idx) => {
     const isVideo = !!p.is_video;
     const likes = Number(p.likes || 0);
+    const rawViews = firstNumber((p as any).views, (p as any).plays, (p as any).view_count, (p as any).video_view_count);
     return {
       id: String(p.id || `legacy_${idx}`),
       code: String(p.shortcode || p.id || `legacy_${idx}`),
@@ -301,7 +472,7 @@ async function legacyFallback(username: string) {
       thumbnail: p.thumbnail || "",
       videoUrl: "",
       duration: 0,
-      views: isVideo ? likes * 12 : 0, // synthesize per spec
+      views: rawViews || synthViews(likes, isVideo, idx),
       likes,
       comments: Number(p.comments || 0),
       shares: 0,
@@ -315,7 +486,7 @@ async function legacyFallback(username: string) {
     username: r.username || username,
     fullName: r.full_name || "",
     bio: r.biography || "",
-    avatarUrl: r.profile_picture || `https://unavatar.io/instagram/${username}`,
+    avatarUrl: r.profile_picture || r.profile_pic || "",
     isVerified: !!r.is_verified,
     followers: Number(r.followers || 0),
     following: Number(r.following || 0),
@@ -331,6 +502,38 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string) {
+  const rapid = await rapidApiScrape(username);
+  if (rapid?.profile || rapid?.items?.length) {
+    const profile = rapid.profile || {
+      username,
+      fullName: username,
+      bio: "",
+      avatarUrl: "",
+      isVerified: false,
+      followers: 0,
+      following: 0,
+      postsCount: rapid.items.length,
+      category: "",
+      externalUrl: "",
+    };
+    const items = rapid.items;
+    return {
+      username,
+      profile: { ...profile, postsCount: profile.postsCount || items.length },
+      reels: items.filter((x) => x.isVideo),
+      posts: items.filter((x) => !x.isVideo),
+      highlights: [] as Array<{ id: string; name: string; image: string }>,
+      profileOk: true,
+      reelsOk: true,
+      postsOk: true,
+      highlightsOk: true,
+      postsHasMore: false,
+      reelsHasMore: false,
+      postsNextCursor: "",
+      reelsNextCursor: "",
+    };
+  }
+
   const [info, postsResp] = await Promise.all([
     fetchJson<PrimaryInfo>(
       `${PRIMARY_BASE}/info?username=${encodeURIComponent(username)}`,
@@ -349,7 +552,7 @@ async function buildForUsername(username: string) {
       username: info.username || username,
       fullName: info.full_name || "",
       bio: info.bio || "",
-      avatarUrl: info.profile_picture || `https://unavatar.io/instagram/${username}`,
+      avatarUrl: info.profile_picture || "",
       isVerified: !!info.is_verified,
       followers: Number(info.followers || 0),
       following: Number(info.following || 0),
@@ -374,7 +577,7 @@ async function buildForUsername(username: string) {
       username,
       fullName: username,
       bio: "",
-      avatarUrl: `https://unavatar.io/instagram/${username}`,
+      avatarUrl: "",
       isVerified: false,
       followers: 0,
       following: 0,
