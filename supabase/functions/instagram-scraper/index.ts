@@ -263,12 +263,34 @@ interface LegacyResp {
 }
 
 async function legacyFallback(username: string) {
-  const data = await fetchJson<LegacyResp>(
-    `${LEGACY_URL}?username=${encodeURIComponent(username)}`,
-    LEGACY_TIMEOUT_MS,
-  );
+  // Railway endpoint returns HTTP 404 even when the body contains a valid
+  // `response` object, so we can't use fetchJson's r.ok gate here.
+  let data: LegacyResp | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(
+        `${LEGACY_URL}?username=${encodeURIComponent(username)}`,
+        {
+          headers: {
+            Accept: "application/json",
+            "User-Agent": "Mozilla/5.0 (compatible; IGScraper/1.0)",
+          },
+          signal: AbortSignal.timeout(LEGACY_TIMEOUT_MS),
+        },
+      );
+      const text = await r.text();
+      try {
+        data = JSON.parse(text) as LegacyResp;
+      } catch {
+        data = null;
+      }
+      if (data?.response) break;
+    } catch {
+      // retry once
+    }
+  }
   const r = data?.response;
-  if (!r) return null;
+  if (!r || (!r.username && !(r.posts && r.posts.length))) return null;
   const items = (r.posts || []).map((p, idx) => {
     const isVideo = !!p.is_video;
     const likes = Number(p.likes || 0);
