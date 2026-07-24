@@ -136,9 +136,6 @@ const PostCard = ({ post }: PostCardProps) => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="rounded-lg bg-[hsl(var(--ig-blue))] px-4 py-[5px] text-[13px] font-semibold text-white active:opacity-80 transition-opacity">
-              Follow
-            </button>
             <button className="text-foreground p-1 active:opacity-50 transition-opacity">
               <MoreHorizontal size={20} />
             </button>
