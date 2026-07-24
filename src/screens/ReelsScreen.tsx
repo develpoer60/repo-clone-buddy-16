@@ -135,7 +135,7 @@ const ReelCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
+  
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showDoubleTapHeart, setShowDoubleTapHeart] = useState(false);
   const [likeAnimating, setLikeAnimating] = useState(false);
