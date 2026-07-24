@@ -135,7 +135,7 @@ const ReelCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
+  
   const [showFullCaption, setShowFullCaption] = useState(false);
   const [showDoubleTapHeart, setShowDoubleTapHeart] = useState(false);
   const [likeAnimating, setLikeAnimating] = useState(false);
@@ -388,18 +388,6 @@ const ReelCard = ({
             {reel.isVerified && (
               <VerifiedBadge size={13} className="text-[hsl(var(--ig-blue))]" />
             )}
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setFollowing(!following)}
-              className={cn(
-                "ml-1 rounded-lg border px-3 py-[3px] text-[12px] font-bold transition-all duration-200",
-                following
-                  ? "bg-white/20 border-white/30 text-white"
-                  : "bg-transparent border-white text-white"
-              )}
-            >
-              {following ? "Following" : "Follow"}
-            </motion.button>
           </div>
 
           <div className="text-[13px] text-white leading-[17px]">
