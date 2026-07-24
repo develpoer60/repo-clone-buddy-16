@@ -16,6 +16,8 @@ import ShareSheet from "@/components/ShareSheet";
 import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 import { loadFeedVideos, currentUser, mockAccounts } from "@/data/mockData";
 import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
+import { useDiscoverReels } from "@/lib/discoverFeed";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 interface Reel {
   id: string;
@@ -28,6 +30,7 @@ interface Reel {
   image: string;
   audio: string;
   videoUrl?: string;
+  isVerified?: boolean;
 }
 
 const defaultReels: Reel[] = [
@@ -478,6 +481,8 @@ const ReelsScreen = () => {
     loadCustomReels()
   );
 
+  const { reels: discoverReels, loading: discoverLoading } = useDiscoverReels();
+
   // Also load home feed videos and convert to reel format
   const feedVideoReels: Reel[] = loadFeedVideos().map((v) => ({
     id: `feed_${v.id}`,
@@ -492,7 +497,26 @@ const ReelsScreen = () => {
     videoUrl: v.videoUrl,
   }));
 
-  const allReels = [...feedVideoReels, ...customReels, ...defaultReels];
+  const discoverAsReels: Reel[] = discoverReels.map((r) => ({
+    id: r.id,
+    user: r.profile.username,
+    avatar: r.profile.avatar,
+    caption: r.caption,
+    likes: r.likes,
+    comments: r.comments,
+    shares: Math.max(0, Math.round(r.likes * 0.05)),
+    image: r.thumbnail,
+    audio: `Original audio · ${r.profile.username}`,
+    videoUrl: r.videoUrl,
+    isVerified: r.profile.isVerified,
+  }));
+
+  const allReels = [
+    ...feedVideoReels,
+    ...customReels,
+    ...discoverAsReels,
+    ...(discoverAsReels.length === 0 ? defaultReels : []),
+  ];
 
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -587,6 +611,11 @@ const ReelsScreen = () => {
           scrollBehavior: "smooth",
         }}
       >
+        {discoverLoading && allReels.length === 0 && (
+          <div className="flex items-center justify-center h-[100vh] text-white/70 text-sm">
+            Loading reels…
+          </div>
+        )}
         {allReels.map((reel, index) => (
           <div
             key={reel.id}
