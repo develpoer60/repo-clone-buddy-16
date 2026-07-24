@@ -385,6 +385,9 @@ const ReelCard = ({
             <span className="text-[14px] font-bold text-white">
               {reel.user}
             </span>
+            {reel.isVerified && (
+              <VerifiedBadge size={13} className="text-[hsl(var(--ig-blue))]" />
+            )}
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={() => setFollowing(!following)}
