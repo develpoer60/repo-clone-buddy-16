@@ -11,13 +11,13 @@ import PostCard from "@/components/PostCard";
 import VideoFeedCard from "@/components/VideoFeedCard";
 import {
   stories,
-  posts,
   currentUser,
   mockAccounts,
   loadFeedVideos,
   saveFeedVideo,
 } from "@/data/mockData";
-import type { FeedVideo } from "@/data/mockData";
+import type { FeedVideo, Post } from "@/data/mockData";
+import { useDiscoverFeed, type DiscoverPost } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
 import instagramLogo from "@/assets/instagram-wordmark.png";
 
@@ -101,6 +101,27 @@ const HomeScreen = () => {
     loadFeedVideos()
   );
 
+  const { posts: discoverPosts, loading: discoverLoading } = useDiscoverFeed();
+
+  // Map real Instagram posts → the shape PostCard expects
+  const mappedPosts: Post[] = useMemo(
+    () =>
+      discoverPosts.map((p: DiscoverPost) => ({
+        id: p.id,
+        username: p.profile.username,
+        avatar: p.profile.avatar,
+        image: p.thumbnail,
+        caption: p.caption,
+        likes: p.likes,
+        comments: p.comments,
+        timeAgo: p.timeAgo,
+        isVerified: p.profile.isVerified,
+        videoUrl: p.videoUrl,
+        isVideo: !!p.videoUrl,
+      })),
+    [discoverPosts]
+  );
+
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   const dmPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,7 +184,7 @@ const HomeScreen = () => {
   // Merge videos & posts for the feed - videos come between posts
   const feedItems = useMemo(() => {
     const items: Array<
-      | { type: "post"; data: (typeof posts)[0]; key: string }
+      | { type: "post"; data: Post; key: string }
       | { type: "video"; data: FeedVideo; key: string }
     > = [];
 
@@ -172,13 +193,13 @@ const HomeScreen = () => {
       items.push({ type: "video", data: v, key: `v_${v.id}` });
     });
 
-    // Then all regular image posts follow
-    posts.forEach((p) => {
+    // Real Instagram posts from curated discover feed
+    mappedPosts.forEach((p) => {
       items.push({ type: "post", data: p, key: `p_${p.id}` });
     });
 
     return items;
-  }, [feedVideos]);
+  }, [feedVideos, mappedPosts]);
 
   return (
     <div className="pb-16">
@@ -254,11 +275,25 @@ const HomeScreen = () => {
 
       {/* Feed - videos + posts */}
       <div>
+        {discoverLoading && mappedPosts.length === 0 && feedVideos.length === 0 && (
+          <div className="flex flex-col gap-6 px-3 py-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded-full shimmer" />
+                  <div className="h-3 w-32 rounded shimmer" />
+                </div>
+                <div className="aspect-square w-full shimmer rounded" />
+                <div className="h-3 w-2/3 rounded shimmer" />
+              </div>
+            ))}
+          </div>
+        )}
         {feedItems.map((item) =>
           item.type === "video" ? (
             <VideoFeedCard key={item.key} video={item.data as FeedVideo} />
           ) : (
-            <PostCard key={item.key} post={item.data as (typeof posts)[0]} />
+            <PostCard key={item.key} post={item.data as Post} />
           )
         )}
       </div>
