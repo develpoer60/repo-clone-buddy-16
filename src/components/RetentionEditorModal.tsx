@@ -246,8 +246,8 @@ const RetentionEditorModal = ({
                     onTouchMove={handlePointerMove}
                     onTouchEnd={handlePointerUp}
                 >
-                    {/* Grid lines - fixed evenly-spaced ticks */}
-                    {[0, 25, 50, 75, 100].map(tick => (
+                    {/* Grid lines - 3 ticks so labels never overlap */}
+                    {[0, 50, 100].map(tick => (
                         <g key={tick}>
                             <line x1={PL} y1={valToY(tick)} x2={CW - PR} y2={valToY(tick)}
                                 stroke="hsl(var(--border))" strokeOpacity={0.3} strokeWidth={0.5} />
