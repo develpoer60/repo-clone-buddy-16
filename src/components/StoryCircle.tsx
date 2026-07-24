@@ -9,7 +9,7 @@ interface StoryCircleProps {
 
 const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
   <button
-    className="flex flex-col items-center gap-1 min-w-[88px] active:scale-95 transition-transform duration-150"
+    className="flex flex-col items-center gap-1.5 min-w-[112px] active:scale-95 transition-transform duration-150"
     onClick={onClick}
   >
     <div className="relative">
@@ -25,7 +25,7 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
           <img
             src={story.avatar}
             alt={story.username}
-            className="h-[76px] w-[76px] rounded-full object-cover"
+            className="h-[96px] w-[96px] rounded-full object-cover"
           />
         </div>
       </div>
@@ -41,7 +41,7 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
       )}
     </div>
     <span className={cn(
-      "w-[88px] truncate text-center text-[12px]",
+      "w-[112px] truncate text-center text-[12px]",
       story.isLive ? "text-[hsl(var(--ig-like))] font-medium" : "text-foreground"
     )}>
       {story.username}
