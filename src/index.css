@@ -136,7 +136,7 @@ body {
   }
 
   .story-ring {
-    background: linear-gradient(45deg, #FFD600, #FF70A6);
+    background: linear-gradient(to bottom, #FF70A6, #FFD600);
     padding: 2.5px;
     border-radius: 9999px;
   }
