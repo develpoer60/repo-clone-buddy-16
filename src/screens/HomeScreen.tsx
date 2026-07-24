@@ -10,14 +10,18 @@ import StoryViewer from "@/components/StoryViewer";
 import PostCard from "@/components/PostCard";
 import VideoFeedCard from "@/components/VideoFeedCard";
 import {
-  stories,
+  stories as mockStories,
   currentUser,
   mockAccounts,
   loadFeedVideos,
   saveFeedVideo,
 } from "@/data/mockData";
-import type { FeedVideo, Post } from "@/data/mockData";
-import { useDiscoverFeed, type DiscoverPost } from "@/lib/discoverFeed";
+import type { FeedVideo, Post, Story } from "@/data/mockData";
+import {
+  useDiscoverFeed,
+  useDiscoverStories,
+  type DiscoverPost,
+} from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
 import instagramLogo from "@/assets/instagram-wordmark.png";
 
@@ -102,6 +106,25 @@ const HomeScreen = () => {
   );
 
   const { posts: discoverPosts, loading: discoverLoading } = useDiscoverFeed();
+  const { stories: discoverStories } = useDiscoverStories();
+
+  // Merge stories: "Your story" (own) always first, then real discover accounts.
+  // Fall back to mock stories until discover is available.
+  const stories: Story[] = useMemo(() => {
+    const own = mockStories.find((s) => s.isOwn);
+    const ownEntry: Story[] = own ? [own] : [];
+    if (discoverStories.length === 0) {
+      return ownEntry.concat(mockStories.filter((s) => !s.isOwn));
+    }
+    return ownEntry.concat(
+      discoverStories.map((s) => ({
+        id: s.id,
+        username: s.username,
+        avatar: s.avatar,
+        hasStory: true,
+      })),
+    );
+  }, [discoverStories]);
 
   // Map real Instagram posts → the shape PostCard expects
   const mappedPosts: Post[] = useMemo(

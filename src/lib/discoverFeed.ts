@@ -239,3 +239,96 @@ export function useDiscoverReels() {
 
   return { reels, loading, error };
 }
+
+// ─── Stories ────────────────────────────────────────────────────────────────
+export interface DiscoverStory {
+  id: string;
+  username: string;
+  avatar: string;
+  hasStory: true;
+  isVerified?: boolean;
+}
+
+const STORIES_CACHE_KEY = "discover_stories_v2";
+
+interface StoriesCache {
+  fetchedAt: number;
+  stories: DiscoverStory[];
+}
+
+const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
+  const byUser = new Map<string, DiscoverStory>();
+  const collect = (profile: DiscoverProfile) => {
+    const u = profile.username.toLowerCase();
+    if (byUser.has(u)) return;
+    byUser.set(u, {
+      id: `story_${u}`,
+      username: profile.username,
+      avatar: profile.avatar,
+      hasStory: true,
+      isVerified: profile.isVerified,
+    });
+  };
+  cache.posts.forEach((p) => collect(p.profile));
+  cache.reels.forEach((r) => collect(r.profile));
+  // Preserve curated order when possible
+  const orderIdx = new Map(
+    DISCOVER_USERNAMES.map((u, i) => [u.toLowerCase(), i] as const),
+  );
+  return Array.from(byUser.values()).sort(
+    (a, b) =>
+      (orderIdx.get(a.username.toLowerCase()) ?? 99) -
+      (orderIdx.get(b.username.toLowerCase()) ?? 99),
+  );
+};
+
+async function loadDiscoverStories(): Promise<DiscoverStory[]> {
+  try {
+    const raw = localStorage.getItem(STORIES_CACHE_KEY);
+    if (raw) {
+      const cached: StoriesCache = JSON.parse(raw);
+      if (
+        cached &&
+        Date.now() - cached.fetchedAt < CACHE_TTL_MS &&
+        cached.stories?.length
+      ) {
+        return cached.stories;
+      }
+    }
+  } catch {}
+
+  const data = await loadDiscover();
+  const stories = buildStoriesFromCache(data);
+  try {
+    localStorage.setItem(
+      STORIES_CACHE_KEY,
+      JSON.stringify({ fetchedAt: Date.now(), stories } satisfies StoriesCache),
+    );
+  } catch {}
+  return stories;
+}
+
+export function useDiscoverStories() {
+  const [stories, setStories] = useState<DiscoverStory[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const all = await loadDiscoverStories();
+        if (cancelled) return;
+        setStories(seededShuffle(all, dailySeed() + 13));
+      } catch (e) {
+        console.warn("[discover] stories failed", e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { stories, loading };
+}
