@@ -47,7 +47,7 @@ body {
     --input: 0 0% 90%;
     --ring: 0 0% 4%;
     --radius: 0.75rem;
-    --ig-gradient: linear-gradient(45deg, hsl(37 97% 55%), hsl(350 80% 55%), hsl(280 70% 50%));
+    --ig-gradient: linear-gradient(45deg, hsl(45 100% 72%), hsl(340 90% 62%), hsl(270 75% 58%), hsl(240 70% 60%));
     --ig-blue: 204 93% 54%;
     --ig-like: 0 100% 50%;
     --sidebar-background: 0 0% 98%;
