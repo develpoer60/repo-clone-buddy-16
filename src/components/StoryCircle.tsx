@@ -16,16 +16,16 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
       <div className={cn(
         "rounded-full",
         story.isOwn
-          ? "border-[3.5px] border-muted-foreground/40 bg-background p-[2px]"
+          ? "border-[2.5px] border-muted-foreground/40 bg-background p-[2.5px]"
           : story.isLive
-            ? "bg-gradient-to-br from-[#962FBF] via-[#D62976] via-[#FA7E1E] to-[#FEDA75] p-[3.5px]"
-            : "story-ring p-[3.5px]"
+            ? "bg-gradient-to-br from-[hsl(280,70%,50%)] via-[hsl(350,80%,55%)] to-[hsl(37,97%,55%)] p-[3px]"
+            : "story-ring p-[3px]"
       )}>
-        <div className="rounded-full bg-background p-[1.5px]">
+        <div className="rounded-full bg-background p-[2px]">
           <img
             src={story.avatar}
             alt={story.username}
-            className="h-[74px] w-[74px] rounded-full object-cover"
+            className="h-[76px] w-[76px] rounded-full object-cover"
           />
         </div>
       </div>
@@ -35,7 +35,7 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
         </div>
       )}
       {story.isLive && (
-        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-gradient-to-r from-[#D62976] to-[#962FBF] px-[5px] py-[1px] text-[9px] font-bold text-white uppercase tracking-wide border-[1.5px] border-background">
+        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-gradient-to-r from-[hsl(350,80%,55%)] to-[hsl(280,70%,50%)] px-[5px] py-[1px] text-[9px] font-bold text-white uppercase tracking-wide border-[1.5px] border-background">
           Live
         </div>
       )}
