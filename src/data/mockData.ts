@@ -25,6 +25,8 @@ export interface Post {
   location?: string;
   videoUrl?: string;
   isVideo?: boolean;
+  reposts?: number;
+  shares?: number;
 }
 
 export interface ExploreItem {
