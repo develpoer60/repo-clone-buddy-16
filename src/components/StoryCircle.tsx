@@ -18,7 +18,7 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
         story.isOwn
           ? "border-[2.5px] border-muted-foreground/40 bg-background p-[2.5px]"
           : story.isLive
-            ? "bg-gradient-to-b from-[#FF70A6] to-[#FFD600] p-[3px]"
+            ? "bg-gradient-to-bl from-[#FF70A6] via-[#FF70A6] to-[#FFD600] p-[3px]"
             : "story-ring p-[3px]"
       )}>
         <div className="rounded-full bg-background p-[2px]">
@@ -35,7 +35,7 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
         </div>
       )}
       {story.isLive && (
-        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-gradient-to-r from-[#FF70A6] to-[#FFD600] px-[5px] py-[1px] text-[9px] font-bold text-white uppercase tracking-wide border-[1.5px] border-background">
+        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-gradient-to-bl from-[#FF70A6] via-[#FF70A6] to-[#FFD600] px-[5px] py-[1px] text-[9px] font-bold text-white uppercase tracking-wide border-[1.5px] border-background">
           Live
         </div>
       )}
