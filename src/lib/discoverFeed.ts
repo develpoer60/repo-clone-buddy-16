@@ -253,7 +253,7 @@ export interface DiscoverStory {
   isVerified?: boolean;
 }
 
-const STORIES_CACHE_KEY = "discover_stories_v2";
+const STORIES_CACHE_KEY = "discover_stories_v3_celebs";
 
 interface StoriesCache {
   fetchedAt: number;
