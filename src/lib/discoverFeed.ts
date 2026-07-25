@@ -20,7 +20,8 @@ export const DISCOVER_USERNAMES = [
 ];
 
 const CACHE_KEY = "discover_feed_v3_celebs";
-const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// Cache for 1 year — load once per device, never re-hit the API automatically.
+const CACHE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
 export interface DiscoverProfile {
   username: string;
