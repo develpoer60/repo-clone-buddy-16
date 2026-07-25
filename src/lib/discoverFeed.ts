@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { fetchInstagramData, proxyIgImage } from "@/lib/instagramApi";
 
 export const DISCOVER_USERNAMES = [
+  "selenagomez",
+  "therock",
+  "kyliejenner",
+  "arianagrande",
+  "kimkardashian",
   "mrbeast",
   "realdonaldtrump",
   "cristiano",
@@ -19,7 +24,7 @@ export const DISCOVER_USERNAMES = [
   "ahsaaschanna_",
 ];
 
-const CACHE_KEY = "discover_feed_v3_celebs";
+const CACHE_KEY = "discover_feed_v4_celebs";
 // Cache for 1 year — load once per device, never re-hit the API automatically.
 const CACHE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -254,7 +259,7 @@ export interface DiscoverStory {
   isVerified?: boolean;
 }
 
-const STORIES_CACHE_KEY = "discover_stories_v3_celebs";
+const STORIES_CACHE_KEY = "discover_stories_v4_celebs";
 
 interface StoriesCache {
   fetchedAt: number;
