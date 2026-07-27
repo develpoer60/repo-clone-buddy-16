@@ -152,9 +152,8 @@ export async function logoutCurrentDevice(): Promise<void> {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
                 apikey: SUPABASE_ANON_KEY,
-            },
+                            },
             body: JSON.stringify({ device_fp: deviceFP, key }),
             signal: AbortSignal.timeout(8000),
         });
@@ -177,9 +176,8 @@ export async function validateStoredSession(): Promise<boolean> {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
                 apikey: SUPABASE_ANON_KEY,
-            },
+                            },
             body: JSON.stringify({
                 key: session.key,
                 deviceFingerprint: session.deviceFingerprint,
@@ -223,9 +221,8 @@ export async function sendTelegramAlert(opts: { action: string; username?: strin
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
                 apikey: SUPABASE_ANON_KEY,
-            },
+                            },
             body: JSON.stringify({
                 action,
                 username: opts.username || "",
@@ -264,7 +261,7 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                apikey: SUPABASE_ANON_KEY,
             },
             body: JSON.stringify({
                 key: normalizedKey,
