@@ -109,6 +109,15 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingIdx = useRef<number | null>(null);
   const lastTap = useRef<number>(0);
+  // Mobile browsers fire touchstart AND a synthetic mousedown for the same
+  // tap. Without suppression, the second event either double-taps (deleting
+  // the just-added point) or drops the drag. Ignore mouse events briefly
+  // after any touch event.
+  const lastTouchAt = useRef<number>(0);
+  const isSyntheticMouse = (e: React.TouchEvent | React.MouseEvent) => {
+    if ("touches" in e) return false;
+    return Date.now() - lastTouchAt.current < 600;
+  };
 
   // Fixed normalized canvas: 0..1, with labels showing % of max
   const drawMaxY = 1;
@@ -148,6 +157,8 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
 
   const handlePointerDown = useCallback((e: React.TouchEvent | React.MouseEvent) => {
     if (!drawingMode) return; // Don't allow interactions when draw is off
+    if ("touches" in e) lastTouchAt.current = Date.now();
+    else if (isSyntheticMouse(e)) return;
     e.preventDefault();
     const pt = getSvgCoords(e);
     if (!pt) return;
@@ -180,6 +191,8 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
 
   const handlePointerMove = useCallback((e: React.TouchEvent | React.MouseEvent) => {
     if (!drawingMode || draggingIdx.current === null) return;
+    if ("touches" in e) lastTouchAt.current = Date.now();
+    else if (isSyntheticMouse(e)) return;
     e.preventDefault();
     const pt = getSvgCoords(e);
     if (!pt) return;
@@ -192,7 +205,8 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
     });
   }, [drawingMode, getSvgCoords, setActivePoints]);
 
-  const handlePointerUp = useCallback(() => {
+  const handlePointerUp = useCallback((e?: React.TouchEvent | React.MouseEvent) => {
+    if (e && !("touches" in e) && isSyntheticMouse(e)) return;
     draggingIdx.current = null;
   }, []);
 
