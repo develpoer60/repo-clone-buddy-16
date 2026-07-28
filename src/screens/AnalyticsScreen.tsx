@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronRight, Check, History, Gift, ArrowUpRight, Link2, Send } from "lucide-react";
+import { ArrowLeft, ChevronRight, ChevronDown, Check, History, Gift, ArrowUpRight, Link2, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import iconBestPractices from "@/assets/icon-bestpractices.png";
@@ -103,86 +103,95 @@ const AnalyticsScreen = () => {
 
       <div>
         {/* Insights Section */}
-        <div className="px-4 pt-5 pb-3">
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="text-[15px] font-bold text-foreground">Insights</h2>
+        <div className="px-4 pt-5 pb-4">
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="text-[16px] font-bold tracking-[-0.01em] text-foreground">Insights</h2>
             {isEditing ? (
-              <input 
-                className="text-[13px] text-muted-foreground bg-secondary rounded px-2 py-0.5 outline-none text-right w-28" 
-                value={data.dateRangeLabel} 
-                onChange={e => updateField('dateRangeLabel', e.target.value)} 
+              <input
+                className="text-[13px] text-muted-foreground bg-secondary rounded-full px-3 py-1 outline-none text-right w-32"
+                value={data.dateRangeLabel}
+                onChange={e => updateField('dateRangeLabel', e.target.value)}
               />
             ) : (
-              <span className="text-[13px] text-muted-foreground">{data.dateRangeLabel}</span>
+              <button className="flex items-center gap-1 bg-secondary/70 rounded-full pl-3 pr-2 py-1 active:scale-[0.97] transition-transform">
+                <span className="text-[13px] font-medium text-foreground">{data.dateRangeLabel}</span>
+                <ChevronDown size={14} strokeWidth={2.4} className="text-muted-foreground" />
+              </button>
             )}
           </div>
-          
-          {/* Thin line under insights header */}
-          <div className="h-px bg-border/60 mb-1" />
-          
-          <div>
-            {insightRows.map((row, i) => (
-              <div 
+
+          <div className="divide-y divide-border/40">
+            {insightRows.map((row) => (
+              <div
                 key={row.field}
-                onClick={() => !isEditing && row.route && navigate(row.route)} 
-                className="flex justify-between items-center h-[44px] cursor-pointer"
+                onClick={() => !isEditing && row.route && navigate(row.route)}
+                className="flex justify-between items-center h-[48px] -mx-4 px-4 cursor-pointer active:bg-secondary/40 transition-colors"
               >
-                <span className="text-[14px] text-foreground">{row.label}</span>
-                <div className="flex items-center gap-1">
+                <span className="text-[15px] text-foreground">{row.label}</span>
+                <div className="flex items-center gap-1.5">
                   {row.hasArrow && !isEditing && (
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-green-500">
-                      <line x1="10" y1="14" x2="18" y2="6" />
-                      <polyline points="12 6 18 6 18 12" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
+                      <line x1="8" y1="16" x2="17" y2="7" />
+                      <polyline points="10 7 17 7 17 14" />
                     </svg>
                   )}
                   {isEditing ? (
-                    <input 
-                      className="bg-secondary rounded px-2 py-0.5 w-20 text-right font-semibold text-[14px] outline-none text-foreground" 
-                      value={row.value} 
-                      onChange={e => updateField(row.field, e.target.value)} 
+                    <input
+                      className="bg-secondary rounded px-2 py-0.5 w-20 text-right font-semibold text-[15px] outline-none text-foreground"
+                      value={row.value}
+                      onChange={e => updateField(row.field, e.target.value)}
                     />
                   ) : (
-                    <span className="text-[14px] font-semibold text-foreground">{row.value}</span>
+                    <span className="text-[15px] font-semibold tabular-nums text-foreground">{row.value}</span>
                   )}
-                  <ChevronRight size={15} className="text-muted-foreground/60" strokeWidth={2} />
+                  <ChevronRight size={16} className="text-muted-foreground/50" strokeWidth={2.2} />
                 </div>
               </div>
             ))}
           </div>
+
+          {!isEditing && (
+            <button
+              onClick={() => navigate('/analytics/views')}
+              className="mt-4 w-full h-[36px] rounded-lg bg-secondary/70 text-[14px] font-semibold text-foreground active:bg-secondary transition-colors"
+            >
+              See all insights
+            </button>
+          )}
         </div>
 
         {/* Thick separator */}
-        <div className="h-[6px] bg-secondary/50" />
+        <div className="h-[8px] bg-secondary/40" />
 
         {/* Your tools Section */}
-        <div className="px-4 pt-4 pb-2">
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="text-[15px] font-bold text-foreground">Your tools</h2>
-            <button className="text-[14px] text-[#0095f6] font-semibold">See all</button>
+        <div className="px-4 pt-4 pb-3">
+          <div className="flex justify-between items-center mb-1">
+            <h2 className="text-[16px] font-bold tracking-[-0.01em] text-foreground">Your tools</h2>
+            <button className="text-[14px] text-[#0095f6] font-semibold active:opacity-60">See all</button>
           </div>
 
           <div>
             {toolItems.map((tool, i) => (
-              <div key={i} className="flex items-center gap-4 h-[52px]">
+              <div key={i} className="flex items-center gap-4 min-h-[56px] py-1 -mx-4 px-4 active:bg-secondary/40 transition-colors cursor-pointer">
                 <div className="text-foreground w-[28px] flex items-center justify-center shrink-0">
                   {tool.icon}
                 </div>
                 <div className="flex-1 flex items-center justify-between min-w-0">
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[14px] text-foreground">{tool.label}</span>
+                    <span className="text-[15px] text-foreground leading-tight">{tool.label}</span>
                     {tool.subtitle && (
-                      <span className="text-[12px] text-muted-foreground leading-tight mt-0.5 truncate">
+                      <span className="text-[12.5px] text-muted-foreground leading-snug mt-0.5 truncate">
                         {tool.subtitle}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 ml-2 shrink-0">
                     {tool.badge && (
-                      <span className="bg-[#4F46E5] text-white text-[11px] font-bold px-2 py-[1px] rounded-full">
+                      <span className="bg-[#4F46E5] text-white text-[11px] font-bold px-2 py-[1.5px] rounded-full">
                         {tool.badge}
                       </span>
                     )}
-                    <ChevronRight size={15} className="text-muted-foreground/60" strokeWidth={2} />
+                    <ChevronRight size={16} className="text-muted-foreground/50" strokeWidth={2.2} />
                   </div>
                 </div>
               </div>
@@ -191,26 +200,27 @@ const AnalyticsScreen = () => {
         </div>
 
         {/* Thick separator */}
-        <div className="h-[6px] bg-secondary/50" />
+        <div className="h-[8px] bg-secondary/40" />
 
         {/* Tips and resources */}
-        <div className="px-4 pt-4 pb-6">
-          <h2 className="text-[15px] font-bold text-foreground mb-2">Tips and resources</h2>
+        <div className="px-4 pt-4 pb-8">
+          <h2 className="text-[16px] font-bold tracking-[-0.01em] text-foreground mb-1">Tips and resources</h2>
           <div>
             {tipItems.map((tip, i) => (
-              <div key={i} className="flex items-center gap-4 h-[52px]">
+              <div key={i} className="flex items-center gap-4 h-[56px] -mx-4 px-4 active:bg-secondary/40 transition-colors cursor-pointer">
                 <div className="text-foreground w-[28px] flex items-center justify-center shrink-0">
                   {tip.icon}
                 </div>
                 <div className="flex-1 flex items-center justify-between">
-                  <span className="text-[14px] text-foreground">{tip.label}</span>
-                  <ChevronRight size={15} className="text-muted-foreground/60" strokeWidth={2} />
+                  <span className="text-[15px] text-foreground">{tip.label}</span>
+                  <ChevronRight size={16} className="text-muted-foreground/50" strokeWidth={2.2} />
                 </div>
               </div>
             ))}
           </div>
         </div>
       </div>
+
 
       <AnimatePresence>
         {isEditing && (
