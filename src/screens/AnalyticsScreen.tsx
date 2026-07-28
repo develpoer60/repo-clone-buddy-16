@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronRight, Check, History, Gift, ArrowUpRight, Link2, Send } from "lucide-react";
+import { ArrowLeft, ChevronRight, ChevronDown, Check, History, Gift, ArrowUpRight, Link2, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import iconBestPractices from "@/assets/icon-bestpractices.png";
