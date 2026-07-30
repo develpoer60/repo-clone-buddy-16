@@ -151,15 +151,11 @@ const chipIcon = (name: string) => {
     case "Likes":
       return <Heart size={15} strokeWidth={2} />;
     case "Comments":
-      return <MessageCircle size={15} strokeWidth={2} />;
+      return <MessageCircle size={15} strokeWidth={2} className="-scale-x-100" />;
     case "Reposts":
       return <RepostIcon size={15} />;
     case "Shares":
-      return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 6h16l-8 12z" />
-        </svg>
-      );
+      return <InstagramShareIcon size={15} />;
     case "Saves":
       return <Bookmark size={15} strokeWidth={2} />;
     case "Replies":
