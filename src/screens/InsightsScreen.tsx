@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import RepostIcon from "@/components/icons/RepostIcon";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import ContentListSkeleton from "@/components/ContentListSkeleton";
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
@@ -272,12 +273,20 @@ const InsightsScreen = () => {
   const [contentChip, setContentChip] = useState("Views");
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
 
   useEffect(() => {
     const t = setTimeout(() => setIsLoading(false), 500);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (tab !== "content") return;
+    setContentLoading(true);
+    const t = setTimeout(() => setContentLoading(false), 450);
+    return () => clearTimeout(t);
+  }, [tab, contentChip]);
 
   useEffect(() => {
     void usernameVersion;
@@ -621,42 +630,46 @@ const InsightsScreen = () => {
             ))}
           </div>
 
-          <div>
-            {contentList.map((item, i) => (
-              <div key={i} className="flex items-start gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-                <div className="w-[48px] sm:w-[52px] h-[62px] sm:h-[68px] rounded-[4px] overflow-hidden bg-secondary shrink-0">
-                  {item.thumbnail && <img src={item.thumbnail} alt="" className="w-full h-full object-cover" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
-                    <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+          {contentLoading ? (
+            <ContentListSkeleton />
+          ) : (
+            <div>
+              {contentList.map((item, i) => (
+                <div key={i} className="flex items-start gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
+                  <div className="w-[48px] sm:w-[52px] h-[62px] sm:h-[68px] rounded-[4px] overflow-hidden bg-secondary shrink-0">
+                    {item.thumbnail && <img src={item.thumbnail} alt="" className="w-full h-full object-cover" />}
                   </div>
-                  <div className="flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5 gap-y-1 mt-2 text-muted-foreground">
-                    <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                      <Heart size={14} strokeWidth={1.8} /> {item.likes}
-                    </span>
-                    <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                      <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
-                    </span>
-                    <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                      <RepostIcon size={14} /> {item.reposts}
-                    </span>
-                    <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                      <InstagramShareIcon size={14} /> {item.shares}
-                    </span>
-                    <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                      <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
-                    </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline gap-2">
+                      <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
+                      <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                    </div>
+                    <div className="flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5 gap-y-1 mt-2 text-muted-foreground">
+                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <Heart size={14} strokeWidth={1.8} /> {item.likes}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <RepostIcon size={14} /> {item.reposts}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <InstagramShareIcon size={14} /> {item.shares}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 pl-1 sm:pl-2">
+                    <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                    <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
                   </div>
                 </div>
-                <div className="text-right shrink-0 pl-1 sm:pl-2">
-                  <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
-                  <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
