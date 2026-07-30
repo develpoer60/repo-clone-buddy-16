@@ -403,7 +403,7 @@ const InsightsScreen = () => {
           ) : (
             <span className="text-[20px] font-bold">{data.contentFilter}</span>
           )}
-          <ChevronDown size={18} strokeWidth={2.5} />
+          
         </button>
         <button className="flex items-center gap-1.5 text-muted-foreground">
           {isEditing ? (
