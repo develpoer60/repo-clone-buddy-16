@@ -429,7 +429,9 @@ const InsightsScreen = () => {
         </button>
       </div>
 
-      {tab === "overview" && (
+      {tab === "overview" && contentLoading && <OverviewSkeleton />}
+
+      {tab === "overview" && !contentLoading && (
         <div>
           {/* Metric cards */}
           <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-4">
@@ -676,7 +678,9 @@ const InsightsScreen = () => {
         </div>
       )}
 
-      {tab === "audience" && (
+      {tab === "audience" && contentLoading && <AudienceSkeleton />}
+
+      {tab === "audience" && !contentLoading && (
         <div className="px-4 pb-8">
           {[
             { title: "Top countries", rows: data.topCountries, field: "topCountries" as const },
