@@ -28,6 +28,20 @@ interface BarRow {
   label: string;
 }
 
+interface ContentItemData {
+  thumbnail: string;
+  caption: string;
+  age: string;
+  likes: number;
+  comments: number;
+  reposts: number;
+  shares: number;
+  saves: number;
+  views: number;
+  reached: number;
+  follows: number;
+}
+
 interface InsightsData {
   dateRangeLabel: string;
   contentFilter: string;
@@ -51,6 +65,7 @@ interface InsightsData {
   ageRanges: { name: string; pct: number }[];
   gender: { name: string; pct: number }[];
   audienceFollowers: string;
+  contentItems?: ContentItemData[];
 
 }
 
@@ -212,8 +227,16 @@ const BarList = ({
 }) => (
   <div className="space-y-3">
     {rows.map((row, i) => (
-      <div key={row.name}>
-        <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+      <div key={i}>
+        {editing ? (
+          <input
+            className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
+            value={row.name}
+            onChange={(e) => onChange(rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)))}
+          />
+        ) : (
+          <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+        )}
         <div className="flex items-center gap-2">
           <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden flex">
             <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.followers))}%` }} />
@@ -326,10 +349,11 @@ const InsightsScreen = () => {
     return getInsightTopReels("follows", 6);
   }, [usernameVersion]);
 
-  const contentList = useMemo(() => {
+  const baseContentItems = useMemo<ContentItemData[]>(() => {
     void usernameVersion;
+    if (data.contentItems && data.contentItems.length) return data.contentItems;
     const reels = loadReelsData();
-    const items = reels.map((reel, index) => {
+    return reels.map((reel, index) => {
       const ins = reel.insights || ({} as any);
       const views = Number(ins.views) || 0;
       return {
@@ -346,11 +370,22 @@ const InsightsScreen = () => {
         follows: Number(ins.follows) || Math.max(0, Math.round(views / 12000)),
       };
     });
-    const metricOf = (i: (typeof items)[number]) =>
-      contentChip === "Accounts reached" ? i.reached : contentChip === "Follows" ? i.follows : i.views;
-    const sorted = contentChip === "Latest" ? items : [...items].sort((a, b) => metricOf(b) - metricOf(a));
-    return sorted.slice(0, 12).map((i) => ({ ...i, metric: metricOf(i) }));
-  }, [contentChip, usernameVersion]);
+  }, [data.contentItems, usernameVersion]);
+
+  const metricKey: "views" | "reached" | "follows" =
+    contentChip === "Accounts reached" ? "reached" : contentChip === "Follows" ? "follows" : "views";
+
+  const contentList = useMemo(() => {
+    const items = baseContentItems.map((item, index) => ({ ...item, index }));
+    const sorted = contentChip === "Latest" ? items : [...items].sort((a, b) => b[metricKey] - a[metricKey]);
+    return sorted.slice(0, 12).map((i) => ({ ...i, metric: i[metricKey] }));
+  }, [baseContentItems, contentChip, metricKey]);
+
+  const updateContentItem = (index: number, patch: Partial<ContentItemData>) =>
+    setData((prev) => ({
+      ...prev,
+      contentItems: baseContentItems.map((it, i) => (i === index ? { ...it, ...patch } : it)),
+    }));
 
   const metricLabel =
     contentChip === "Accounts reached" ? "Accounts reached" : contentChip === "Follows" ? "Follows" : "Views";
@@ -655,31 +690,65 @@ const InsightsScreen = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                      <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
-                      <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                      {isEditing ? (
+                        <input
+                          className="flex-1 min-w-0 bg-secondary rounded px-1 text-[15px] sm:text-[16px] text-foreground outline-none"
+                          value={item.caption}
+                          onChange={(e) => updateContentItem(item.index, { caption: e.target.value })}
+                        />
+                      ) : (
+                        <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
+                      )}
+                      {isEditing ? (
+                        <input
+                          className="w-10 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-muted-foreground outline-none shrink-0"
+                          value={item.age}
+                          onChange={(e) => updateContentItem(item.index, { age: e.target.value })}
+                        />
+                      ) : (
+                        <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                      )}
                     </div>
                     <div className="flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5 gap-y-1 mt-2 text-muted-foreground">
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <Heart size={14} strokeWidth={1.8} /> {item.likes}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <RepostIcon size={14} /> {item.reposts}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <InstagramShareIcon size={14} /> {item.shares}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
-                      </span>
+                      {([
+                        ["likes", <Heart key="l" size={14} strokeWidth={1.8} />],
+                        ["comments", <MessageCircle key="c" size={14} strokeWidth={1.8} className="-scale-x-100" />],
+                        ["reposts", <RepostIcon key="r" size={14} />],
+                        ["shares", <InstagramShareIcon key="s" size={14} />],
+                        ["saves", <Bookmark key="b" size={14} strokeWidth={1.8} />],
+                      ] as [keyof ContentItemData, JSX.Element][]).map(([field, icon]) => (
+                        <span key={String(field)} className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                          {icon}
+                          {isEditing ? (
+                            <input
+                              className="w-12 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-foreground outline-none"
+                              value={String(item[field])}
+                              onChange={(e) =>
+                                updateContentItem(item.index, { [field]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
+                              }
+                            />
+                          ) : (
+                            (item[field] as number)
+                          )}
+                        </span>
+                      ))}
                     </div>
                   </div>
                   <div className="text-right shrink-0 pl-1 sm:pl-2">
-                    <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                    {isEditing ? (
+                      <input
+                        className="w-16 bg-secondary rounded px-1 text-right text-[17px] sm:text-[19px] font-bold outline-none text-foreground"
+                        value={String(item[metricKey])}
+                        onChange={(e) =>
+                          updateContentItem(item.index, { [metricKey]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
+                        }
+                      />
+                    ) : (
+                      <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                    )}
                     <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
                   </div>
+
                 </div>
               ))}
             </div>
@@ -696,7 +765,15 @@ const InsightsScreen = () => {
           <div className="flex items-center justify-between">
             <h2 className="text-[22px] font-bold">Followers</h2>
             <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
-              {data.dateRangeLabel}
+              {isEditing ? (
+                <input
+                  className="w-20 bg-secondary rounded px-1 text-[17px] outline-none text-foreground"
+                  value={data.dateRangeLabel}
+                  onChange={(e) => update("dateRangeLabel", e.target.value)}
+                />
+              ) : (
+                data.dateRangeLabel
+              )}
               <ChevronDown size={17} strokeWidth={2.5} />
             </button>
           </div>
@@ -763,8 +840,21 @@ const InsightsScreen = () => {
               <h2 className="text-[19px] font-bold mb-4">{section.title}</h2>
               <div className="space-y-3">
                 {section.rows.map((row, i) => (
-                  <div key={row.name}>
-                    <p className="text-[13px] mb-1">{row.name}</p>
+                  <div key={i}>
+                    {isEditing ? (
+                      <input
+                        className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
+                        value={row.name}
+                        onChange={(e) =>
+                          update(
+                            section.field,
+                            section.rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)) as any
+                          )
+                        }
+                      />
+                    ) : (
+                      <p className="text-[13px] mb-1">{row.name}</p>
+                    )}
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                         <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} />
