@@ -21,7 +21,7 @@ import { loadProfileOverrides } from "@/data/mockData";
 const AnalyticsScreen = lazy(() => import("@/screens/AnalyticsScreen"));
 const ReelInsightsScreen = lazy(() => import("@/screens/ReelInsightsScreen"));
 const ReelDetailScreen = lazy(() => import("@/screens/ReelDetailScreen"));
-const ViewsDetailScreen = lazy(() => import("@/screens/ViewsDetailScreen"));
+const ViewsDetailScreen = lazy(() => import("@/screens/InsightsScreen"));
 const InteractionsDetailScreen = lazy(() => import("@/screens/InteractionsDetailScreen"));
 const FollowersDetailScreen = lazy(() => import("@/screens/FollowersDetailScreen"));
 const CreatorSettingsScreen = lazy(() => import("@/screens/CreatorSettingsScreen"));
