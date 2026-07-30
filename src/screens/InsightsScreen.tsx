@@ -374,7 +374,7 @@ const InsightsScreen = () => {
             <button onClick={() => navigate("/analytics")} className="text-foreground">
               <ArrowLeft size={26} strokeWidth={2} />
             </button>
-            <h1 className="text-[22px] font-bold leading-none" onDoubleClick={toggleEdit}>
+            <h1 className="text-[22px] font-bold leading-none cursor-pointer select-none" onClick={toggleEdit}>
               Insights
             </h1>
           </div>
