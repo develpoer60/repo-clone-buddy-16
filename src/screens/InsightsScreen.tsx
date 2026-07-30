@@ -282,10 +282,11 @@ const InsightsScreen = () => {
   }, []);
 
   useEffect(() => {
+    if (tab !== "content") return;
     setContentLoading(true);
     const t = setTimeout(() => setContentLoading(false), 450);
     return () => clearTimeout(t);
-  }, [contentChip]);
+  }, [tab, contentChip]);
 
   useEffect(() => {
     void usernameVersion;
