@@ -7,6 +7,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import RepostIcon from "@/components/icons/RepostIcon";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import ContentListSkeleton from "@/components/ContentListSkeleton";
+import OverviewSkeleton from "@/components/OverviewSkeleton";
+import AudienceSkeleton from "@/components/AudienceSkeleton";
+
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
@@ -282,11 +285,11 @@ const InsightsScreen = () => {
   }, []);
 
   useEffect(() => {
-    if (tab !== "content") return;
     setContentLoading(true);
     const t = setTimeout(() => setContentLoading(false), 450);
     return () => clearTimeout(t);
   }, [tab, contentChip]);
+
 
   useEffect(() => {
     void usernameVersion;
