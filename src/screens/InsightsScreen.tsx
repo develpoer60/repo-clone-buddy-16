@@ -11,8 +11,8 @@ import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getInsightTopReels, formatCompactMetric } from "@/lib/insightTopReels";
 import { loadReelsData } from "@/data/reelInsightsData";
 
-const PINK = "#E425C4";
-const PINK_LIGHT = "#F27BE0";
+const PINK = "#D500F9";
+const PINK_LIGHT = "#F583F0";
 
 type TabKey = "overview" | "content" | "audience";
 
@@ -205,18 +205,18 @@ const BarList = ({
   editing: boolean;
   onChange: (rows: BarRow[]) => void;
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-3">
     {rows.map((row, i) => (
       <div key={row.name}>
-        <p className="text-[15px] text-foreground mb-2">{row.name}</p>
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-[9px] rounded-full bg-secondary/70 overflow-hidden flex">
-            <div style={{ width: `${Math.max(0, Math.min(100, row.followers))}%`, background: PINK }} />
-            <div style={{ width: `${Math.max(0, Math.min(100, row.nonFollowers))}%`, background: PINK_LIGHT }} />
+        <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+        <div className="flex items-center gap-2">
+          <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden flex">
+            <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.followers))}%`, borderRadius: 0 }} />
+            <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, row.nonFollowers))}%`, background: PINK_LIGHT }} />
           </div>
           {editing ? (
             <input
-              className="w-16 bg-secondary rounded text-right text-[15px] font-semibold outline-none text-foreground px-1"
+              className="w-16 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground px-1"
               value={row.label}
               onChange={(e) => {
                 const next = rows.map((r, idx) => (idx === i ? { ...r, label: e.target.value } : r));
@@ -224,7 +224,7 @@ const BarList = ({
               }}
             />
           ) : (
-            <span className="text-[15px] font-semibold text-foreground min-w-[36px] text-right">{row.label}</span>
+            <span className="text-[13px] font-semibold text-foreground w-[42px] text-right">{row.label}</span>
           )}
         </div>
         {editing && (
@@ -675,14 +675,14 @@ const InsightsScreen = () => {
               <div className="space-y-3">
                 {section.rows.map((row, i) => (
                   <div key={row.name}>
-                    <p className="text-[15px] mb-1.5">{row.name}</p>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[9px] rounded-full bg-secondary/70 overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%`, background: PINK }} />
+                    <p className="text-[13px] mb-1">{row.name}</p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                        <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} />
                       </div>
                       {isEditing ? (
                         <DecimalInput
-                          className="w-16 bg-secondary rounded text-right text-[15px] font-semibold outline-none text-foreground px-1"
+                          className="w-16 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground px-1"
                           value={row.pct}
                           onChange={(v) =>
                             update(
@@ -692,7 +692,7 @@ const InsightsScreen = () => {
                           }
                         />
                       ) : (
-                        <span className="text-[15px] font-semibold min-w-[48px] text-right">{fmtPct(row.pct)}%</span>
+                        <span className="text-[13px] font-semibold min-w-[48px] text-right">{fmtPct(row.pct)}%</span>
                       )}
                     </div>
                   </div>
