@@ -89,6 +89,11 @@ const defaultData: InsightsData = {
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
+  followerGraph: [0, 1, 1, 2, 3, 3, 5, 8, 12, 18, 24, 29, 33, 36, 38, 41, 43, 45, 46, 47],
+  followerGraphStart: "Jun 28",
+  followerGraphMid: "Jul 12",
+  followerGraphEnd: "Jul 26",
+
   accountsReached: "2,730",
   viewsByType: bars([
     ["Reels", 8, 62, "3.8K"],
