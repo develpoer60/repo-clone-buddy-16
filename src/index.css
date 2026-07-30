@@ -124,10 +124,19 @@ body {
     background: var(--ig-gradient);
   }
 
-  /* Instagram analytics bar gradient - magenta to orange/gold */
+  /* Instagram analytics bar gradient - magenta to purple */
   .ig-bar-gradient {
-    background: linear-gradient(90deg, #E040FB 0%, #D500F9 100%);
+    background: linear-gradient(90deg, #E040FA 0%, #D502F9 100%);
     border-radius: 9999px;
+  }
+
+  /* Instagram analytics bar track */
+  .ig-bar-track {
+    background: #F0F0F0;
+  }
+
+  .dark .ig-bar-track {
+    background: #2A2B30;
   }
 
   .ig-bar-gradient-blue {
