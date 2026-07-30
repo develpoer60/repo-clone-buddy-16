@@ -1,0 +1,728 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, ExternalLink, Store } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import RepostIcon from "@/components/icons/RepostIcon";
+import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import DecimalInput from "@/components/DecimalInput";
+import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
+import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
+import { getInsightTopReels, formatCompactMetric } from "@/lib/insightTopReels";
+import { loadReelsData } from "@/data/reelInsightsData";
+
+const PINK = "#E425C4";
+const PINK_LIGHT = "#F27BE0";
+
+type TabKey = "overview" | "content" | "audience";
+
+interface BarRow {
+  name: string;
+  followers: number;
+  nonFollowers: number;
+  label: string;
+}
+
+interface InsightsData {
+  dateRangeLabel: string;
+  contentFilter: string;
+  views: string;
+  netFollowers: string;
+  interactions: string;
+  followerPct: number;
+  nonFollowerPct: number;
+  graph: number[];
+  graphStart: string;
+  graphMid: string;
+  graphEnd: string;
+  accountsReached: string;
+  viewsByType: BarRow[];
+  interactionsByType: Record<string, BarRow[]>;
+  profileVisits: string;
+  bioLinkTaps: string;
+  addressTaps: string;
+  topCountries: { name: string; pct: number }[];
+  topCities: { name: string; pct: number }[];
+  ageRanges: { name: string; pct: number }[];
+  gender: { name: string; pct: number }[];
+}
+
+const bars = (rows: [string, number, number, string][]): BarRow[] =>
+  rows.map(([name, followers, nonFollowers, label]) => ({ name, followers, nonFollowers, label }));
+
+const defaultData: InsightsData = {
+  dateRangeLabel: "30 days",
+  contentFilter: "All content",
+  views: "4,912",
+  netFollowers: "--",
+  interactions: "277",
+  followerPct: 18.4,
+  nonFollowerPct: 81.6,
+  graph: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2500, 400, 250, 240, 230, 260, 320],
+  graphStart: "Jun 28",
+  graphMid: "Jul 12",
+  graphEnd: "Jul 26",
+  accountsReached: "2,730",
+  viewsByType: bars([
+    ["Reels", 8, 62, "3.8K"],
+    ["Posts", 8, 6, "639"],
+    ["Stories", 5, 3, "443"],
+    ["Live videos", 0, 0, "0"],
+  ]),
+  interactionsByType: {
+    All: bars([
+      ["Reels", 11, 53, "177"],
+      ["Posts", 8, 22, "82"],
+      ["Stories", 5, 2, "18"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Likes: bars([
+      ["Reels", 10, 48, "150"],
+      ["Posts", 7, 18, "64"],
+      ["Stories", 0, 0, "0"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Comments: bars([
+      ["Reels", 6, 18, "24"],
+      ["Posts", 4, 8, "12"],
+      ["Stories", 0, 0, "0"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Reposts: bars([
+      ["Reels", 55, 0, "8"],
+      ["Posts", 48, 0, "7"],
+      ["Stories", 0, 0, "0"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Shares: bars([
+      ["Reels", 62, 0, "42"],
+      ["Posts", 33, 0, "21"],
+      ["Stories", 1, 0, "1"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Saves: bars([
+      ["Reels", 62, 0, "34"],
+      ["Posts", 38, 0, "21"],
+      ["Stories", 0, 0, "0"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+    Replies: bars([
+      ["Reels", 12, 0, "3"],
+      ["Posts", 6, 0, "1"],
+      ["Stories", 0, 0, "0"],
+      ["Live videos", 0, 0, "0"],
+    ]),
+  },
+  profileVisits: "332",
+  bioLinkTaps: "31",
+  addressTaps: "0",
+  topCountries: [
+    { name: "India", pct: 43.7 },
+    { name: "United States", pct: 9.2 },
+    { name: "Uzbekistan", pct: 4.3 },
+    { name: "Syria", pct: 4.0 },
+  ],
+  topCities: [
+    { name: "Delhi", pct: 1.7 },
+    { name: "Mumbai", pct: 1.1 },
+    { name: "New York", pct: 1.0 },
+    { name: "Hyderabad", pct: 0.8 },
+  ],
+  ageRanges: [
+    { name: "18-24", pct: 35.8 },
+    { name: "13-17", pct: 29.0 },
+    { name: "25-34", pct: 22.1 },
+    { name: "35-44", pct: 7.9 },
+  ],
+  gender: [
+    { name: "Men", pct: 75.4 },
+    { name: "Women", pct: 24.6 },
+  ],
+};
+
+const INTERACTION_CHIPS = ["All", "Likes", "Comments", "Reposts", "Shares", "Saves", "Replies"];
+const CONTENT_CHIPS = ["Latest", "Views", "Accounts reached", "Follows"];
+
+const fmtPct = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "0.0");
+
+const chipIcon = (name: string) => {
+  switch (name) {
+    case "Likes":
+      return <Heart size={15} strokeWidth={2} />;
+    case "Comments":
+      return <MessageCircle size={15} strokeWidth={2} />;
+    case "Reposts":
+      return <RepostIcon size={15} />;
+    case "Shares":
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 6h16l-8 12z" />
+        </svg>
+      );
+    case "Saves":
+      return <Bookmark size={15} strokeWidth={2} />;
+    case "Replies":
+      return <CornerUpLeft size={15} strokeWidth={2} />;
+    default:
+      return null;
+  }
+};
+
+const LineChart = ({ points }: { points: number[] }) => {
+  const w = 320;
+  const h = 150;
+  const max = Math.max(1, ...points);
+  const step = points.length > 1 ? w / (points.length - 1) : w;
+  const d = points
+    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (p / max) * (h - 10)).toFixed(1)}`)
+    .join(" ");
+  const labels = [max, max / 2, 0];
+  return (
+    <div className="flex gap-2">
+      <div className="flex flex-col justify-between h-[150px] py-[2px] w-10 shrink-0 text-right">
+        {labels.map((l, i) => (
+          <span key={i} className="text-[11px] text-muted-foreground leading-none">
+            {formatCompactMetric(l)}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-[150px]">
+        {[10, (h + 10) / 2, h].map((y, i) => (
+          <line key={i} x1="0" x2={w} y1={y} y2={y} stroke="hsl(var(--border))" strokeWidth="0.6" />
+        ))}
+        <path d={d} fill="none" stroke={PINK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+};
+
+const BarList = ({
+  rows,
+  editing,
+  onChange,
+}: {
+  rows: BarRow[];
+  editing: boolean;
+  onChange: (rows: BarRow[]) => void;
+}) => (
+  <div className="space-y-4">
+    {rows.map((row, i) => (
+      <div key={row.name}>
+        <p className="text-[15px] text-foreground mb-2">{row.name}</p>
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-[9px] rounded-full bg-secondary/70 overflow-hidden flex">
+            <div style={{ width: `${Math.max(0, Math.min(100, row.followers))}%`, background: PINK }} />
+            <div style={{ width: `${Math.max(0, Math.min(100, row.nonFollowers))}%`, background: PINK_LIGHT }} />
+          </div>
+          {editing ? (
+            <input
+              className="w-16 bg-secondary rounded text-right text-[15px] font-semibold outline-none text-foreground px-1"
+              value={row.label}
+              onChange={(e) => {
+                const next = rows.map((r, idx) => (idx === i ? { ...r, label: e.target.value } : r));
+                onChange(next);
+              }}
+            />
+          ) : (
+            <span className="text-[15px] font-semibold text-foreground min-w-[36px] text-right">{row.label}</span>
+          )}
+        </div>
+        {editing && (
+          <div className="mt-2 flex gap-4">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full" style={{ background: PINK }} />
+              <DecimalInput
+                className="w-14 bg-secondary rounded text-[12px] outline-none text-foreground px-1"
+                value={row.followers}
+                onChange={(v) => onChange(rows.map((r, idx) => (idx === i ? { ...r, followers: v } : r)))}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full" style={{ background: PINK_LIGHT }} />
+              <DecimalInput
+                className="w-14 bg-secondary rounded text-[12px] outline-none text-foreground px-1"
+                value={row.nonFollowers}
+                onChange={(v) => onChange(rows.map((r, idx) => (idx === i ? { ...r, nonFollowers: v } : r)))}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+);
+
+const Legend = () => (
+  <div className="flex items-center gap-5 mb-4">
+    <div className="flex items-center gap-2">
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: PINK }} />
+      <span className="text-[14px] text-muted-foreground">Followers</span>
+    </div>
+    <div className="flex items-center gap-2">
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: PINK_LIGHT }} />
+      <span className="text-[14px] text-muted-foreground">Non-followers</span>
+    </div>
+  </div>
+);
+
+const InsightsScreen = () => {
+  const navigate = useNavigate();
+  const usernameVersion = useActiveUsernameVersion();
+  const [data, setData] = useState<InsightsData>(() => getPersistentJson("ig_insights_v1", defaultData));
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [metricCard, setMetricCard] = useState<"views" | "netFollowers" | "interactions">("views");
+  const [interactionChip, setInteractionChip] = useState("All");
+  const [contentChip, setContentChip] = useState("Views");
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const scopeRef = useRef(getPersistentScope());
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    void usernameVersion;
+    const next = getPersistentScope();
+    if (scopeRef.current === next) return;
+    scopeRef.current = next;
+    setData(getPersistentJson("ig_insights_v1", defaultData));
+  }, [usernameVersion]);
+
+  const update = <K extends keyof InsightsData>(key: K, value: InsightsData[K]) =>
+    setData((prev) => ({ ...prev, [key]: value }));
+
+  const saveChanges = () => {
+    setPersistentJson("ig_insights_v1", data);
+    setIsEditing(false);
+  };
+
+  const toggleEdit = () => {
+    setIsEditing((e) => !e);
+    if (window.navigator.vibrate) window.navigator.vibrate(50);
+  };
+
+  const topContent = useMemo(() => {
+    void usernameVersion;
+    return getInsightTopReels("views", 6);
+  }, [usernameVersion]);
+
+  const contentList = useMemo(() => {
+    void usernameVersion;
+    const reels = loadReelsData();
+    const items = reels.map((reel, index) => {
+      const ins = reel.insights || ({} as any);
+      const views = Number(ins.views) || 0;
+      return {
+        thumbnail: reel.thumbnail || "",
+        caption: reel.caption || "Reel",
+        age: index < 2 ? `${index + 1}d` : `${Math.min(9, Math.ceil((index + 1) / 3))}w`,
+        likes: Number(ins.likes) || 0,
+        comments: Number(ins.comments) || 0,
+        reposts: Number(ins.reposts) || 0,
+        shares: Number(ins.shares) || 0,
+        views,
+        reached: Number(ins.accountsReached) || Math.round(views * 0.62),
+        follows: Number(ins.follows) || Math.max(0, Math.round(views / 12000)),
+      };
+    });
+    const metricOf = (i: (typeof items)[number]) =>
+      contentChip === "Accounts reached" ? i.reached : contentChip === "Follows" ? i.follows : i.views;
+    const sorted = contentChip === "Latest" ? items : [...items].sort((a, b) => metricOf(b) - metricOf(a));
+    return sorted.slice(0, 12).map((i) => ({ ...i, metric: metricOf(i) }));
+  }, [contentChip, usernameVersion]);
+
+  const metricLabel =
+    contentChip === "Accounts reached" ? "Accounts reached" : contentChip === "Follows" ? "Follows" : "Views";
+
+  if (isLoading) return <InsightDetailSkeleton />;
+
+  const metricCards = [
+    { key: "views" as const, label: "Views", value: data.views, field: "views" as const },
+    { key: "netFollowers" as const, label: "Net followers", value: data.netFollowers, field: "netFollowers" as const },
+    { key: "interactions" as const, label: "Interactions", value: data.interactions, field: "interactions" as const },
+  ];
+
+  const interactionRows = data.interactionsByType[interactionChip] || data.interactionsByType.All;
+
+  return (
+    <div className="min-h-screen bg-background text-foreground select-none pb-10 animate-fade-in">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-background">
+        <div className="flex items-center justify-between px-4 h-[52px]">
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate("/analytics")} className="text-foreground">
+              <ArrowLeft size={26} strokeWidth={2} />
+            </button>
+            <h1 className="text-[22px] font-bold leading-none" onDoubleClick={toggleEdit}>
+              Insights
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {isEditing && (
+              <button onClick={saveChanges} className="bg-[hsl(var(--ig-blue))] text-primary-foreground p-1.5 rounded-full">
+                <Check size={18} strokeWidth={3} />
+              </button>
+            )}
+            <Info size={24} strokeWidth={1.8} className="text-foreground" />
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="grid grid-cols-3 border-b border-border">
+          {([
+            ["overview", "Overview"],
+            ["content", "Content"],
+            ["audience", "Audience"],
+          ] as [TabKey, string][]).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              className={cn(
+                "h-[46px] text-[16px] relative",
+                tab === key ? "text-foreground font-semibold" : "text-muted-foreground"
+              )}
+            >
+              {label}
+              {tab === key && <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-foreground" />}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* Filter row */}
+      <div className="flex items-center justify-between px-4 pt-5 pb-4">
+        <button className="flex items-center gap-1.5">
+          {isEditing ? (
+            <input
+              className="bg-secondary rounded px-2 text-[20px] font-bold outline-none w-40 text-foreground"
+              value={data.contentFilter}
+              onChange={(e) => update("contentFilter", e.target.value)}
+            />
+          ) : (
+            <span className="text-[20px] font-bold">{data.contentFilter}</span>
+          )}
+          <ChevronDown size={18} strokeWidth={2.5} />
+        </button>
+        <button className="flex items-center gap-1.5 text-muted-foreground">
+          {isEditing ? (
+            <input
+              className="bg-secondary rounded px-2 text-[16px] outline-none w-24 text-right text-foreground"
+              value={data.dateRangeLabel}
+              onChange={(e) => update("dateRangeLabel", e.target.value)}
+            />
+          ) : (
+            <span className="text-[16px]">{data.dateRangeLabel}</span>
+          )}
+          <ChevronDown size={16} strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {tab === "overview" && (
+        <div>
+          {/* Metric cards */}
+          <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-4">
+            {metricCards.map((card) => (
+              <button
+                key={card.key}
+                onClick={() => setMetricCard(card.key)}
+                className={cn(
+                  "shrink-0 w-[45%] min-w-[150px] text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border",
+                  metricCard === card.key ? "border-foreground" : "border-transparent"
+                )}
+              >
+                <span className="block text-[15px] text-muted-foreground mb-1.5">{card.label}</span>
+                {isEditing ? (
+                  <input
+                    className="w-full bg-background/70 rounded text-[24px] font-bold outline-none text-foreground px-1"
+                    value={card.value}
+                    onChange={(e) => update(card.field, e.target.value)}
+                  />
+                ) : (
+                  <span className="block text-[26px] font-bold leading-none">{card.value}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Follower split */}
+          <div className="px-4 pb-3">
+            <p className="text-[15px] text-foreground">
+              {isEditing ? (
+                <DecimalInput
+                  className="w-16 bg-secondary rounded text-[15px] font-bold outline-none text-foreground px-1"
+                  value={data.followerPct}
+                  onChange={(v) => setData((p) => ({ ...p, followerPct: v, nonFollowerPct: Math.round((100 - v) * 10) / 10 }))}
+                />
+              ) : (
+                <span className="font-bold">{fmtPct(data.followerPct)}%</span>
+              )}{" "}
+              followers
+            </p>
+            <p className="text-[15px] text-foreground">
+              {isEditing ? (
+                <DecimalInput
+                  className="w-16 bg-secondary rounded text-[15px] font-bold outline-none text-foreground px-1"
+                  value={data.nonFollowerPct}
+                  onChange={(v) => setData((p) => ({ ...p, nonFollowerPct: v, followerPct: Math.round((100 - v) * 10) / 10 }))}
+                />
+              ) : (
+                <span className="font-bold">{fmtPct(data.nonFollowerPct)}%</span>
+              )}{" "}
+              non-followers
+            </p>
+          </div>
+
+          {/* Chart */}
+          <div className="px-4 pt-4">
+            <LineChart points={data.graph} />
+            <div className="flex justify-between pl-12 pt-2 pb-5">
+              {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
+                isEditing ? (
+                  <input
+                    key={k}
+                    className="w-16 bg-secondary rounded text-[13px] text-center outline-none text-foreground"
+                    value={data[k]}
+                    onChange={(e) => update(k, e.target.value)}
+                  />
+                ) : (
+                  <span key={k} className="text-[14px] text-muted-foreground">
+                    {data[k]}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="h-[8px] bg-secondary/40" />
+
+          {/* Views by content type */}
+          <section className="px-4 py-6">
+            <div className="flex items-center gap-2 mb-4">
+              <h2 className="text-[19px] font-bold">Views by content type</h2>
+              <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
+            </div>
+            <div className="flex items-center justify-between pb-3">
+              <span className="text-[16px]">Accounts reached</span>
+              {isEditing ? (
+                <input
+                  className="w-24 bg-secondary rounded text-right text-[16px] font-semibold outline-none text-foreground px-1"
+                  value={data.accountsReached}
+                  onChange={(e) => update("accountsReached", e.target.value)}
+                />
+              ) : (
+                <span className="text-[16px] font-semibold">{data.accountsReached}</span>
+              )}
+            </div>
+            <div className="h-px bg-border mb-4" />
+            <Legend />
+            <BarList rows={data.viewsByType} editing={isEditing} onChange={(rows) => update("viewsByType", rows)} />
+          </section>
+
+          {/* Top content by views */}
+          <section className="py-2">
+            <div className="flex items-center justify-between px-4 mb-4">
+              <h2 className="text-[19px] font-bold">Top content by views</h2>
+              <button onClick={() => setTab("content")} className="text-[16px] text-[hsl(var(--ig-blue))] font-medium">
+                See all
+              </button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-4">
+              {topContent.map((item, i) => (
+                <div key={i} className="relative shrink-0 w-[28%] aspect-[3/4] rounded-[8px] overflow-hidden bg-secondary">
+                  <img src={item.image} alt="" className="w-full h-full object-cover" />
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    <svg width="16" height="13" viewBox="0 0 120 100">
+                      <path d="M15 45 C30 8, 90 8, 105 45" stroke="white" strokeWidth="10" strokeLinecap="round" fill="none" />
+                      <circle cx="60" cy="62" r="26" fill="white" />
+                    </svg>
+                    <span className="text-white text-[15px] font-bold">{item.value}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Interactions by content type */}
+          <section className="px-4 py-6">
+            <div className="flex items-center gap-2 mb-4">
+              <h2 className="text-[19px] font-bold">Interactions by content type</h2>
+              <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto hide-scrollbar -mx-4 px-4 pb-5">
+              {INTERACTION_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  onClick={() => setInteractionChip(chip)}
+                  className={cn(
+                    "shrink-0 flex items-center gap-2 h-[44px] px-5 rounded-full text-[16px] border",
+                    interactionChip === chip ? "bg-secondary border-transparent font-medium" : "border-border text-foreground"
+                  )}
+                >
+                  {chipIcon(chip)}
+                  {chip}
+                </button>
+              ))}
+            </div>
+            <Legend />
+            <BarList
+              rows={interactionRows}
+              editing={isEditing}
+              onChange={(rows) => update("interactionsByType", { ...data.interactionsByType, [interactionChip]: rows })}
+            />
+          </section>
+
+          {/* Profile activity */}
+          <section className="px-4 py-6">
+            <div className="flex items-center gap-2 mb-5">
+              <h2 className="text-[19px] font-bold">Profile activity</h2>
+              <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
+            </div>
+            {[
+              { icon: <User size={22} strokeWidth={1.8} />, label: "Profile visits", field: "profileVisits" as const },
+              { icon: <ExternalLink size={22} strokeWidth={1.8} />, label: "Bio link taps", field: "bioLinkTaps" as const },
+              { icon: <Store size={22} strokeWidth={1.8} />, label: "Business address taps", field: "addressTaps" as const },
+            ].map((row) => (
+              <div key={row.field} className="flex items-center gap-4 py-3">
+                <div className="w-[44px] h-[44px] rounded-full bg-secondary/70 flex items-center justify-center shrink-0">
+                  {row.icon}
+                </div>
+                <div className="flex-1 flex items-center justify-between">
+                  <span className="text-[16px]">{row.label}</span>
+                  {isEditing ? (
+                    <input
+                      className="w-20 bg-secondary rounded text-right text-[16px] font-semibold outline-none text-foreground px-1"
+                      value={data[row.field]}
+                      onChange={(e) => update(row.field, e.target.value)}
+                    />
+                  ) : (
+                    <span className="text-[16px] font-semibold">{data[row.field]}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
+
+      {tab === "content" && (
+        <div>
+          <div className="flex gap-2.5 overflow-x-auto hide-scrollbar px-4 pb-4">
+            {CONTENT_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                onClick={() => setContentChip(chip)}
+                className={cn(
+                  "shrink-0 h-[44px] px-5 rounded-full text-[16px] border",
+                  contentChip === chip ? "bg-secondary border-transparent font-medium" : "border-border text-foreground"
+                )}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <div>
+            {contentList.map((item, i) => (
+              <div key={i} className="flex items-start gap-3 px-4 py-3">
+                <div className="w-[52px] h-[68px] rounded-[4px] overflow-hidden bg-secondary shrink-0">
+                  {item.thumbnail && <img src={item.thumbnail} alt="" className="w-full h-full object-cover" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-[16px] text-foreground truncate flex-1">{item.caption}</p>
+                    <span className="text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                  </div>
+                  <div className="flex items-center gap-4 mt-2 text-muted-foreground">
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <Heart size={14} strokeWidth={1.8} /> {item.likes}
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <MessageCircle size={14} strokeWidth={1.8} /> {item.comments}
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <RepostIcon size={14} /> {item.reposts}
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                        <path d="M4 6h16l-8 12z" />
+                      </svg>
+                      {item.shares}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0 pl-2">
+                  <p className="text-[19px] font-bold leading-none">{formatCompactMetric(item.metric)}</p>
+                  <p className="text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "audience" && (
+        <div className="px-4 pb-8">
+          {[
+            { title: "Top countries", rows: data.topCountries, field: "topCountries" as const },
+            { title: "Top towns/cities", rows: data.topCities, field: "topCities" as const },
+            { title: "Age range", rows: data.ageRanges, field: "ageRanges" as const },
+            { title: "Gender", rows: data.gender, field: "gender" as const },
+          ].map((section) => (
+            <section key={section.field} className="py-5 border-b border-border last:border-0">
+              <h2 className="text-[19px] font-bold mb-4">{section.title}</h2>
+              <div className="space-y-3">
+                {section.rows.map((row, i) => (
+                  <div key={row.name}>
+                    <p className="text-[15px] mb-1.5">{row.name}</p>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-[9px] rounded-full bg-secondary/70 overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%`, background: PINK }} />
+                      </div>
+                      {isEditing ? (
+                        <DecimalInput
+                          className="w-16 bg-secondary rounded text-right text-[15px] font-semibold outline-none text-foreground px-1"
+                          value={row.pct}
+                          onChange={(v) =>
+                            update(
+                              section.field,
+                              section.rows.map((r, idx) => (idx === i ? { ...r, pct: v } : r)) as any
+                            )
+                          }
+                        />
+                      ) : (
+                        <span className="text-[15px] font-semibold min-w-[48px] text-right">{fmtPct(row.pct)}%</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence>
+        {isEditing && (
+          <motion.div
+            initial={{ y: 100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 100, opacity: 0 }}
+            className="fixed bottom-10 left-0 right-0 flex justify-center z-[60]"
+          >
+            <button
+              onClick={saveChanges}
+              className="bg-[hsl(var(--ig-blue))] text-primary-foreground font-bold py-3 px-10 rounded-full shadow-2xl flex items-center gap-2 text-[14px]"
+            >
+              <Check size={18} strokeWidth={3} />
+              SAVE CHANGES
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default InsightsScreen;
