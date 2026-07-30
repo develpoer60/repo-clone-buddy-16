@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, ExternalLink, Store } from "lucide-react";
+import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -150,15 +151,11 @@ const chipIcon = (name: string) => {
     case "Likes":
       return <Heart size={15} strokeWidth={2} />;
     case "Comments":
-      return <MessageCircle size={15} strokeWidth={2} />;
+      return <MessageCircle size={15} strokeWidth={2} className="-scale-x-100" />;
     case "Reposts":
       return <RepostIcon size={15} />;
     case "Shares":
-      return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 6h16l-8 12z" />
-        </svg>
-      );
+      return <InstagramShareIcon size={15} />;
     case "Saves":
       return <Bookmark size={15} strokeWidth={2} />;
     case "Replies":
@@ -322,6 +319,7 @@ const InsightsScreen = () => {
         comments: Number(ins.comments) || 0,
         reposts: Number(ins.reposts) || 0,
         shares: Number(ins.shares) || 0,
+        saves: Number(ins.saves) || 0,
         views,
         reached: Number(ins.accountsReached) || Math.round(views * 0.62),
         follows: Number(ins.follows) || Math.max(0, Math.round(views / 12000)),
@@ -639,16 +637,16 @@ const InsightsScreen = () => {
                       <Heart size={14} strokeWidth={1.8} /> {item.likes}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
-                      <MessageCircle size={14} strokeWidth={1.8} /> {item.comments}
+                      <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
                       <RepostIcon size={14} /> {item.reposts}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-                        <path d="M4 6h16l-8 12z" />
-                      </svg>
-                      {item.shares}
+                      <InstagramShareIcon size={14} /> {item.shares}
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
                     </span>
                   </div>
                 </div>
