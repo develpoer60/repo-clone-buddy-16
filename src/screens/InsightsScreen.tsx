@@ -227,8 +227,16 @@ const BarList = ({
 }) => (
   <div className="space-y-3">
     {rows.map((row, i) => (
-      <div key={row.name}>
-        <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+      <div key={i}>
+        {editing ? (
+          <input
+            className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
+            value={row.name}
+            onChange={(e) => onChange(rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)))}
+          />
+        ) : (
+          <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+        )}
         <div className="flex items-center gap-2">
           <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden flex">
             <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.followers))}%` }} />
@@ -757,7 +765,15 @@ const InsightsScreen = () => {
           <div className="flex items-center justify-between">
             <h2 className="text-[22px] font-bold">Followers</h2>
             <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
-              {data.dateRangeLabel}
+              {isEditing ? (
+                <input
+                  className="w-20 bg-secondary rounded px-1 text-[17px] outline-none text-foreground"
+                  value={data.dateRangeLabel}
+                  onChange={(e) => update("dateRangeLabel", e.target.value)}
+                />
+              ) : (
+                data.dateRangeLabel
+              )}
               <ChevronDown size={17} strokeWidth={2.5} />
             </button>
           </div>
@@ -824,8 +840,21 @@ const InsightsScreen = () => {
               <h2 className="text-[19px] font-bold mb-4">{section.title}</h2>
               <div className="space-y-3">
                 {section.rows.map((row, i) => (
-                  <div key={row.name}>
-                    <p className="text-[13px] mb-1">{row.name}</p>
+                  <div key={i}>
+                    {isEditing ? (
+                      <input
+                        className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
+                        value={row.name}
+                        onChange={(e) =>
+                          update(
+                            section.field,
+                            section.rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)) as any
+                          )
+                        }
+                      />
+                    ) : (
+                      <p className="text-[13px] mb-1">{row.name}</p>
+                    )}
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                         <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} />
