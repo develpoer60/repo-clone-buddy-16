@@ -791,23 +791,37 @@ const InsightsScreen = () => {
         {/* Follower growth over time */}
         <section className="px-4 pt-8">
           <h2 className="text-[19px] font-bold mb-5">Follower growth over time</h2>
-          <div className="relative">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-3" style={{ marginTop: i === 0 ? 0 : 62 }}>
-                <span className="text-[13px] text-muted-foreground w-5">--</span>
-                <div className="flex-1 h-px bg-border" />
-              </div>
-            ))}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-[15px] text-muted-foreground bg-background px-3">Data is currently unavailable.</span>
-            </div>
+          <LineChart points={data.followerGraph} />
+          <div className="flex justify-between pl-12 pt-2">
+            {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((k) =>
+              isEditing ? (
+                <input
+                  key={k}
+                  className="w-16 bg-secondary rounded text-[13px] text-center outline-none text-foreground"
+                  value={data[k]}
+                  onChange={(e) => update(k, e.target.value)}
+                />
+              ) : (
+                <span key={k} className="text-[14px] text-muted-foreground">
+                  {data[k]}
+                </span>
+              )
+            )}
           </div>
-          <div className="flex justify-between pl-8 pt-3">
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="text-[13px] text-muted-foreground">--</span>
-            ))}
-          </div>
+          {isEditing && (
+            <input
+              className="mt-3 w-full bg-secondary rounded text-[13px] outline-none text-foreground px-2 py-1"
+              value={data.followerGraph.join(",")}
+              onChange={(e) =>
+                update(
+                  "followerGraph",
+                  e.target.value.split(",").map((n) => Number(n.trim()) || 0)
+                )
+              }
+            />
+          )}
         </section>
+
 
         {/* Top content by follows */}
         <section className="pt-8">
