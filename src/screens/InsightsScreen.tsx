@@ -682,31 +682,65 @@ const InsightsScreen = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                      <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
-                      <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                      {isEditing ? (
+                        <input
+                          className="flex-1 min-w-0 bg-secondary rounded px-1 text-[15px] sm:text-[16px] text-foreground outline-none"
+                          value={item.caption}
+                          onChange={(e) => updateContentItem(item.index, { caption: e.target.value })}
+                        />
+                      ) : (
+                        <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
+                      )}
+                      {isEditing ? (
+                        <input
+                          className="w-10 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-muted-foreground outline-none shrink-0"
+                          value={item.age}
+                          onChange={(e) => updateContentItem(item.index, { age: e.target.value })}
+                        />
+                      ) : (
+                        <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                      )}
                     </div>
                     <div className="flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5 gap-y-1 mt-2 text-muted-foreground">
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <Heart size={14} strokeWidth={1.8} /> {item.likes}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <RepostIcon size={14} /> {item.reposts}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <InstagramShareIcon size={14} /> {item.shares}
-                      </span>
-                      <span className="flex items-center gap-1 text-[12px] sm:text-[13px]">
-                        <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
-                      </span>
+                      {([
+                        ["likes", <Heart key="l" size={14} strokeWidth={1.8} />],
+                        ["comments", <MessageCircle key="c" size={14} strokeWidth={1.8} className="-scale-x-100" />],
+                        ["reposts", <RepostIcon key="r" size={14} />],
+                        ["shares", <InstagramShareIcon key="s" size={14} />],
+                        ["saves", <Bookmark key="b" size={14} strokeWidth={1.8} />],
+                      ] as [keyof ContentItemData, JSX.Element][]).map(([field, icon]) => (
+                        <span key={String(field)} className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                          {icon}
+                          {isEditing ? (
+                            <input
+                              className="w-12 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-foreground outline-none"
+                              value={String(item[field])}
+                              onChange={(e) =>
+                                updateContentItem(item.index, { [field]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
+                              }
+                            />
+                          ) : (
+                            (item[field] as number)
+                          )}
+                        </span>
+                      ))}
                     </div>
                   </div>
                   <div className="text-right shrink-0 pl-1 sm:pl-2">
-                    <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                    {isEditing ? (
+                      <input
+                        className="w-16 bg-secondary rounded px-1 text-right text-[17px] sm:text-[19px] font-bold outline-none text-foreground"
+                        value={String(item[metricKey])}
+                        onChange={(e) =>
+                          updateContentItem(item.index, { [metricKey]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
+                        }
+                      />
+                    ) : (
+                      <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                    )}
                     <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
                   </div>
+
                 </div>
               ))}
             </div>
