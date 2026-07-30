@@ -380,12 +380,12 @@ const InsightsScreen = () => {
               key={key}
               onClick={() => setTab(key)}
               className={cn(
-                "h-[46px] text-[16px] relative",
+                "h-[46px] text-[17px] relative",
                 tab === key ? "text-foreground font-semibold" : "text-muted-foreground"
               )}
             >
               {label}
-              {tab === key && <span className="absolute left-1/2 -translate-x-1/2 -bottom-px w-10 h-[1.5px] bg-foreground" />}
+              {tab === key && <span className="absolute left-1/2 -translate-x-1/2 -bottom-px w-16 h-[2px] bg-foreground" />}
             </button>
           ))}
         </div>
