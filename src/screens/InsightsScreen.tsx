@@ -637,16 +637,16 @@ const InsightsScreen = () => {
                       <Heart size={14} strokeWidth={1.8} /> {item.likes}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
-                      <MessageCircle size={14} strokeWidth={1.8} /> {item.comments}
+                      <MessageCircle size={14} strokeWidth={1.8} className="-scale-x-100" /> {item.comments}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
                       <RepostIcon size={14} /> {item.reposts}
                     </span>
                     <span className="flex items-center gap-1 text-[13px]">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-                        <path d="M4 6h16l-8 12z" />
-                      </svg>
-                      {item.shares}
+                      <InstagramShareIcon size={14} /> {item.shares}
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px]">
+                      <Bookmark size={14} strokeWidth={1.8} /> {item.saves}
                     </span>
                   </div>
                 </div>
