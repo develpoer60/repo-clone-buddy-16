@@ -685,7 +685,69 @@ const InsightsScreen = () => {
       {tab === "audience" && contentLoading && <AudienceSkeleton />}
 
       {tab === "audience" && !contentLoading && (
+        <>
+        {/* Followers header */}
+        <section className="px-4 pt-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[22px] font-bold">Followers</h2>
+            <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
+              {data.dateRangeLabel}
+              <ChevronDown size={17} strokeWidth={2.5} />
+            </button>
+          </div>
+          {isEditing ? (
+            <input
+              className="mt-2 w-32 bg-secondary rounded text-[30px] font-bold outline-none text-foreground px-1"
+              value={data.audienceFollowers}
+              onChange={(e) => update("audienceFollowers", e.target.value)}
+            />
+          ) : (
+            <p className="mt-2 text-[30px] font-bold leading-none">{data.audienceFollowers}</p>
+          )}
+        </section>
+
+        {/* Follower growth over time */}
+        <section className="px-4 pt-8">
+          <h2 className="text-[19px] font-bold mb-5">Follower growth over time</h2>
+          <div className="relative">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-3" style={{ marginTop: i === 0 ? 0 : 62 }}>
+                <span className="text-[13px] text-muted-foreground w-5">--</span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+            ))}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-[15px] text-muted-foreground bg-background px-3">Data is currently unavailable.</span>
+            </div>
+          </div>
+          <div className="flex justify-between pl-8 pt-3">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="text-[13px] text-muted-foreground">--</span>
+            ))}
+          </div>
+        </section>
+
+        {/* Top content by follows */}
+        <section className="pt-8">
+          <div className="flex items-center justify-between px-4 mb-4">
+            <h2 className="text-[19px] font-bold">Top content by follows</h2>
+            <button className="text-[15px] font-medium text-[hsl(var(--ig-blue))]">See all</button>
+          </div>
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-2">
+            {topFollows.map((item, i) => (
+              <div key={i} className="relative shrink-0 w-[28%] aspect-[3/4] rounded-[8px] overflow-hidden bg-secondary">
+                <img src={item.image} alt="" className="w-full h-full object-cover" />
+                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                  <UserPlus size={16} strokeWidth={2.2} className="text-white" />
+                  <span className="text-white text-[15px] font-bold">{item.value}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <div className="px-4 pb-8">
+
           {[
             { title: "Top countries", rows: data.topCountries, field: "topCountries" as const },
             { title: "Top towns/cities", rows: data.topCities, field: "topCities" as const },
