@@ -1152,7 +1152,7 @@ const ReelInsightsScreen = () => {
                 <span className="text-[14px] text-foreground block mb-1.5">Non-followers</span>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
-                    <div className="h-full bg-[#7C4DFF]" style={{ width: `${nonFollowerPct}%` }} />
+                    <div className="h-full rounded-full" style={{ width: `${nonFollowerPct}%`, background: "#F583F0" }} />
                   </div>
                   <span className={cn("text-[14px] text-foreground w-[42px] text-right", isEditMode && "cursor-pointer active:opacity-60 bg-secondary/30 rounded px-1")}
                     onClick={() => isEditMode && setEditModal({ label: "Non-followers % (auto = 100 - followers)", value: String(nonFollowerPct), onSave: (v) => setEditFollowerPct(100 - Math.min(100, v)) })}
