@@ -430,7 +430,7 @@ const InsightsScreen = () => {
                 key={card.key}
                 onClick={() => setMetricCard(card.key)}
                 className={cn(
-                  "shrink-0 w-[45%] min-w-[150px] text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border",
+                  "shrink-0 w-[45%] min-w-[150px] text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border-2",
                   metricCard === card.key ? "border-foreground" : "border-transparent"
                 )}
               >
