@@ -785,7 +785,9 @@ const InsightsScreen = () => {
             </section>
           ))}
         </div>
+        </>
       )}
+
 
       <AnimatePresence>
         {isEditing && (
