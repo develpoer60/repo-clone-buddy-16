@@ -28,6 +28,20 @@ interface BarRow {
   label: string;
 }
 
+interface ContentItemData {
+  thumbnail: string;
+  caption: string;
+  age: string;
+  likes: number;
+  comments: number;
+  reposts: number;
+  shares: number;
+  saves: number;
+  views: number;
+  reached: number;
+  follows: number;
+}
+
 interface InsightsData {
   dateRangeLabel: string;
   contentFilter: string;
@@ -51,6 +65,7 @@ interface InsightsData {
   ageRanges: { name: string; pct: number }[];
   gender: { name: string; pct: number }[];
   audienceFollowers: string;
+  contentItems?: ContentItemData[];
 
 }
 
@@ -326,10 +341,11 @@ const InsightsScreen = () => {
     return getInsightTopReels("follows", 6);
   }, [usernameVersion]);
 
-  const contentList = useMemo(() => {
+  const baseContentItems = useMemo<ContentItemData[]>(() => {
     void usernameVersion;
+    if (data.contentItems && data.contentItems.length) return data.contentItems;
     const reels = loadReelsData();
-    const items = reels.map((reel, index) => {
+    return reels.map((reel, index) => {
       const ins = reel.insights || ({} as any);
       const views = Number(ins.views) || 0;
       return {
@@ -346,11 +362,22 @@ const InsightsScreen = () => {
         follows: Number(ins.follows) || Math.max(0, Math.round(views / 12000)),
       };
     });
-    const metricOf = (i: (typeof items)[number]) =>
-      contentChip === "Accounts reached" ? i.reached : contentChip === "Follows" ? i.follows : i.views;
-    const sorted = contentChip === "Latest" ? items : [...items].sort((a, b) => metricOf(b) - metricOf(a));
-    return sorted.slice(0, 12).map((i) => ({ ...i, metric: metricOf(i) }));
-  }, [contentChip, usernameVersion]);
+  }, [data.contentItems, usernameVersion]);
+
+  const metricKey: "views" | "reached" | "follows" =
+    contentChip === "Accounts reached" ? "reached" : contentChip === "Follows" ? "follows" : "views";
+
+  const contentList = useMemo(() => {
+    const items = baseContentItems.map((item, index) => ({ ...item, index }));
+    const sorted = contentChip === "Latest" ? items : [...items].sort((a, b) => b[metricKey] - a[metricKey]);
+    return sorted.slice(0, 12).map((i) => ({ ...i, metric: i[metricKey] }));
+  }, [baseContentItems, contentChip, metricKey]);
+
+  const updateContentItem = (index: number, patch: Partial<ContentItemData>) =>
+    setData((prev) => ({
+      ...prev,
+      contentItems: baseContentItems.map((it, i) => (i === index ? { ...it, ...patch } : it)),
+    }));
 
   const metricLabel =
     contentChip === "Accounts reached" ? "Accounts reached" : contentChip === "Follows" ? "Follows" : "Views";
