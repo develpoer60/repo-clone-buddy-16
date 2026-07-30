@@ -385,7 +385,7 @@ const InsightsScreen = () => {
               )}
             >
               {label}
-              {tab === key && <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-foreground" />}
+              {tab === key && <span className="absolute left-0 right-0 -bottom-px h-[1.5px] bg-foreground" />}
             </button>
           ))}
         </div>
