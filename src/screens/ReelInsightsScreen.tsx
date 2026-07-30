@@ -999,7 +999,7 @@ const ReelInsightsScreen = () => {
                     onClick={() => isEditMode && setEditModal({ label: `Source name #${idx + 1}`, value: item.name, isText: true, onSave: ((v: any) => { const updated = [...editSources]; updated[idx] = { ...updated[idx], name: String(v) }; setEditSources(updated); }) as any })}
                   >{item.name}</span>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                    <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                       <div className="h-full ig-bar-gradient" style={{ width: `${item.pct}%` }} />
                     </div>
                     <span className={cn("text-[13px] text-foreground w-[42px] text-right select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1")}
@@ -1140,7 +1140,7 @@ const ReelInsightsScreen = () => {
               <div>
                 <span className="text-[14px] text-foreground block mb-1.5">Followers</span>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                  <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                     <div className="h-full ig-bar-gradient" style={{ width: `${followerPct}%` }} />
                   </div>
                   <span className={cn("text-[14px] text-foreground w-[42px] text-right", isEditMode && "cursor-pointer active:opacity-60 bg-secondary/30 rounded px-1")}
@@ -1151,7 +1151,7 @@ const ReelInsightsScreen = () => {
               <div>
                 <span className="text-[14px] text-foreground block mb-1.5">Non-followers</span>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                  <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                     <div className="h-full bg-[#7C4DFF]" style={{ width: `${nonFollowerPct}%` }} />
                   </div>
                   <span className={cn("text-[14px] text-foreground w-[42px] text-right", isEditMode && "cursor-pointer active:opacity-60 bg-secondary/30 rounded px-1")}
@@ -1195,7 +1195,7 @@ const ReelInsightsScreen = () => {
                   <div key={g.range}>
                     <div className="text-[13px] text-foreground mb-1">{g.range}</div>
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                      <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                         <div
                           className="h-full ig-bar-gradient"
                           style={{ width: `${Math.min(100, g.pct)}%` }}
@@ -1242,7 +1242,7 @@ const ReelInsightsScreen = () => {
                       {c.name}
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                      <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                         <div
                           className="h-full ig-bar-gradient"
                           style={{ width: `${Math.min(100, c.pct)}%` }}
@@ -1278,7 +1278,7 @@ const ReelInsightsScreen = () => {
                   <div key={label}>
                     <div className="text-[13px] text-foreground mb-1">{label}</div>
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-[8px] rounded-full bg-secondary/50 overflow-hidden">
+                      <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
                         <div
                           className="h-full ig-bar-gradient"
                           style={{ width: `${Math.min(100, pct)}%` }}
