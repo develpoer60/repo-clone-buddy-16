@@ -145,7 +145,9 @@ const defaultData: InsightsData = {
     { name: "Men", pct: 75.4 },
     { name: "Women", pct: 24.6 },
   ],
+  audienceFollowers: "47",
 };
+
 
 const INTERACTION_CHIPS = ["All", "Likes", "Comments", "Reposts", "Shares", "Saves", "Replies"];
 const CONTENT_CHIPS = ["Latest", "Views", "Accounts reached", "Follows"];
