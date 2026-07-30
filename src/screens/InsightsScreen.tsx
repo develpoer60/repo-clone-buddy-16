@@ -54,6 +54,11 @@ interface InsightsData {
   graphStart: string;
   graphMid: string;
   graphEnd: string;
+  followerGraph: number[];
+  followerGraphStart: string;
+  followerGraphMid: string;
+  followerGraphEnd: string;
+
   accountsReached: string;
   viewsByType: BarRow[];
   interactionsByType: Record<string, BarRow[]>;
