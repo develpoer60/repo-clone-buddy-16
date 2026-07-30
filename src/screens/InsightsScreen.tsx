@@ -210,11 +210,9 @@ const BarList = ({
       <div key={row.name}>
         <p className="text-[13px] text-foreground mb-1">{row.name}</p>
         <div className="flex items-center gap-2">
-          <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
-            <div
-              className="h-full ig-bar-gradient rounded-full"
-              style={{ width: `${Math.max(0, Math.min(100, row.followers + row.nonFollowers))}%` }}
-            />
+          <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden flex">
+            <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.followers))}%` }} />
+            <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, row.nonFollowers))}%`, background: PINK_LIGHT }} />
           </div>
           {editing ? (
             <input
