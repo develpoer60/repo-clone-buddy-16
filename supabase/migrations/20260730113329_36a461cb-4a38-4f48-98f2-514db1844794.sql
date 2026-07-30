@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public read access for reel-media" ON storage.objects;
