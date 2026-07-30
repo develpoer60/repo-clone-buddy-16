@@ -50,6 +50,8 @@ interface InsightsData {
   topCities: { name: string; pct: number }[];
   ageRanges: { name: string; pct: number }[];
   gender: { name: string; pct: number }[];
+  audienceFollowers: string;
+
 }
 
 const bars = (rows: [string, number, number, string][]): BarRow[] =>
