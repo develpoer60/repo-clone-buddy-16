@@ -272,12 +272,19 @@ const InsightsScreen = () => {
   const [contentChip, setContentChip] = useState("Views");
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
 
   useEffect(() => {
     const t = setTimeout(() => setIsLoading(false), 500);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    setContentLoading(true);
+    const t = setTimeout(() => setContentLoading(false), 450);
+    return () => clearTimeout(t);
+  }, [contentChip]);
 
   useEffect(() => {
     void usernameVersion;
