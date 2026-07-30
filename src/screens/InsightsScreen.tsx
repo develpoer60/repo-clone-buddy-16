@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, ExternalLink, Store } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, UserPlus, ExternalLink, Store } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -319,6 +319,11 @@ const InsightsScreen = () => {
   const topContent = useMemo(() => {
     void usernameVersion;
     return getInsightTopReels("views", 6);
+  }, [usernameVersion]);
+
+  const topFollows = useMemo(() => {
+    void usernameVersion;
+    return getInsightTopReels("follows", 6);
   }, [usernameVersion]);
 
   const contentList = useMemo(() => {
