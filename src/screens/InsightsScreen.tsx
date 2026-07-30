@@ -319,6 +319,7 @@ const InsightsScreen = () => {
         comments: Number(ins.comments) || 0,
         reposts: Number(ins.reposts) || 0,
         shares: Number(ins.shares) || 0,
+        saves: Number(ins.saves) || 0,
         views,
         reached: Number(ins.accountsReached) || Math.round(views * 0.62),
         follows: Number(ins.follows) || Math.max(0, Math.round(views / 12000)),
