@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import RepostIcon from "@/components/icons/RepostIcon";
 import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
+import ContentListSkeleton from "@/components/ContentListSkeleton";
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
