@@ -106,7 +106,9 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     };
   });
 
-  // Apply to the canonical "just4abhii" slot which the UI uses everywhere.
+  // Apply to the owned account slot. That slot may have been renamed by the
+  // profile editor, so relying only on the original key makes a successful
+  // scrape appear to do nothing in the UI.
   // We REPLACE posts entirely (no padding from previous account) to avoid leakage.
   // Accounts with 0/1 posts are valid — profile must still load and persist.
   const realPosts = p.postsCount || 0;
@@ -124,7 +126,14 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     website: p.externalUrl || "",
   };
 
-  const slot = mockAccounts["just4abhii"];
+  const ownedEntry = Object.entries(mockAccounts).find(
+    ([key, account]) =>
+      key === "just4abhii" ||
+      account.profile === currentUser ||
+      account.profile.username.toLowerCase() === currentUser.username.toLowerCase(),
+  );
+  const slotKey = ownedEntry?.[0] ?? "just4abhii";
+  const slot = ownedEntry?.[1] ?? mockAccounts["just4abhii"];
   if (slot) {
     Object.assign(slot.profile, profilePatch);
     slot.posts = postItems;
@@ -160,7 +169,9 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
 
   // Notify any listeners
   try {
-    window.dispatchEvent(new CustomEvent("ig-account-cloned", { detail: { username: p.username } }));
+    window.dispatchEvent(new CustomEvent("ig-account-cloned", {
+      detail: { username: p.username, slotKey },
+    }));
   } catch {}
 
   return data;
