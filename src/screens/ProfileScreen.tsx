@@ -105,7 +105,11 @@ const ProfileScreen = () => {
 
   // Reload local reels when an account is cloned so posts grid refreshes
   useEffect(() => {
-    const onCloned = () => setReelsData(loadReelsData());
+    const onCloned = (event: Event) => {
+      setReelsData(loadReelsData());
+      const slotKey = (event as CustomEvent<{ slotKey?: string }>).detail?.slotKey;
+      if (slotKey && mockAccounts[slotKey]) setActiveUsername(slotKey);
+    };
     window.addEventListener("ig-account-cloned", onCloned);
     return () => window.removeEventListener("ig-account-cloned", onCloned);
   }, []);
