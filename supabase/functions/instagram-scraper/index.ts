@@ -799,7 +799,7 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // ---- w-ig-eight (PRIMARY source) ------------------------------------------
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
-const WIG_TIMEOUT_MS = 30_000;
+const WIG_TIMEOUT_MS = 45_000;
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
@@ -880,17 +880,31 @@ async function wigScrape(username: string) {
 
   const reelsRaw = reelsRes.status === "fulfilled" && Array.isArray(reelsRes.value?.reels)
     ? reelsRes.value.reels : [];
-  const postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
+  let postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
     ? postsRes.value.posts : [];
 
-  const reels = reelsRaw.map((r: any, i: number) => wigItem(r, i, true));
-  const posts = postsRaw.map((p: any, i: number) => wigItem(p, i, false));
+  // /posts is the slow endpoint (10-20s) and sometimes times out — retry once
+  // on its own so the grid never ends up with only the 12 reels.
+  if (postsRaw.length === 0) {
+    try {
+      const again = await wigGet("posts", username);
+      if (Array.isArray(again?.posts)) postsRaw = again.posts;
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "wig_posts_retry_failed", username, err: (e as Error).message }));
+    }
+  }
+
+  const reels = reelsRaw.map((r: any, i: number) => ({ ...wigItem(r, i, true), src: "reels" }));
+  const posts = postsRaw.map((p: any, i: number) => ({ ...wigItem(p, i, false), src: "posts" }));
+
+  console.log(JSON.stringify({ event: "wig_counts", username, reels: reels.length, posts: posts.length }));
 
   // MERGE ORDER: reels first (real play counts), posts after — dedupe by code.
   const items = dedupeByCode([...reels, ...posts]);
   if (!profile && items.length === 0) return null;
   return { profile, items };
 }
+
 
 // ---- in-memory cache (per isolate) ----------------------------------------
 interface CacheRec { at: number; payload: any }
@@ -912,8 +926,9 @@ async function buildForUsername(username: string, pages = 3) {
       return {
         username,
         profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
-        reels: wg.items.filter((x: any) => x.isVideo),
-        posts: wg.items.filter((x: any) => !x.isVideo),
+        reels: wg.items.filter((x: any) => x.src === "reels" || (x.src !== "posts" && x.isVideo)),
+        posts: wg.items.filter((x: any) => x.src === "posts" || (x.src !== "reels" && !x.isVideo)),
+
         highlights: [] as Array<{ id: string; name: string; image: string }>,
         profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
         postsHasMore: false, reelsHasMore: false,
