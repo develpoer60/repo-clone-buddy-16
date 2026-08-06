@@ -19,10 +19,6 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     // A manual Connect must always replace old account data. Bypass the short
     // server cache so a previous/partial provider response cannot be re-used.
     data = await fetchInstagramData(username, "all", { pages: 1, force: true });
-    // If cached result is empty/stale, retry once with force=true to bust caches.
-    if (!data?.posts?.length && !data?.reels?.length) {
-      data = await fetchInstagramData(username, "all", { pages: 1, force: true });
-    }
   } finally {
     endPriorityFetch();
   }
