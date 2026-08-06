@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // Instagram Scraper Edge Function
 // Data sources:
-//   PRIMARY  ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
+//   PRIMARY  w-ig-eight: https://w-ig-eight.vercel.app (/info /reels /posts)
+//   FALLBACK ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
 //   FALLBACK IG public web feed / RapidAPI / Vercel w-ig / Railway
 //   RAPIDAPI instagram120 (preferred when configured): userInfo + posts + reels
 //   PRIMARY /info  : https://w-ig-fudt.vercel.app/info?username=<u>
@@ -795,12 +796,135 @@ async function clipsSaverScrape(username: string, pages = 3) {
   };
 }
 
+// ---- w-ig-eight (PRIMARY source) ------------------------------------------
+// GET /info?username= , /reels?username= , /posts?username=
+const WIG_BASE = "https://w-ig-eight.vercel.app";
+const WIG_TIMEOUT_MS = 30_000;
+
+async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
+  let lastErr = "";
+  for (let attempt = 0; attempt <= 1; attempt++) {
+    try {
+      const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
+        headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(WIG_TIMEOUT_MS),
+      });
+      const text = await r.text();
+      let j: any = null;
+      try { j = JSON.parse(text); } catch { j = null; }
+      if (!r.ok || !j || j.error) {
+        lastErr = `status=${r.status} body=${text.slice(0, 140)}`;
+        continue;
+      }
+      return j;
+    } catch (e) {
+      lastErr = (e as Error).message;
+    }
+  }
+  throw new Error(`wig_${path}_failed: ${lastErr}`);
+}
+
+function wigMediaUrl(raw: string, proxied: string) {
+  // Prefer the socialhubapi CDN url (allow-listed by ig-image-proxy).
+  const u = firstString(raw, proxied);
+  return /\.m3u8/i.test(u) ? "" : u;
+}
+
+function wigItem(m: any, idx: number, forceVideo: boolean) {
+  const isVideo = forceVideo || m.type === "video" || !!m.video_url_raw || !!m.video_url;
+  const likes = firstNumber(m.likes, m.like_count);
+  const views = firstNumber(m.plays, m.play_count, m.views);
+  const code = String(firstString(m.shortcode, m.code) || `${forceVideo ? "reel" : "post"}_${idx}`);
+  return {
+    id: String(firstString(String(m.id ?? ""), code)),
+    code,
+    caption: firstString(m.caption, m.accessibility_caption),
+    thumbnail: firstString(m.image_url, m.thumbnail_url, m.display_url),
+    videoUrl: isVideo ? wigMediaUrl(m.video_url_raw, m.video_url) : "",
+    duration: Math.round(Number(m.duration_seconds || 0)) || 0,
+    views: views || synthViews(likes, isVideo, idx),
+    likes,
+    comments: firstNumber(m.comments, m.comment_count),
+    shares: 0,
+    takenAt: firstNumber(m.taken_at) * 1000,
+    isVideo,
+    width: Number(m.width || 0),
+    height: Number(m.height || 0),
+  };
+}
+
+function wigProfile(p: any, username: string) {
+  if (!p || !p.username) return null;
+  return {
+    username: firstString(p.username, username),
+    fullName: firstString(p.full_name),
+    bio: firstString(p.bio, p.biography),
+    avatarUrl: firstString(p.profile_picture, p.profile_pic_url_hd, p.profile_pic_url),
+    isVerified: !!p.is_verified,
+    followers: firstNumber(p.followers),
+    following: firstNumber(p.following),
+    postsCount: firstNumber(p.posts),
+    category: firstString(p.category),
+    externalUrl: firstString(p.website, p.bio_links?.[0]),
+  };
+}
+
+async function wigScrape(username: string) {
+  const [infoRes, reelsRes, postsRes] = await Promise.allSettled([
+    wigGet("info", username),
+    wigGet("reels", username),
+    wigGet("posts", username),
+  ]);
+
+  const profile = infoRes.status === "fulfilled" ? wigProfile(infoRes.value, username) : null;
+
+  const reelsRaw = reelsRes.status === "fulfilled" && Array.isArray(reelsRes.value?.reels)
+    ? reelsRes.value.reels : [];
+  const postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
+    ? postsRes.value.posts : [];
+
+  const reels = reelsRaw.map((r: any, i: number) => wigItem(r, i, true));
+  const posts = postsRaw.map((p: any, i: number) => wigItem(p, i, false));
+
+  // MERGE ORDER: reels first (real play counts), posts after — dedupe by code.
+  const items = dedupeByCode([...reels, ...posts]);
+  if (!profile && items.length === 0) return null;
+  return { profile, items };
+}
+
 // ---- in-memory cache (per isolate) ----------------------------------------
 interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // 0) ClipsSaver — PRIMARY. Real views + MP4 URLs.
+  // 0) w-ig-eight — PRIMARY.
+  try {
+    const wg = await wigScrape(username);
+    if (wg && (wg.profile || wg.items.length)) {
+      const profile = wg.profile || {
+        username, fullName: username, bio: "", avatarUrl: "",
+        isVerified: false, followers: 0, following: 0,
+        postsCount: wg.items.length, category: "", externalUrl: "",
+      };
+      console.log(JSON.stringify({
+        event: "wig_ok", username, items: wg.items.length, followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
+        reels: wg.items.filter((x: any) => x.isVideo),
+        posts: wg.items.filter((x: any) => !x.isVideo),
+        highlights: [] as Array<{ id: string; name: string; image: string }>,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: false,
+        postsNextCursor: "", reelsNextCursor: "",
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "wig_failed", username, err: (e as Error).message }));
+  }
+
+  // 1) ClipsSaver — fallback. Real views + MP4 URLs.
   try {
     const cs = await clipsSaverScrape(username, pages);
     if (cs && (cs.profile || cs.items.length)) {
@@ -809,6 +933,7 @@ async function buildForUsername(username: string, pages = 3) {
         isVerified: false, followers: 0, following: 0,
         postsCount: cs.items.length, category: "", externalUrl: "",
       };
+
       console.log(JSON.stringify({
         event: "clipssaver_ok", username, items: cs.items.length,
         followers: profile.followers,
