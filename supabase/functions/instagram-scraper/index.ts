@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // Instagram Scraper Edge Function
 // Data sources:
-//   PRIMARY  ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
-//   FALLBACK w-ig-eight: https://w-ig-eight.vercel.app (/info /reels /posts)
+//   FALLBACK ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
+//   PRIMARY  w-ig-eight: https://w-ig-eight.vercel.app (/info /reels /posts)
 //   FALLBACK IG public web feed / RapidAPI / Vercel w-ig / Railway
 //   RAPIDAPI instagram120 (preferred when configured): userInfo + posts + reels
 //   PRIMARY /info  : https://w-ig-fudt.vercel.app/info?username=<u>
@@ -785,16 +785,25 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // ---- w-ig-eight (PRIMARY source) ------------------------------------------
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
-const WIG_TIMEOUT_MS = 18_000;
+const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
+  info: 30_000,
+  reels: 30_000,
+  posts: 75_000, // /posts is the slowest endpoint (cold start can reach ~60s)
+};
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  for (let attempt = 0; attempt < 1; attempt++) {
+  // /posts hits Vercel's 60s invocation limit on a cold run; a single retry
+  // usually returns instantly from their warm cache.
+  const maxAttempts = path === "posts" ? 2 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(WIG_TIMEOUT_MS),
+        signal: AbortSignal.timeout(WIG_TIMEOUTS[path]),
       });
+
       const text = await r.text();
       let j: any = null;
       try { j = JSON.parse(text); } catch { j = null; }
@@ -886,8 +895,34 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // 0) ClipsSaver — PRIMARY. It returns real public metrics and responds much
-  // faster than w-ig-eight's /info and /posts endpoints.
+  // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
+  try {
+    const wg = await wigScrape(username);
+    if (wg && (wg.profile || wg.items.length)) {
+      const profile = wg.profile || {
+        username, fullName: username, bio: "", avatarUrl: "",
+        isVerified: false, followers: 0, following: 0,
+        postsCount: wg.items.length, category: "", externalUrl: "",
+      };
+      console.log(JSON.stringify({
+        event: "wig_ok", username, items: wg.items.length, followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
+        reels: wg.items.filter((x: any) => x.src === "reels"),
+        posts: wg.items.filter((x: any) => x.src === "posts"),
+        highlights: [] as Array<{ id: string; name: string; image: string }>,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: false,
+        postsNextCursor: "", reelsNextCursor: "",
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "wig_failed", username, err: (e as Error).message }));
+  }
+
+  // 1) ClipsSaver — first fallback.
   try {
     const cs = await clipsSaverScrape(username, pages);
     if (cs && (cs.profile || cs.items.length)) {
@@ -914,32 +949,6 @@ async function buildForUsername(username: string, pages = 3) {
     console.warn(JSON.stringify({ event: "clipssaver_failed", username, err: (e as Error).message }));
   }
 
-  // 1) w-ig-eight — fallback, with a strict timeout and no duplicate retry.
-  try {
-    const wg = await wigScrape(username);
-    if (wg && (wg.profile || wg.items.length)) {
-      const profile = wg.profile || {
-        username, fullName: username, bio: "", avatarUrl: "",
-        isVerified: false, followers: 0, following: 0,
-        postsCount: wg.items.length, category: "", externalUrl: "",
-      };
-      console.log(JSON.stringify({
-        event: "wig_ok", username, items: wg.items.length, followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
-        reels: wg.items.filter((x: any) => x.src === "reels"),
-        posts: wg.items.filter((x: any) => x.src === "posts"),
-        highlights: [] as Array<{ id: string; name: string; image: string }>,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: false,
-        postsNextCursor: "", reelsNextCursor: "",
-      };
-    }
-  } catch (e) {
-    console.warn(JSON.stringify({ event: "wig_failed", username, err: (e as Error).message }));
-  }
 
   // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.
   //    Run Railway legacy in parallel purely to enrich profile stats (followers/bio).
