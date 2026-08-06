@@ -799,7 +799,7 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // ---- w-ig-eight (PRIMARY source) ------------------------------------------
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
-const WIG_TIMEOUT_MS = 30_000;
+const WIG_TIMEOUT_MS = 45_000;
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
