@@ -35,13 +35,15 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   const posts = (data.posts ?? []).filter((item) => belongsToProfile(item, p.username));
   const highlights = data.highlights ?? [];
 
-  // Merge posts + reels, dedupe by id/code, then sort latest-first by takenAt and cap to MAX_REELS
+  // Merge reels first (real view counts) then posts, dedupe by shortcode.
+  // Numeric IG ids lose precision through JSON parsing → never dedupe by id.
   const seen = new Set<string>();
   const merged: typeof posts = [];
-  for (const item of [...posts, ...reels]) {
-    const key = String((item as any).id || (item as any).code || "");
+  for (const item of [...reels, ...posts]) {
+    const key = String((item as any).code || (item as any).id || "");
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
+
     merged.push(item);
   }
   merged.sort((a, b) => (Number((b as any).takenAt) || 0) - (Number((a as any).takenAt) || 0));
