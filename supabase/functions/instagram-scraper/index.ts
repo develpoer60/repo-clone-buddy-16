@@ -926,8 +926,9 @@ async function buildForUsername(username: string, pages = 3) {
       return {
         username,
         profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
-        reels: wg.items.filter((x: any) => x.isVideo),
-        posts: wg.items.filter((x: any) => !x.isVideo),
+        reels: wg.items.filter((x: any) => x.src === "reels" || (x.src !== "posts" && x.isVideo)),
+        posts: wg.items.filter((x: any) => x.src === "posts" || (x.src !== "reels" && !x.isVideo)),
+
         highlights: [] as Array<{ id: string; name: string; image: string }>,
         profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
         postsHasMore: false, reelsHasMore: false,
