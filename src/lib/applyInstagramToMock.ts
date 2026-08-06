@@ -24,10 +24,10 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   beginPriorityFetch();
   let data: InstaScrapeResult;
   try {
-    data = await fetchInstagramData(username, "all", { pages: 8, force });
+    data = await fetchInstagramData(username, "all", { pages: 1, force });
     // If cached result is empty/stale, retry once with force=true to bust caches.
     if (!data?.posts?.length && !data?.reels?.length) {
-      data = await fetchInstagramData(username, "all", { pages: 8, force: true });
+      data = await fetchInstagramData(username, "all", { pages: 1, force: true });
     }
   } finally {
     endPriorityFetch();
@@ -60,7 +60,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
   }));
 
-  const reelItems: ExtendedPostItem[] = combined.map((m, index) => {
+  const reelItems: ExtendedPostItem[] = combined.map((m) => {
     // Use ONLY real scraped values — no random fallback. If a field is missing
     // from the scraper, keep it at 0 so the UI shows the truth.
     const views = Math.max(0, Number(m.views) || 0);

@@ -747,11 +747,12 @@ async function clipsReelPages(username: string, pages: number, startCursor?: str
 }
 
 async function clipsSaverScrape(username: string, pages = 3) {
-  const [profileRes, reelsRes, postsRes, highlightsRes] = await Promise.allSettled([
+  // Highlights is intentionally not part of the blocking clone request: that
+  // provider route frequently hangs even while profile/reels/posts are healthy.
+  const [profileRes, reelsRes, postsRes] = await Promise.allSettled([
     clipsPost("profile", username),
     clipsReelPages(username, pages),
     clipsPost("posts", username),
-    clipsPost("highlights", username),
   ]);
 
   const profile =
@@ -767,16 +768,6 @@ async function clipsSaverScrape(username: string, pages = 3) {
     posts = (Array.isArray(edges) ? edges : []).map((e: any, i: number) => clipsPostItem(e, i));
   }
 
-  let highlights: Array<{ id: string; name: string; image: string }> = [];
-  if (highlightsRes.status === "fulfilled") {
-    const hl = highlightsRes.value?.highlights;
-    highlights = (Array.isArray(hl) ? hl : []).map((h: any, i: number) => ({
-      id: String(firstString(h.id, h.pk, `hl_${i}`)),
-      name: firstString(h.title, h.name),
-      image: firstString(h.imageUrl, h.cover_media?.cropped_image_version?.url, h.image),
-    }));
-  }
-
   // MERGE ORDER: reels first (real playCount), posts after — dedupe by code.
   const taggedReels = reels.reels.map((item: any) => ({ ...item, src: "reels" }));
   const taggedPosts = posts.map((item: any) => ({ ...item, src: "posts" }));
@@ -785,7 +776,7 @@ async function clipsSaverScrape(username: string, pages = 3) {
   return {
     profile,
     items,
-    highlights,
+    highlights: [] as Array<{ id: string; name: string; image: string }>,
     reelsCursor: reels.cursor,
     reelsHasMore: reels.hasMore,
   };
