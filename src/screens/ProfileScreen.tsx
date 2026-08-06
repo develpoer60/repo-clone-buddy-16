@@ -32,7 +32,12 @@ const ProfileScreen = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeUsername, setActiveUsername] = useState(() => {
-    // Load saved username - check if just4abhii still exists, otherwise find the renamed account
+    // Restore the last visible account first. Always defaulting to just4abhii
+    // made a cloned/renamed profile appear to lose its media after a reload.
+    try {
+      const saved = localStorage.getItem("ig_active_profile_username");
+      if (saved && mockAccounts[saved]) return saved;
+    } catch {}
     if (mockAccounts["just4abhii"]) return "just4abhii";
     // Find account that was originally just4abhii (shares currentUser reference)
     const found = Object.entries(mockAccounts).find(([_, acc]) => acc.profile === currentUser);

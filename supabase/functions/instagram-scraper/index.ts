@@ -929,7 +929,11 @@ async function buildForUsername(username: string, pages = 3) {
   // 1) ClipsSaver — first fallback.
   try {
     const cs = await clipsSaverScrape(username, pages);
-    if (cs && (cs.profile || cs.items.length)) {
+    // ClipsSaver can occasionally return profile metadata while its media
+    // routes fail. Treat that as a failed provider instead of returning a
+    // successful response that clears the user's profile grid.
+    const hasExpectedMedia = !!cs && (cs.items.length > 0 || Number(cs.profile?.postsCount || 0) === 0);
+    if (cs && hasExpectedMedia && (cs.profile || cs.items.length)) {
       const profile = cs.profile || {
         username, fullName: username, bio: "", avatarUrl: "",
         isVerified: false, followers: 0, following: 0,
