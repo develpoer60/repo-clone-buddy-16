@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // Instagram Scraper Edge Function
 // Data sources:
-//   PRIMARY  w-ig-eight: https://w-ig-eight.vercel.app (/info /reels /posts)
-//   FALLBACK ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
+//   PRIMARY  ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
+//   FALLBACK w-ig-eight: https://w-ig-eight.vercel.app (/info /reels /posts)
 //   FALLBACK IG public web feed / RapidAPI / Vercel w-ig / Railway
 //   RAPIDAPI instagram120 (preferred when configured): userInfo + posts + reels
 //   PRIMARY /info  : https://w-ig-fudt.vercel.app/info?username=<u>
@@ -221,12 +221,6 @@ const firstNumber = (...values: unknown[]) => {
   return 0;
 };
 
-const synthViews = (likes: number, isVideo: boolean, salt = 0) => {
-  if (!likes) return 0;
-  const mult = isVideo ? 10 + (salt % 7) : 6 + (salt % 5);
-  return Math.max(likes, Math.round(likes * mult));
-};
-
 const asObj = (v: unknown): Record<string, any> =>
   v && typeof v === "object" ? v as Record<string, any> : {};
 
@@ -284,7 +278,7 @@ function normalizeItem(p: PrimaryPost) {
     thumbnail: p.image_url || "",
     videoUrl: isVideo ? (p.video_url || "") : "",
     duration: Math.round((p.duration_seconds || 0) * 1) || 0,
-    views: rawViews || synthViews(likes, isVideo, Number(p.taken_at || 0)),
+    views: rawViews,
     likes,
     comments: Number(p.comments || 0),
     shares: 0,
@@ -376,7 +370,7 @@ function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
     imageCandidates.map((v: any) => v?.url),
   );
   const likes = firstNumber(n.like_count, n.likes, n.edge_media_preview_like?.count);
-  const views = firstNumber(n.play_count, n.view_count, n.video_view_count, n.ig_play_count, n.plays, n.views) || synthViews(likes, isVideo, idx);
+  const views = firstNumber(n.play_count, n.view_count, n.video_view_count, n.ig_play_count, n.plays, n.views);
   const code = firstString(n.code, n.shortcode, n.short_code, n.pk, n.id, `rapid_${idx}`);
   const takenAt = firstNumber(n.taken_at, n.taken_at_timestamp, n.device_timestamp, n.created_at);
   return {
@@ -582,7 +576,7 @@ async function legacyFallback(username: string) {
       thumbnail: p.thumbnail || "",
       videoUrl: "",
       duration: 0,
-      views: rawViews || synthViews(likes, isVideo, idx),
+      views: rawViews,
       likes,
       comments: Number(p.comments || 0),
       shares: 0,
@@ -683,7 +677,7 @@ function clipsReelItem(r: any, idx: number) {
     thumbnail: firstString(r.imageUrl, r.image_url, r.thumbnail),
     videoUrl,
     duration: Math.round(Number(r.videoDuration || r.video_duration || 0)) || 0,
-    views: views || synthViews(likes, true, idx),
+    views,
     likes,
     comments: firstNumber(r.commentCount, r.comment_count),
     shares: 0,
@@ -713,8 +707,7 @@ function clipsPostItem(node: any, idx: number) {
     thumbnail: firstString(n.display_url, n.thumbnail_src, n.display_src),
     videoUrl,
     duration: Math.round(Number(n.video_duration || 0)) || 0,
-    // posts endpoint reports 0 views for videos — only synthesize when truly 0.
-    views: views || synthViews(likes, isVideo, idx),
+    views,
     likes,
     comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
     shares: 0,
@@ -754,11 +747,12 @@ async function clipsReelPages(username: string, pages: number, startCursor?: str
 }
 
 async function clipsSaverScrape(username: string, pages = 3) {
-  const [profileRes, reelsRes, postsRes, highlightsRes] = await Promise.allSettled([
+  // Highlights is intentionally not part of the blocking clone request: that
+  // provider route frequently hangs even while profile/reels/posts are healthy.
+  const [profileRes, reelsRes, postsRes] = await Promise.allSettled([
     clipsPost("profile", username),
     clipsReelPages(username, pages),
     clipsPost("posts", username),
-    clipsPost("highlights", username),
   ]);
 
   const profile =
@@ -774,23 +768,15 @@ async function clipsSaverScrape(username: string, pages = 3) {
     posts = (Array.isArray(edges) ? edges : []).map((e: any, i: number) => clipsPostItem(e, i));
   }
 
-  let highlights: Array<{ id: string; name: string; image: string }> = [];
-  if (highlightsRes.status === "fulfilled") {
-    const hl = highlightsRes.value?.highlights;
-    highlights = (Array.isArray(hl) ? hl : []).map((h: any, i: number) => ({
-      id: String(firstString(h.id, h.pk, `hl_${i}`)),
-      name: firstString(h.title, h.name),
-      image: firstString(h.imageUrl, h.cover_media?.cropped_image_version?.url, h.image),
-    }));
-  }
-
   // MERGE ORDER: reels first (real playCount), posts after — dedupe by code.
-  const items = dedupeByCode([...reels.reels, ...posts]);
+  const taggedReels = reels.reels.map((item: any) => ({ ...item, src: "reels" }));
+  const taggedPosts = posts.map((item: any) => ({ ...item, src: "posts" }));
+  const items = dedupeByCode([...taggedReels, ...taggedPosts]);
   if (!profile && items.length === 0) return null;
   return {
     profile,
     items,
-    highlights,
+    highlights: [] as Array<{ id: string; name: string; image: string }>,
     reelsCursor: reels.cursor,
     reelsHasMore: reels.hasMore,
   };
@@ -799,11 +785,11 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // ---- w-ig-eight (PRIMARY source) ------------------------------------------
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
-const WIG_TIMEOUT_MS = 45_000;
+const WIG_TIMEOUT_MS = 18_000;
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  for (let attempt = 0; attempt <= 1; attempt++) {
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
@@ -842,7 +828,7 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
     thumbnail: firstString(m.image_url, m.thumbnail_url, m.display_url),
     videoUrl: isVideo ? wigMediaUrl(m.video_url_raw, m.video_url) : "",
     duration: Math.round(Number(m.duration_seconds || 0)) || 0,
-    views: views || synthViews(likes, isVideo, idx),
+    views,
     likes,
     comments: firstNumber(m.comments, m.comment_count),
     shares: 0,
@@ -883,17 +869,6 @@ async function wigScrape(username: string) {
   let postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
     ? postsRes.value.posts : [];
 
-  // /posts is the slow endpoint (10-20s) and sometimes times out — retry once
-  // on its own so the grid never ends up with only the 12 reels.
-  if (postsRaw.length === 0) {
-    try {
-      const again = await wigGet("posts", username);
-      if (Array.isArray(again?.posts)) postsRaw = again.posts;
-    } catch (e) {
-      console.warn(JSON.stringify({ event: "wig_posts_retry_failed", username, err: (e as Error).message }));
-    }
-  }
-
   const reels = reelsRaw.map((r: any, i: number) => ({ ...wigItem(r, i, true), src: "reels" }));
   const posts = postsRaw.map((p: any, i: number) => ({ ...wigItem(p, i, false), src: "posts" }));
 
@@ -911,7 +886,35 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // 0) w-ig-eight — PRIMARY.
+  // 0) ClipsSaver — PRIMARY. It returns real public metrics and responds much
+  // faster than w-ig-eight's /info and /posts endpoints.
+  try {
+    const cs = await clipsSaverScrape(username, pages);
+    if (cs && (cs.profile || cs.items.length)) {
+      const profile = cs.profile || {
+        username, fullName: username, bio: "", avatarUrl: "",
+        isVerified: false, followers: 0, following: 0,
+        postsCount: cs.items.length, category: "", externalUrl: "",
+      };
+      console.log(JSON.stringify({
+        event: "clipssaver_ok", username, items: cs.items.length, followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || cs.items.length },
+        reels: cs.items.filter((x: any) => x.src === "reels"),
+        posts: cs.items.filter((x: any) => x.src === "posts"),
+        highlights: cs.highlights,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: cs.reelsHasMore,
+        postsNextCursor: "", reelsNextCursor: cs.reelsCursor,
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "clipssaver_failed", username, err: (e as Error).message }));
+  }
+
+  // 1) w-ig-eight — fallback, with a strict timeout and no duplicate retry.
   try {
     const wg = await wigScrape(username);
     if (wg && (wg.profile || wg.items.length)) {
@@ -926,9 +929,8 @@ async function buildForUsername(username: string, pages = 3) {
       return {
         username,
         profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
-        reels: wg.items.filter((x: any) => x.src === "reels" || (x.src !== "posts" && x.isVideo)),
-        posts: wg.items.filter((x: any) => x.src === "posts" || (x.src !== "reels" && !x.isVideo)),
-
+        reels: wg.items.filter((x: any) => x.src === "reels"),
+        posts: wg.items.filter((x: any) => x.src === "posts"),
         highlights: [] as Array<{ id: string; name: string; image: string }>,
         profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
         postsHasMore: false, reelsHasMore: false,
@@ -937,35 +939,6 @@ async function buildForUsername(username: string, pages = 3) {
     }
   } catch (e) {
     console.warn(JSON.stringify({ event: "wig_failed", username, err: (e as Error).message }));
-  }
-
-  // 1) ClipsSaver — fallback. Real views + MP4 URLs.
-  try {
-    const cs = await clipsSaverScrape(username, pages);
-    if (cs && (cs.profile || cs.items.length)) {
-      const profile = cs.profile || {
-        username, fullName: username, bio: "", avatarUrl: "",
-        isVerified: false, followers: 0, following: 0,
-        postsCount: cs.items.length, category: "", externalUrl: "",
-      };
-
-      console.log(JSON.stringify({
-        event: "clipssaver_ok", username, items: cs.items.length,
-        followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || cs.items.length },
-        reels: cs.items.filter((x: any) => x.isVideo),
-        posts: cs.items.filter((x: any) => !x.isVideo),
-        highlights: cs.highlights,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: cs.reelsHasMore,
-        postsNextCursor: "", reelsNextCursor: cs.reelsCursor,
-      };
-    }
-  } catch (e) {
-    console.warn(JSON.stringify({ event: "clipssaver_failed", username, err: (e as Error).message }));
   }
 
   // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.

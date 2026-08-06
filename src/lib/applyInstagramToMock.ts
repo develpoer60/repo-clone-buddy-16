@@ -24,10 +24,10 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   beginPriorityFetch();
   let data: InstaScrapeResult;
   try {
-    data = await fetchInstagramData(username, "all", { pages: 8, force });
+    data = await fetchInstagramData(username, "all", { pages: 1, force });
     // If cached result is empty/stale, retry once with force=true to bust caches.
     if (!data?.posts?.length && !data?.reels?.length) {
-      data = await fetchInstagramData(username, "all", { pages: 8, force: true });
+      data = await fetchInstagramData(username, "all", { pages: 1, force: true });
     }
   } finally {
     endPriorityFetch();
@@ -60,7 +60,7 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
   }));
 
-  const reelItems: ExtendedPostItem[] = combined.map((m, index) => {
+  const reelItems: ExtendedPostItem[] = combined.map((m) => {
     // Use ONLY real scraped values — no random fallback. If a field is missing
     // from the scraper, keep it at 0 so the UI shows the truth.
     const views = Math.max(0, Number(m.views) || 0);
@@ -68,32 +68,11 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
     const comments = Math.max(0, Number(m.comments) || 0);
     const scrapedShares = Math.max(0, Number(m.shares) || 0);
 
-    // Instagram's public API does NOT expose saves / shares / reposts publicly.
- // Real IG dashboard mein ye values hoti hain, isliye realistic estimates banate hain
-    // based on typical engagement ratios (views & likes ke hisaab se).
-    // Per-post deterministic jitter so same post always shows same value.
-    const seed = (Number(m.takenAt) || index + 1) >>> 0;
-    const rand = (salt: number) => {
-      const x = Math.sin(seed * 9301 + salt * 49297) * 233280;
-      return x - Math.floor(x); // 0..1
-    };
-    // Saves: ~4-9% of views (reels save rate)
-    const saveRate = 0.04 + rand(1) * 0.05;
-    const saves = views > 0
-      ? Math.round(views * saveRate)
-      : Math.round(likes * (0.18 + rand(1) * 0.12));
-    // Shares: use scraped if available, else ~1.5-3.5% of views
-    const shareRate = 0.015 + rand(2) * 0.02;
-    const shares = scrapedShares > 0
-      ? scrapedShares
-      : views > 0
-        ? Math.round(views * shareRate)
-        : Math.round(likes * (0.08 + rand(2) * 0.06));
-    // Reposts: ~0.4-1.2% of views
-    const repostRate = 0.004 + rand(3) * 0.008;
-    const reposts = views > 0
-      ? Math.round(views * repostRate)
-      : Math.round(likes * (0.02 + rand(3) * 0.03));
+    // Never invent private metrics. Public sources usually omit these values;
+    // display zero unless the scraper explicitly returned a real value.
+    const saves = 0;
+    const shares = scrapedShares;
+    const reposts = 0;
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
@@ -111,10 +90,10 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
         saves,
         watchTime: "0m",
         avgWatchTime: "0s",
-        followerViewsPct: [42, 38, 55, 48, 35, 60, 45, 50, 40, 52, 36, 58, 44, 39, 47, 53, 41, 56, 43, 49][index % 20] || 45,
+        followerViewsPct: 0,
         viewRatePast3Sec: 0,
-        genderMale: [62, 55, 70, 58, 48, 65, 52, 60, 50, 67, 54, 72, 56, 49, 63, 59, 51, 68, 53, 61][index % 20] || 58,
-        genderFemale: 100 - ([62, 55, 70, 58, 48, 65, 52, 60, 50, 67, 54, 72, 56, 49, 63, 59, 51, 68, 53, 61][index % 20] || 58),
+        genderMale: 0,
+        genderFemale: 0,
         countries: [],
         ageGroups: [],
         sources: [],
