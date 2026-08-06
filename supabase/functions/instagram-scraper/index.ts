@@ -415,7 +415,91 @@ async function rapidApiScrape(username: string) {
   return { profile, items };
 }
 
+// ---- RapidAPI instagram-looter2 (PRIMARY) ----------------------------------
+const LOOTER_KEY = Deno.env.get("RAPIDAPI_LOOTER_KEY") ?? "";
+const LOOTER_HOST = Deno.env.get("RAPIDAPI_LOOTER_HOST") || "instagram-looter2.p.rapidapi.com";
+const LOOTER_TIMEOUT_MS = 25_000;
+
+async function looterGet<T>(path: string): Promise<T | null> {
+  if (!LOOTER_KEY) return null;
+  try {
+    const r = await fetch(`https://${LOOTER_HOST}${path}`, {
+      headers: {
+        "x-rapidapi-key": LOOTER_KEY,
+        "x-rapidapi-host": LOOTER_HOST,
+      },
+      signal: AbortSignal.timeout(LOOTER_TIMEOUT_MS),
+    });
+    const text = await r.text();
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "looter_non_ok", path, status: r.status, detail: text.slice(0, 180) }));
+      return null;
+    }
+    try { return JSON.parse(text) as T; } catch { return null; }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "looter_failed", path, err: (e as Error).message }));
+    return null;
+  }
+}
+
+async function looterScrape(username: string) {
+  if (!LOOTER_KEY) return null;
+  const info = await looterGet<any>(`/profile?username=${encodeURIComponent(username)}`);
+  if (!info || info.status === false) return null;
+
+  const profile = {
+    username: firstString(info.username, username),
+    fullName: firstString(info.full_name),
+    bio: firstString(info.biography),
+    avatarUrl: firstString(info.profile_pic_url_hd, info.profile_pic_url),
+    isVerified: !!info.is_verified,
+    followers: firstNumber(info.edge_followed_by?.count, info.follower_count),
+    following: firstNumber(info.edge_follow?.count, info.following_count),
+    postsCount: firstNumber(info.edge_owner_to_timeline_media?.count, info.media_count),
+    category: firstString(info.category_name, info.business_category_name),
+    externalUrl: firstString(info.external_url),
+  };
+
+  const uid = firstString(info.id, info.pk, info.eimu_id);
+  if (!uid) return { profile, items: [] as any[] };
+
+  const [feedRes, reelsRes] = await Promise.allSettled([
+    looterGet<any>(`/user-feeds?id=${encodeURIComponent(uid)}&count=50`),
+    looterGet<any>(`/reels?id=${encodeURIComponent(uid)}&count=50`),
+  ]);
+  const feed = feedRes.status === "fulfilled" ? feedRes.value : null;
+  const reelsRaw = reelsRes.status === "fulfilled" ? reelsRes.value : null;
+
+  const reelItems: any[] = Array.isArray(reelsRaw?.items)
+    ? reelsRaw.items.map((x: any) => x?.media || x)
+    : [];
+  const feedItems: any[] = Array.isArray(feed?.items) ? feed.items : [];
+
+  // Reels first (real play counts), then feed grid — dedupe by shortcode.
+  const seen = new Set<string>();
+  const items = [
+    ...reelItems.map((x, i) => ({ ...normalizeRapidItem(x, i, true), src: "reels" })),
+    ...feedItems.map((x, i) => {
+      const n = normalizeRapidItem(x, i + 1000);
+      return { ...n, src: n.isVideo ? "reels" : "posts" };
+    }),
+  ].filter((x) => {
+    if (!x.thumbnail && !x.videoUrl) return false;
+    const k = String(x.code || x.id);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
+  console.log(JSON.stringify({
+    event: "looter_counts", username, reels: reelItems.length, feed: feedItems.length, merged: items.length,
+  }));
+
+  return { profile, items };
+}
+
 // ---- Legacy Railway fallback (only if /posts returns empty) ----------------
+
 // ---- Instagram public web feed (unauth, 12/page, paginated) ---------------
 const IG_APP_ID = "936619743392459";
 const IG_HEADERS = {
