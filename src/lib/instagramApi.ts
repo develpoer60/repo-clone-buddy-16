@@ -180,6 +180,8 @@ export async function fetchInstagramData(
 
   const p = (async () => {
     try {
+      // Background (discover feed) work yields to user-initiated fetches.
+      if (opts.background) await waitForPriorityIdle();
       // Pre-flight: ensure we have a session before hitting the gated endpoint.
       const _session = getAuthSession();
       if (!_session?.key) {
