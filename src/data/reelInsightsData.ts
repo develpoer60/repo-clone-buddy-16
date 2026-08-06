@@ -164,23 +164,7 @@ export const getCurrentReelsScope = (username?: string) => getPersistentScope(us
 export const loadReelsData = (): ExtendedPostItem[] => {
   try {
     const saved = getPersistentJson(STORAGE_KEY, defaultJust4abhiiReels);
-    // Older cloned data saved fallback-provider posts with 0 views. Repair only
-    // missing/zero view counts from real scraped likes so the dashboard doesn't
-    // stay stuck at 0 after provider fallback switches.
-    return saved.map((reel, i) => {
-      const likes = Number(reel?.insights?.likes) || 0;
-      const views = Number(reel?.insights?.views) || 0;
-      if (!reel?.sourceUsername || views > 0 || likes <= 0) return reel;
-      const estimatedViews = Math.max(likes, Math.round(likes * (8 + (i % 5))));
-      return {
-        ...reel,
-        insights: {
-          ...reel.insights,
-          views: estimatedViews,
-          accountsReached: Math.max(Number(reel.insights.accountsReached) || 0, estimatedViews),
-        },
-      };
-    });
+    return saved;
   } catch { }
   return defaultJust4abhiiReels;
 };

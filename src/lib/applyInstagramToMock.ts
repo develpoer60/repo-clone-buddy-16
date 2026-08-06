@@ -19,12 +19,13 @@ const belongsToProfile = (item: any, username: string) => {
 export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaScrapeResult> {
   const cloneToken = ++activeCloneToken;
   const username = usernameRaw.trim().replace(/^@/, "");
-  const force = username.toLowerCase() === "kick.byamh.7";
   // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
   beginPriorityFetch();
   let data: InstaScrapeResult;
   try {
-    data = await fetchInstagramData(username, "all", { pages: 1, force });
+    // A manual Connect must always replace old account data. Bypass the short
+    // server cache so a previous/partial provider response cannot be re-used.
+    data = await fetchInstagramData(username, "all", { pages: 1, force: true });
     // If cached result is empty/stale, retry once with force=true to bust caches.
     if (!data?.posts?.length && !data?.reels?.length) {
       data = await fetchInstagramData(username, "all", { pages: 1, force: true });
@@ -170,7 +171,10 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   // Notify any listeners
   try {
     window.dispatchEvent(new CustomEvent("ig-account-cloned", {
-      detail: { username: p.username, slotKey },
+      // Carry the fresh in-memory result too. Mobile browsers can reject a
+      // large localStorage write; re-reading storage in that case showed the
+      // previous account's reels even though the clone itself succeeded.
+      detail: { username: p.username, slotKey, reels: reelItems },
     }));
   } catch {}
 
