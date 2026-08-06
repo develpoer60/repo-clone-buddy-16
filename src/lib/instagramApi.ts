@@ -62,7 +62,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v21";
+const CACHE_PREFIX = "ig_cache_v22";
 // Persistent cache: data stays on this device until the user explicitly hits
 // refresh / re-searches. No silent background refetch — what the user sees
 // stays put across reloads, navigations and days.
@@ -196,17 +196,23 @@ export async function fetchInstagramData(
       if (opts.pages && opts.pages > 1) reqBody.pages = opts.pages;
       if (opts.cursor) reqBody.cursor = opts.cursor;
 
+      const requestHeaders: Record<string, string> = {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_KEY,
+        "x-trace-id": traceId,
+        "x-access-key": _session.key,
+        "x-device-fp": _session.deviceFingerprint || getDeviceFingerprint(),
+      };
+      // Legacy JWT publishable keys may be sent as Bearer tokens. New opaque
+      // publishable keys must not be put in Authorization (some mobile browsers
+      // and gateways reject that malformed Bearer value).
+      if (!SUPABASE_KEY.startsWith("sb_publishable_")) {
+        requestHeaders.Authorization = `Bearer ${SUPABASE_KEY}`;
+      }
+
       const res = await fetch(`${SUPABASE_URL}/functions/v1/instagram-scraper`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          apikey: SUPABASE_KEY,
-          "x-trace-id": traceId,
-          // Server-side access-key gate. Without these, the function returns 401.
-          "x-access-key": _session.key,
-          "x-device-fp": _session.deviceFingerprint || getDeviceFingerprint(),
-        },
+        headers: requestHeaders,
         body: JSON.stringify(reqBody),
         signal: AbortSignal.timeout(SCRAPER_TIMEOUT_MS),
       });

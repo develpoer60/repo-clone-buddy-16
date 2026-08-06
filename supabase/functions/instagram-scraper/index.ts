@@ -898,7 +898,11 @@ async function buildForUsername(username: string, pages = 3) {
   // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
   try {
     const wg = await wigScrape(username);
-    if (wg && (wg.profile || wg.items.length)) {
+    // A provider can return valid profile JSON while its media routes silently
+    // fail. Never cache that partial response for a public account with posts;
+    // continue to ClipsSaver/public fallbacks instead.
+    const hasExpectedMedia = !!wg && (wg.items.length > 0 || Number(wg.profile?.postsCount || 0) === 0);
+    if (wg && hasExpectedMedia && (wg.profile || wg.items.length)) {
       const profile = wg.profile || {
         username, fullName: username, bio: "", avatarUrl: "",
         isVerified: false, followers: 0, following: 0,
