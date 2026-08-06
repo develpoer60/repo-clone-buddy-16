@@ -279,16 +279,18 @@ const mergeUnique = <T extends { id?: string; code?: string }>(
   existing: T[] | undefined,
   incoming: T[] | undefined,
 ): T[] => {
-  const out: T[] = [...(existing ?? [])];
-  const seen = new Set(out.map((x) => x.id || x.code).filter(Boolean));
-  (incoming ?? []).forEach((x) => {
-    const key = x.id || x.code;
+  const out: T[] = [];
+  const seen = new Set<string>();
+  // Dedupe by shortcode — numeric IG ids lose precision in JSON parsing.
+  [...(existing ?? []), ...(incoming ?? [])].forEach((x) => {
+    const key = String(x.code || x.id || "");
     if (key && seen.has(key)) return;
     if (key) seen.add(key);
     out.push(x);
   });
   return out;
 };
+
 
 export type FailureStep = "fetch" | "cache" | "parse";
 
