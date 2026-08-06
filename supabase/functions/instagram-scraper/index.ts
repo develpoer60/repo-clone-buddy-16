@@ -980,13 +980,40 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // The two broadest providers are both third-party services and can cold-start
-  // or stall independently. Start them together so one slow provider does not
-  // block a healthy fallback and make the browser abort the request.
-  const [wigResult, clipsResult] = await Promise.allSettled([
+  // The providers are all third-party services and can cold-start or stall
+  // independently. Start them together so one slow provider does not block a
+  // healthy fallback and make the browser abort the request.
+  const [looterResult, wigResult, clipsResult] = await Promise.allSettled([
+    looterScrape(username),
     wigScrape(username),
     clipsSaverScrape(username, pages),
   ]);
+
+  // -1) RapidAPI instagram-looter2 — PRIMARY (official IG payload shape).
+  try {
+    const lt = looterResult.status === "fulfilled" ? looterResult.value : null;
+    const hasMedia = !!lt && (lt.items.length > 0 || Number(lt.profile?.postsCount || 0) === 0);
+    if (lt && hasMedia && (lt.profile || lt.items.length)) {
+      const profile = lt.profile;
+      console.log(JSON.stringify({
+        event: "looter_ok", username, items: lt.items.length, followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || lt.items.length },
+        reels: lt.items.filter((x: any) => x.src === "reels"),
+        posts: lt.items.filter((x: any) => x.src === "posts"),
+        highlights: [] as Array<{ id: string; name: string; image: string }>,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: false,
+        postsNextCursor: "", reelsNextCursor: "",
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
+  }
+
+
 
   // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
   try {
