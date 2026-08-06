@@ -69,7 +69,7 @@ const CACHE_PREFIX = "ig_cache_v18";
 const CACHE_SOFT_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_HARD_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
 // Edge fn details call ≈ up to 65s; allow margin so client doesn't abort first.
-const SCRAPER_TIMEOUT_MS = 90_000;
+const SCRAPER_TIMEOUT_MS = 150_000;
 
 export const getConnectedUsername = (): string | null => {
   try {
@@ -109,6 +109,37 @@ export const clearInstagramCache = (username?: string) => {
 // the same time, only 1 network request is made and all of them share the result.
 const inflight = new Map<string, Promise<InstaScrapeResult>>();
 
+// ---- Foreground priority gate -------------------------------------------
+// The discover feed fires ~20 parallel scrapes. The browser only allows ~6
+// concurrent connections per origin, so a user-triggered clone can get stuck
+// behind them for a minute. Background callers wait while a priority (user
+// initiated) fetch is running.
+let priorityCount = 0;
+let priorityWaiters: Array<() => void> = [];
+
+export function beginPriorityFetch() {
+  priorityCount += 1;
+}
+
+export function endPriorityFetch() {
+  priorityCount = Math.max(0, priorityCount - 1);
+  if (priorityCount === 0) {
+    const waiters = priorityWaiters;
+    priorityWaiters = [];
+    waiters.forEach((w) => w());
+  }
+}
+
+export function waitForPriorityIdle(): Promise<void> {
+  if (priorityCount === 0) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    priorityWaiters.push(resolve);
+    // Safety valve — never block background work forever.
+    setTimeout(resolve, 90_000);
+  });
+}
+
+
 // Generate short, unique trace ids for end-to-end request correlation.
 const newClientTraceId = (): string =>
   Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 8);
@@ -134,7 +165,7 @@ const getCacheKey = (username: string, type: InstaScrapeType) =>
 export async function fetchInstagramData(
   username: string,
   type: InstaScrapeType = "all",
-  opts: { force?: boolean; pages?: number; cursor?: string } = {}
+  opts: { force?: boolean; pages?: number; cursor?: string; background?: boolean } = {}
 ): Promise<InstaScrapeResult> {
   const u = username.trim().replace(/^@/, "").toLowerCase();
   // Cursor requests are unique per call — never coalesce them.
@@ -149,6 +180,8 @@ export async function fetchInstagramData(
 
   const p = (async () => {
     try {
+      // Background (discover feed) work yields to user-initiated fetches.
+      if (opts.background) await waitForPriorityIdle();
       // Pre-flight: ensure we have a session before hitting the gated endpoint.
       const _session = getAuthSession();
       if (!_session?.key) {

@@ -1,5 +1,5 @@
 import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "@/data/mockData";
-import { fetchInstagramData, proxyIgImage, setConnectedUsername, type InstaScrapeResult } from "@/lib/instagramApi";
+import { fetchInstagramData, proxyIgImage, setConnectedUsername, beginPriorityFetch, endPriorityFetch, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 
 const MAX_REELS = 60;
@@ -21,11 +21,18 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   const username = usernameRaw.trim().replace(/^@/, "");
   const force = username.toLowerCase() === "kick.byamh.7";
   // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
-  let data = await fetchInstagramData(username, "all", { pages: 8, force });
-  // If cached result is empty/stale, retry once with force=true to bust caches.
-  if (!data?.posts?.length && !data?.reels?.length) {
-    data = await fetchInstagramData(username, "all", { pages: 8, force: true });
+  beginPriorityFetch();
+  let data: InstaScrapeResult;
+  try {
+    data = await fetchInstagramData(username, "all", { pages: 8, force });
+    // If cached result is empty/stale, retry once with force=true to bust caches.
+    if (!data?.posts?.length && !data?.reels?.length) {
+      data = await fetchInstagramData(username, "all", { pages: 8, force: true });
+    }
+  } finally {
+    endPriorityFetch();
   }
+
 
   const p = data.profile;
   if (!p?.username) throw new Error("Account not found");
