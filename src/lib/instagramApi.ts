@@ -165,7 +165,7 @@ const getCacheKey = (username: string, type: InstaScrapeType) =>
 export async function fetchInstagramData(
   username: string,
   type: InstaScrapeType = "all",
-  opts: { force?: boolean; pages?: number; cursor?: string } = {}
+  opts: { force?: boolean; pages?: number; cursor?: string; background?: boolean } = {}
 ): Promise<InstaScrapeResult> {
   const u = username.trim().replace(/^@/, "").toLowerCase();
   // Cursor requests are unique per call — never coalesce them.
