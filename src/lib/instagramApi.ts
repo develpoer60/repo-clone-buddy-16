@@ -62,7 +62,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v17";
+const CACHE_PREFIX = "ig_cache_v18";
 // Persistent cache: data stays on this device until the user explicitly hits
 // refresh / re-searches. No silent background refetch — what the user sees
 // stays put across reloads, navigations and days.
@@ -279,16 +279,18 @@ const mergeUnique = <T extends { id?: string; code?: string }>(
   existing: T[] | undefined,
   incoming: T[] | undefined,
 ): T[] => {
-  const out: T[] = [...(existing ?? [])];
-  const seen = new Set(out.map((x) => x.id || x.code).filter(Boolean));
-  (incoming ?? []).forEach((x) => {
-    const key = x.id || x.code;
+  const out: T[] = [];
+  const seen = new Set<string>();
+  // Dedupe by shortcode — numeric IG ids lose precision in JSON parsing.
+  [...(existing ?? []), ...(incoming ?? [])].forEach((x) => {
+    const key = String(x.code || x.id || "");
     if (key && seen.has(key)) return;
     if (key) seen.add(key);
     out.push(x);
   });
   return out;
 };
+
 
 export type FailureStep = "fetch" | "cache" | "parse";
 
@@ -469,7 +471,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
 
 export const proxyIgImage = (url?: string | null): string => {
   if (!url) return "";
-  if (!/cdninstagram\.com|fbcdn\.net|instagram\.com/.test(url)) return url;
+  if (!/cdninstagram\.com|fbcdn\.net|instagram\.com|socialhubapi\.com|clipssaver\.com/.test(url)) return url;
   const base = SUPABASE_URL || (PROJECT_ID ? `https://${PROJECT_ID}.supabase.co` : "");
   return `${base}/functions/v1/ig-image-proxy?url=${encodeURIComponent(url)}`;
 };

@@ -7,7 +7,7 @@ const corsHeaders = {
   "Timing-Allow-Origin": "*",
 };
 
-const ALLOWED = ["cdninstagram.com", "fbcdn.net", "instagram.com"];
+const ALLOWED = ["cdninstagram.com", "fbcdn.net", "instagram.com", "socialhubapi.com", "clipssaver.com"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
