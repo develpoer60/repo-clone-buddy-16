@@ -109,6 +109,37 @@ export const clearInstagramCache = (username?: string) => {
 // the same time, only 1 network request is made and all of them share the result.
 const inflight = new Map<string, Promise<InstaScrapeResult>>();
 
+// ---- Foreground priority gate -------------------------------------------
+// The discover feed fires ~20 parallel scrapes. The browser only allows ~6
+// concurrent connections per origin, so a user-triggered clone can get stuck
+// behind them for a minute. Background callers wait while a priority (user
+// initiated) fetch is running.
+let priorityCount = 0;
+let priorityWaiters: Array<() => void> = [];
+
+export function beginPriorityFetch() {
+  priorityCount += 1;
+}
+
+export function endPriorityFetch() {
+  priorityCount = Math.max(0, priorityCount - 1);
+  if (priorityCount === 0) {
+    const waiters = priorityWaiters;
+    priorityWaiters = [];
+    waiters.forEach((w) => w());
+  }
+}
+
+export function waitForPriorityIdle(): Promise<void> {
+  if (priorityCount === 0) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    priorityWaiters.push(resolve);
+    // Safety valve — never block background work forever.
+    setTimeout(resolve, 90_000);
+  });
+}
+
+
 // Generate short, unique trace ids for end-to-end request correlation.
 const newClientTraceId = (): string =>
   Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 8);
