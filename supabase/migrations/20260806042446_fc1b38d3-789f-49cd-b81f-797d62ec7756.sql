@@ -1,0 +1,1 @@
+update public.access_keys set max_devices = 12 where key = 'TEST-DEMO-2929';
