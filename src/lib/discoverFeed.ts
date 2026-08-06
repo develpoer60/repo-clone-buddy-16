@@ -119,7 +119,7 @@ async function mapLimit<T, R>(
 }
 
 async function fetchDiscoverData(): Promise<DiscoverCache> {
-  const results = await mapLimit(DISCOVER_USERNAMES, 3, (u) =>
+  const results = await mapLimit(DISCOVER_USERNAMES, 2, (u) =>
     fetchInstagramData(u, "all", { pages: 2, background: true }).catch((e) => {
       console.warn("[discover] fail", u, e?.message);
       throw e;
