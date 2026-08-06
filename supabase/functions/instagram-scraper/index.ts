@@ -880,17 +880,31 @@ async function wigScrape(username: string) {
 
   const reelsRaw = reelsRes.status === "fulfilled" && Array.isArray(reelsRes.value?.reels)
     ? reelsRes.value.reels : [];
-  const postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
+  let postsRaw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
     ? postsRes.value.posts : [];
 
-  const reels = reelsRaw.map((r: any, i: number) => wigItem(r, i, true));
-  const posts = postsRaw.map((p: any, i: number) => wigItem(p, i, false));
+  // /posts is the slow endpoint (10-20s) and sometimes times out — retry once
+  // on its own so the grid never ends up with only the 12 reels.
+  if (postsRaw.length === 0) {
+    try {
+      const again = await wigGet("posts", username);
+      if (Array.isArray(again?.posts)) postsRaw = again.posts;
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "wig_posts_retry_failed", username, err: (e as Error).message }));
+    }
+  }
+
+  const reels = reelsRaw.map((r: any, i: number) => ({ ...wigItem(r, i, true), src: "reels" }));
+  const posts = postsRaw.map((p: any, i: number) => ({ ...wigItem(p, i, false), src: "posts" }));
+
+  console.log(JSON.stringify({ event: "wig_counts", username, reels: reels.length, posts: posts.length }));
 
   // MERGE ORDER: reels first (real play counts), posts after — dedupe by code.
   const items = dedupeByCode([...reels, ...posts]);
   if (!profile && items.length === 0) return null;
   return { profile, items };
 }
+
 
 // ---- in-memory cache (per isolate) ----------------------------------------
 interface CacheRec { at: number; payload: any }
