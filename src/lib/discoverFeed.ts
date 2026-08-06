@@ -95,15 +95,37 @@ const synthViews = (likes: number, seed: number): number => {
   return Math.round(likes * mult);
 };
 
+// Run at most N background scrapes at once so user-initiated clones are never
+// starved by the browser's per-origin connection limit.
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        out[i] = { status: "fulfilled", value: await fn(items[i], i) };
+      } catch (reason) {
+        out[i] = { status: "rejected", reason };
+      }
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 async function fetchDiscoverData(): Promise<DiscoverCache> {
-  const results = await Promise.allSettled(
-    DISCOVER_USERNAMES.map((u) =>
-      fetchInstagramData(u, "all", { pages: 2 }).catch((e) => {
-        console.warn("[discover] fail", u, e?.message);
-        throw e;
-      }),
-    ),
+  const results = await mapLimit(DISCOVER_USERNAMES, 3, (u) =>
+    fetchInstagramData(u, "all", { pages: 2, background: true }).catch((e) => {
+      console.warn("[discover] fail", u, e?.message);
+      throw e;
+    }),
   );
+
 
   const posts: DiscoverPost[] = [];
   const reels: DiscoverReel[] = [];
