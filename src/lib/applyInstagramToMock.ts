@@ -1,5 +1,5 @@
 import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "@/data/mockData";
-import { fetchInstagramData, proxyIgImage, setConnectedUsername, type InstaScrapeResult } from "@/lib/instagramApi";
+import { fetchInstagramData, proxyIgImage, setConnectedUsername, beginPriorityFetch, endPriorityFetch, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 
 const MAX_REELS = 60;
