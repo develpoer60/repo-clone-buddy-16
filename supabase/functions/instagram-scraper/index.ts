@@ -461,22 +461,22 @@ async function looterScrape(username: string) {
   };
 
   const uid = firstString(info.id, info.pk, info.eimu_id);
-  if (!uid) return { profile, items: [] as any[] };
+  // A profile-only response is not a usable clone. Let the next provider run
+  // instead of treating missing media as a successful empty account.
+  if (!uid) return null;
 
   const [feedRes, reelsRes] = await Promise.allSettled([
     (async () => {
-      // Paginate the timeline feed (12/page) so the grid isn't limited to 1 page.
-      const all: any[] = [];
-      let cursor = "";
-      for (let page = 0; page < 4; page += 1) {
-        const q = `/user-feeds?id=${encodeURIComponent(uid)}&count=50${cursor ? `&end_cursor=${encodeURIComponent(cursor)}` : ""}`;
-        const r = await looterGet<any>(q);
-        const batch = Array.isArray(r?.items) ? r.items : [];
-        all.push(...batch);
-        cursor = firstString(r?.next_max_id, r?.end_cursor);
-        if (!batch.length || !cursor || r?.more_available === false) break;
-      }
-      return { items: all };
+      // One 50-item page already fills the app's 60-item grid when combined
+      // with reels. Sequentially fetching four pages made mobile clones wait
+      // for multiple third-party cold starts even after useful data was ready.
+      const r = await looterGet<any>(`/user-feeds?id=${encodeURIComponent(uid)}&count=50`);
+      const items = Array.isArray(r?.items)
+        ? r.items
+        : Array.isArray(r?.edges)
+          ? r.edges.map((edge: any) => edge?.node || edge).filter(Boolean)
+          : [];
+      return { items };
     })(),
     looterGet<any>(`/reels?id=${encodeURIComponent(uid)}&count=50`),
   ]);
@@ -994,20 +994,12 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // The providers are all third-party services and can cold-start or stall
-  // independently. Start them together so one slow provider does not block a
-  // healthy fallback and make the browser abort the request.
-  const [looterResult, wigResult, clipsResult] = await Promise.allSettled([
-    looterScrape(username),
-    wigScrape(username),
-    clipsSaverScrape(username, pages),
-  ]);
-
-  // -1) RapidAPI instagram-looter2 — PRIMARY (official IG payload shape).
+  // RapidAPI instagram-looter2 is the primary source. Return it immediately
+  // when usable; previously Promise.allSettled waited for every slow fallback,
+  // which made mobile requests appear stuck even though primary data was ready.
   try {
-    const lt = looterResult.status === "fulfilled" ? looterResult.value : null;
-    const hasMedia = !!lt && (lt.items.length > 0 || Number(lt.profile?.postsCount || 0) === 0);
-    if (lt && hasMedia && (lt.profile || lt.items.length)) {
+    const lt = await looterScrape(username);
+    if (lt && lt.items.length > 0 && (lt.profile || lt.items.length)) {
       const profile = lt.profile;
       console.log(JSON.stringify({
         event: "looter_ok", username, items: lt.items.length, followers: profile.followers,
@@ -1027,8 +1019,11 @@ async function buildForUsername(username: string, pages = 3) {
     console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
   }
 
-
-
+  // Only start fallback providers when the primary source genuinely failed.
+  const [wigResult, clipsResult] = await Promise.allSettled([
+    wigScrape(username),
+    clipsSaverScrape(username, pages),
+  ]);
   // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
   try {
     const wg = wigResult.status === "fulfilled" ? wigResult.value : null;
