@@ -605,7 +605,7 @@ async function legacyFallback(username: string) {
 // Real playCount views + MP4 video URLs. Endpoints:
 //   /profile /reels /posts /highlights
 const CLIPS_BASE = "https://clipssaver.com/api/instagram/instagramDownloader";
-const CLIPS_TIMEOUT_MS = 30_000;
+const CLIPS_TIMEOUT_MS = 18_000;
 const CLIPS_HEADERS = {
   "Content-Type": "application/json",
   Accept: "application/json",
@@ -623,7 +623,7 @@ async function clipsPost(
   const body: Record<string, string> = { username };
   if (cursor) body.cursor = cursor;
   let lastErr = "";
-  for (let attempt = 0; attempt <= 1; attempt++) {
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const r = await fetch(`${CLIPS_BASE}/${endpoint}`, {
         method: "POST",
@@ -786,16 +786,16 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
 const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
-  info: 30_000,
-  reels: 30_000,
-  posts: 75_000, // /posts is the slowest endpoint (cold start can reach ~60s)
+  info: 25_000,
+  reels: 25_000,
+  posts: 25_000,
 };
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  // /posts hits Vercel's 60s invocation limit on a cold run; a single retry
-  // usually returns instantly from their warm cache.
-  const maxAttempts = path === "posts" ? 2 : 1;
+  // Never let a stalled upstream hold the whole clone request beyond the
+  // browser timeout. Other providers run concurrently and can take over.
+  const maxAttempts = 1;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
 
     try {
@@ -895,9 +895,17 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
+  // The two broadest providers are both third-party services and can cold-start
+  // or stall independently. Start them together so one slow provider does not
+  // block a healthy fallback and make the browser abort the request.
+  const [wigResult, clipsResult] = await Promise.allSettled([
+    wigScrape(username),
+    clipsSaverScrape(username, pages),
+  ]);
+
   // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
   try {
-    const wg = await wigScrape(username);
+    const wg = wigResult.status === "fulfilled" ? wigResult.value : null;
     // A provider can return valid profile JSON while its media routes silently
     // fail. Never cache that partial response for a public account with posts;
     // continue to ClipsSaver/public fallbacks instead.
@@ -928,7 +936,7 @@ async function buildForUsername(username: string, pages = 3) {
 
   // 1) ClipsSaver — first fallback.
   try {
-    const cs = await clipsSaverScrape(username, pages);
+    const cs = clipsResult.status === "fulfilled" ? clipsResult.value : null;
     // ClipsSaver can occasionally return profile metadata while its media
     // routes fail. Treat that as a failed provider instead of returning a
     // successful response that clears the user's profile grid.
