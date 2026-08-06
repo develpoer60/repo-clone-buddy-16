@@ -967,7 +967,8 @@ async function buildForUsername(username: string, pages = 3) {
 
   // Accept small/new accounts too. Some valid public profiles have 0 followers
   // or only 1-2 posts, so requiring 12+ items incorrectly rejected them.
-  if (pub && (pub.profile || pub.items.length > 0)) {
+  const publicHasExpectedMedia = !!pub && (pub.items.length > 0 || Number(pub.profile?.postsCount || 0) === 0);
+  if (pub && publicHasExpectedMedia && (pub.profile || pub.items.length > 0)) {
     let profile = pub.profile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0,
@@ -999,7 +1000,8 @@ async function buildForUsername(username: string, pages = 3) {
   }
 
   const rapid = await rapidApiScrape(username);
-  if (rapid?.profile || rapid?.items?.length) {
+  const rapidHasExpectedMedia = !!rapid && (rapid.items.length > 0 || Number(rapid.profile?.postsCount || 0) === 0);
+  if (rapid && rapidHasExpectedMedia && (rapid.profile || rapid.items.length)) {
     const profile = rapid.profile || {
       username,
       fullName: username,
@@ -1066,7 +1068,7 @@ async function buildForUsername(username: string, pages = 3) {
     }
   }
 
-  if (!profile && items.length === 0) return null;
+  if ((!profile && items.length === 0) || (items.length === 0 && Number(profile?.postsCount || 0) > 0)) return null;
 
   if (!profile) {
     profile = {
