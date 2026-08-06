@@ -995,7 +995,7 @@ Deno.serve(async (req) => {
   }
 
   // ---- parse body ----
-  let body: { username?: string; force?: boolean } = {};
+  let body: { username?: string; force?: boolean; cursor?: string; pages?: number } = {};
   try {
     body = await req.json();
   } catch (_) {
@@ -1004,6 +1004,32 @@ Deno.serve(async (req) => {
   const raw = String(body.username || "").trim().replace(/^@/, "").toLowerCase();
   if (!/^[a-z0-9._]{1,40}$/.test(raw)) {
     return json({ error: "invalid_username" }, 400, { "x-trace-id": traceId });
+  }
+  const cursor = typeof body.cursor === "string" ? body.cursor : "";
+  const pages = Math.min(Math.max(Number(body.pages) || 3, 1), 5);
+
+  // ---- pagination request: only fetch the next reels page ----
+  if (cursor) {
+    try {
+      const page = await clipsReelPages(raw, 1, cursor);
+      return json(
+        {
+          username: raw,
+          reels: page.reels,
+          posts: [],
+          paginated: true,
+          reelsNextCursor: page.cursor,
+          reelsHasMore: page.hasMore,
+          postsNextCursor: "",
+          postsHasMore: false,
+        },
+        200,
+        { "x-trace-id": traceId, "x-cache": "MISS", "x-duration-ms": String(Date.now() - startedAt) },
+      );
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "paginate_failed", username: raw, err: (e as Error).message }));
+      return json({ error: "pagination_failed" }, 502, { "x-trace-id": traceId });
+    }
   }
 
   // ---- cache lookup ----
@@ -1026,7 +1052,8 @@ Deno.serve(async (req) => {
 
   // ---- build payload ----
   try {
-    const payload = await buildForUsername(raw);
+    const payload = await buildForUsername(raw, pages);
+
     if (!payload) {
       return json(
         { error: "not_found", message: `Account @${raw} not found or has no public data.` },
