@@ -5,13 +5,6 @@ import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 const MAX_REELS = 60;
 let activeCloneToken = 0;
 
-const belongsToProfile = (item: any, username: string) => {
-  const owner = String(
-    item?.ownerUsername ?? item?.owner?.username ?? item?.owner?.userName ?? item?.username ?? "",
-  ).trim().toLowerCase();
-  return !owner || owner === username.toLowerCase();
-};
-
 /**
  * Clone a real Instagram account's data into the local mock store
  * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
@@ -39,9 +32,17 @@ export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaS
   if (!p?.username) throw new Error("Account not found");
   if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
 
-  const reels = (data.reels ?? []).filter((item) => belongsToProfile(item, p.username));
-  const posts = (data.posts ?? []).filter((item) => belongsToProfile(item, p.username));
+  // The scraper endpoint is already scoped to the requested username. Some
+  // providers expose an uploader/display-name field as `username`, which is
+  // not always the profile handle; filtering on it removed every valid item
+  // and left a profile with correct stats but an empty grid.
+  const reels = data.reels ?? [];
+  const posts = data.posts ?? [];
   const highlights = data.highlights ?? [];
+
+  if (p.postsCount > 0 && reels.length === 0 && posts.length === 0) {
+    throw new Error(`Media for @${p.username} could not be loaded. Please try again.`);
+  }
 
   // Merge reels first (real view counts) then posts, dedupe by shortcode.
   // Numeric IG ids lose precision through JSON parsing → never dedupe by id.
