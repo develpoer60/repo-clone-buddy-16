@@ -785,7 +785,11 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // ---- w-ig-eight (PRIMARY source) ------------------------------------------
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
-const WIG_TIMEOUT_MS = 18_000;
+const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
+  info: 30_000,
+  reels: 30_000,
+  posts: 75_000, // /posts is the slowest endpoint (cold start can reach ~60s)
+};
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
@@ -793,8 +797,9 @@ async function wigGet(path: "info" | "reels" | "posts", username: string): Promi
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(WIG_TIMEOUT_MS),
+        signal: AbortSignal.timeout(WIG_TIMEOUTS[path]),
       });
+
       const text = await r.text();
       let j: any = null;
       try { j = JSON.parse(text); } catch { j = null; }
