@@ -604,17 +604,235 @@ async function legacyFallback(username: string) {
   return { profile, items };
 }
 
+// ---- ClipsSaver (PRIMARY source) ------------------------------------------
+// Real playCount views + MP4 video URLs. Endpoints:
+//   /profile /reels /posts /highlights
+const CLIPS_BASE = "https://clipssaver.com/api/instagram/instagramDownloader";
+const CLIPS_TIMEOUT_MS = 30_000;
+const CLIPS_HEADERS = {
+  "Content-Type": "application/json",
+  Accept: "application/json",
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  Origin: "https://clipssaver.com",
+  Referer: "https://clipssaver.com/instagram-profile-downloader",
+};
+
+async function clipsPost(
+  endpoint: "profile" | "reels" | "posts" | "highlights",
+  username: string,
+  cursor?: string,
+): Promise<any> {
+  const body: Record<string, string> = { username };
+  if (cursor) body.cursor = cursor;
+  let lastErr = "";
+  for (let attempt = 0; attempt <= 1; attempt++) {
+    try {
+      const r = await fetch(`${CLIPS_BASE}/${endpoint}`, {
+        method: "POST",
+        headers: CLIPS_HEADERS,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(CLIPS_TIMEOUT_MS),
+      });
+      const text = await r.text();
+      let j: any = null;
+      try { j = JSON.parse(text); } catch { j = null; }
+      if (!r.ok || j?.status !== "success" || !j?.data) {
+        lastErr = `status=${r.status} body=${text.slice(0, 140)}`;
+        continue;
+      }
+      return j.data;
+    } catch (e) {
+      lastErr = (e as Error).message;
+    }
+  }
+  throw new Error(`clipssaver_${endpoint}_failed: ${lastErr}`);
+}
+
+function clipsProfile(data: any, username: string) {
+  const p = asObj(data?.profile);
+  if (!p || !Object.keys(p).length) return null;
+  return {
+    username: firstString(p.username, username),
+    fullName: firstString(p.full_name, p.fullName),
+    bio: firstString(p.biography, p.bio),
+    avatarUrl: firstString(p.profile_pic_url_hd, p.profile_pic_url),
+    isVerified: !!p.is_verified,
+    followers: firstNumber(p.edge_followed_by?.count, p.follower_count, p.followers),
+    following: firstNumber(p.edge_follow?.count, p.following_count, p.following),
+    postsCount: firstNumber(p.edge_owner_to_timeline_media?.count, p.media_count),
+    category: firstString(p.category_name, p.category),
+    externalUrl: firstString(p.external_url),
+  };
+}
+
+function clipsReelItem(r: any, idx: number) {
+  const likes = firstNumber(r.likeCount, r.like_count);
+  const views = firstNumber(r.playCount, r.videoViewCount, r.play_count);
+  const code = String(firstString(r.shortCode, r.short_code, r.code) || `reel_${idx}`);
+  // MP4 only — iOS refuses HLS in <video> without extra work.
+  const rawVideo = firstString(r.videoUrl, r.downloadUrl, r.url);
+  const videoUrl = /\.m3u8/i.test(rawVideo) ? "" : rawVideo;
+  return {
+    id: String(firstString(r.id, r.post_id, code)),
+    code,
+    caption: firstString(r.description, r.caption, r.title),
+    thumbnail: firstString(r.imageUrl, r.image_url, r.thumbnail),
+    videoUrl,
+    duration: Math.round(Number(r.videoDuration || r.video_duration || 0)) || 0,
+    views: views || synthViews(likes, true, idx),
+    likes,
+    comments: firstNumber(r.commentCount, r.comment_count),
+    shares: 0,
+    takenAt: firstNumber(r.createdAt, r.created_at, r.taken_at) * 1000,
+    isVideo: true,
+    width: Number(r.dimensions?.width || 0),
+    height: Number(r.dimensions?.height || 0),
+  };
+}
+
+function clipsPostItem(node: any, idx: number) {
+  const n = asObj(node?.node || node);
+  const isVideo = n.__typename === "GraphVideo" || !!n.is_video || !!n.video_url;
+  const likes = firstNumber(n.edge_media_preview_like?.count, n.edge_liked_by?.count, n.like_count);
+  const views = firstNumber(n.play_count, n.video_view_count, n.view_count);
+  const code = String(firstString(n.shortcode, n.short_code, n.code) || `post_${idx}`);
+  const rawVideo = firstString(n.video_url, n.videoUrl);
+  const videoUrl = isVideo && !/\.m3u8/i.test(rawVideo) ? rawVideo : "";
+  return {
+    id: String(firstString(String(n.id ?? ""), code)),
+    code,
+    caption: firstString(
+      n.edge_media_to_caption?.edges?.[0]?.node?.text,
+      n.caption?.text,
+      typeof n.caption === "string" ? n.caption : "",
+    ),
+    thumbnail: firstString(n.display_url, n.thumbnail_src, n.display_src),
+    videoUrl,
+    duration: Math.round(Number(n.video_duration || 0)) || 0,
+    // posts endpoint reports 0 views for videos — only synthesize when truly 0.
+    views: views || synthViews(likes, isVideo, idx),
+    likes,
+    comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
+    shares: 0,
+    takenAt: firstNumber(n.taken_at_timestamp, n.taken_at) * 1000,
+    isVideo,
+    width: Number(n.dimensions?.width || 0),
+    height: Number(n.dimensions?.height || 0),
+  };
+}
+
+// Dedupe by shortcode — numeric IG ids lose precision through JSON parsing.
+function dedupeByCode<T extends { code?: string; id?: string }>(list: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const x of list) {
+    const key = String(x.code || x.id || "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(x);
+  }
+  return out;
+}
+
+async function clipsReelPages(username: string, pages: number, startCursor?: string) {
+  const reels: any[] = [];
+  let cursor = startCursor;
+  let hasMore = false;
+  for (let i = 0; i < Math.max(1, pages); i++) {
+    const data = await clipsPost("reels", username, cursor);
+    const batch = Array.isArray(data?.reels) ? data.reels : [];
+    reels.push(...batch.map((r: any, idx: number) => clipsReelItem(r, reels.length + idx)));
+    cursor = data?.cursor ? String(data.cursor) : "";
+    hasMore = !!data?.hasNextPage && !!cursor;
+    if (!hasMore) break;
+  }
+  return { reels: dedupeByCode(reels), cursor: cursor || "", hasMore };
+}
+
+async function clipsSaverScrape(username: string, pages = 3) {
+  const [profileRes, reelsRes, postsRes, highlightsRes] = await Promise.allSettled([
+    clipsPost("profile", username),
+    clipsReelPages(username, pages),
+    clipsPost("posts", username),
+    clipsPost("highlights", username),
+  ]);
+
+  const profile =
+    profileRes.status === "fulfilled" ? clipsProfile(profileRes.value, username) : null;
+  const reels = reelsRes.status === "fulfilled" ? reelsRes.value : { reels: [], cursor: "", hasMore: false };
+
+  let posts: any[] = [];
+  if (postsRes.status === "fulfilled") {
+    const edges =
+      postsRes.value?.posts?.data?.user?.edge_owner_to_timeline_media?.edges ??
+      postsRes.value?.data?.user?.edge_owner_to_timeline_media?.edges ??
+      [];
+    posts = (Array.isArray(edges) ? edges : []).map((e: any, i: number) => clipsPostItem(e, i));
+  }
+
+  let highlights: Array<{ id: string; name: string; image: string }> = [];
+  if (highlightsRes.status === "fulfilled") {
+    const hl = highlightsRes.value?.highlights;
+    highlights = (Array.isArray(hl) ? hl : []).map((h: any, i: number) => ({
+      id: String(firstString(h.id, h.pk, `hl_${i}`)),
+      name: firstString(h.title, h.name),
+      image: firstString(h.imageUrl, h.cover_media?.cropped_image_version?.url, h.image),
+    }));
+  }
+
+  // MERGE ORDER: reels first (real playCount), posts after — dedupe by code.
+  const items = dedupeByCode([...reels.reels, ...posts]);
+  if (!profile && items.length === 0) return null;
+  return {
+    profile,
+    items,
+    highlights,
+    reelsCursor: reels.cursor,
+    reelsHasMore: reels.hasMore,
+  };
+}
+
 // ---- in-memory cache (per isolate) ----------------------------------------
 interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
-async function buildForUsername(username: string) {
+async function buildForUsername(username: string, pages = 3) {
+  // 0) ClipsSaver — PRIMARY. Real views + MP4 URLs.
+  try {
+    const cs = await clipsSaverScrape(username, pages);
+    if (cs && (cs.profile || cs.items.length)) {
+      const profile = cs.profile || {
+        username, fullName: username, bio: "", avatarUrl: "",
+        isVerified: false, followers: 0, following: 0,
+        postsCount: cs.items.length, category: "", externalUrl: "",
+      };
+      console.log(JSON.stringify({
+        event: "clipssaver_ok", username, items: cs.items.length,
+        followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || cs.items.length },
+        reels: cs.items.filter((x: any) => x.isVideo),
+        posts: cs.items.filter((x: any) => !x.isVideo),
+        highlights: cs.highlights,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: cs.reelsHasMore,
+        postsNextCursor: "", reelsNextCursor: cs.reelsCursor,
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "clipssaver_failed", username, err: (e as Error).message }));
+  }
+
   // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.
   //    Run Railway legacy in parallel purely to enrich profile stats (followers/bio).
   const [pub, legacy] = await Promise.all([
     instagramPublicScrape(username, 25),
     legacyFallback(username).catch(() => null),
   ]);
+
   // Accept small/new accounts too. Some valid public profiles have 0 followers
   // or only 1-2 posts, so requiring 12+ items incorrectly rejected them.
   if (pub && (pub.profile || pub.items.length > 0)) {
