@@ -464,7 +464,20 @@ async function looterScrape(username: string) {
   if (!uid) return { profile, items: [] as any[] };
 
   const [feedRes, reelsRes] = await Promise.allSettled([
-    looterGet<any>(`/user-feeds?id=${encodeURIComponent(uid)}&count=50`),
+    (async () => {
+      // Paginate the timeline feed (12/page) so the grid isn't limited to 1 page.
+      const all: any[] = [];
+      let cursor = "";
+      for (let page = 0; page < 4; page += 1) {
+        const q = `/user-feeds?id=${encodeURIComponent(uid)}&count=50${cursor ? `&end_cursor=${encodeURIComponent(cursor)}` : ""}`;
+        const r = await looterGet<any>(q);
+        const batch = Array.isArray(r?.items) ? r.items : [];
+        all.push(...batch);
+        cursor = firstString(r?.next_max_id, r?.end_cursor);
+        if (!batch.length || !cursor || r?.more_available === false) break;
+      }
+      return { items: all };
+    })(),
     looterGet<any>(`/reels?id=${encodeURIComponent(uid)}&count=50`),
   ]);
   const feed = feedRes.status === "fulfilled" ? feedRes.value : null;
@@ -474,6 +487,7 @@ async function looterScrape(username: string) {
     ? reelsRaw.items.map((x: any) => x?.media || x)
     : [];
   const feedItems: any[] = Array.isArray(feed?.items) ? feed.items : [];
+
 
   // Reels first (real play counts), then feed grid — dedupe by shortcode.
   const seen = new Set<string>();
