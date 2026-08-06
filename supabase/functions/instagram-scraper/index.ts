@@ -786,18 +786,18 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
 const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
-  info: 25_000,
-  reels: 25_000,
-  posts: 25_000,
+  info: 20_000,
+  reels: 30_000,
+  posts: 45_000,
 };
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  // Never let a stalled upstream hold the whole clone request beyond the
-  // browser timeout. Other providers run concurrently and can take over.
-  const maxAttempts = 1;
+  // The upstream is a serverless deployment: the first (cold) hit for an
+  // account can stall past the timeout while the immediate retry — now warm —
+  // answers in ~15-20s. One retry for the media routes fixes empty grids.
+  const maxAttempts = path === "info" ? 2 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
@@ -818,6 +818,7 @@ async function wigGet(path: "info" | "reels" | "posts", username: string): Promi
   }
   throw new Error(`wig_${path}_failed: ${lastErr}`);
 }
+
 
 function wigMediaUrl(raw: string, proxied: string) {
   // Prefer the socialhubapi CDN url (allow-listed by ig-image-proxy).
