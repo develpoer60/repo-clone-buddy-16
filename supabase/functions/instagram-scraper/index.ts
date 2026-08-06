@@ -793,7 +793,11 @@ const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  for (let attempt = 0; attempt < 1; attempt++) {
+  // /posts hits Vercel's 60s invocation limit on a cold run; a single retry
+  // usually returns instantly from their warm cache.
+  const maxAttempts = path === "posts" ? 2 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
