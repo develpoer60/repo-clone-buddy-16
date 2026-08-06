@@ -1,6 +1,8 @@
 // ---------------------------------------------------------------------------
 // Instagram Scraper Edge Function
 // Data sources:
+//   PRIMARY  ClipsSaver: https://clipssaver.com/api/instagram/instagramDownloader
+//   FALLBACK IG public web feed / RapidAPI / Vercel w-ig / Railway
 //   RAPIDAPI instagram120 (preferred when configured): userInfo + posts + reels
 //   PRIMARY /info  : https://w-ig-fudt.vercel.app/info?username=<u>
 //   PRIMARY /posts : https://w-ig-fudt.vercel.app/posts?username=<u>

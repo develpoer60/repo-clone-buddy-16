@@ -471,7 +471,7 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
 
 export const proxyIgImage = (url?: string | null): string => {
   if (!url) return "";
-  if (!/cdninstagram\.com|fbcdn\.net|instagram\.com/.test(url)) return url;
+  if (!/cdninstagram\.com|fbcdn\.net|instagram\.com|socialhubapi\.com|clipssaver\.com/.test(url)) return url;
   const base = SUPABASE_URL || (PROJECT_ID ? `https://${PROJECT_ID}.supabase.co` : "");
   return `${base}/functions/v1/ig-image-proxy?url=${encodeURIComponent(url)}`;
 };
