@@ -387,26 +387,9 @@ const ProfileScreen = () => {
       acc.followingDisplay = data.followingDisplay;
       if (data.dashboardViews !== undefined) acc.dashboardViews = data.dashboardViews;
 
-      // Sync reels count with posts count for just4abhii
-      if (isJust4abhii) {
-        const targetCount = data.posts;
-        const currentReels = [...reelsData];
-        if (targetCount > currentReels.length) {
-          // Add new default reels
-          for (let i = currentReels.length; i < targetCount; i++) {
-            const defaultReel = defaultJust4abhiiReels[i % defaultJust4abhiiReels.length];
-            currentReels.push({
-              ...JSON.parse(JSON.stringify(defaultReel)),
-              thumbnail: defaultReel.thumbnail,
-              caption: `New reel #${i + 1} 🔥`,
-            });
-          }
-        } else if (targetCount < currentReels.length) {
-          currentReels.splice(targetCount);
-        }
-        setReelsData(currentReels);
-        saveReelsData(currentReels);
-      }
+      // NOTE: posts count is only a display number. Never regenerate/trim the
+      // real cloned reels from it — that used to wipe scraped videos on save.
+
 
       // If username actually changed (user ne khud edit kiya), tab hi rename
       // Note: compare with profile.username (modal me jo initially tha) — activeUsername
