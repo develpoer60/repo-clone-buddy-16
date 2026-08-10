@@ -989,16 +989,123 @@ async function wigScrape(username: string) {
 }
 
 
+// ---- insta-scraper-api-alpha (PRIMARY source) -----------------------------
+// GET /api/instagram/<username>/profile and /api/instagram/<username>/posts
+const ALPHA_BASE = "https://insta-scraper-api-alpha.vercel.app/api/instagram";
+const ALPHA_TIMEOUTS: Record<"profile" | "posts", number> = { profile: 20_000, posts: 45_000 };
+
+async function alphaGet(path: "profile" | "posts", username: string): Promise<any> {
+  let lastErr = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(`${ALPHA_BASE}/${encodeURIComponent(username)}/${path}`, {
+        headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(ALPHA_TIMEOUTS[path]),
+      });
+      const text = await r.text();
+      let j: any = null;
+      try { j = JSON.parse(text); } catch { j = null; }
+      if (!r.ok || !j || j.error) {
+        lastErr = `status=${r.status} body=${text.slice(0, 140)}`;
+        continue;
+      }
+      return j;
+    } catch (e) {
+      lastErr = (e as Error).message;
+    }
+  }
+  throw new Error(`alpha_${path}_failed: ${lastErr}`);
+}
+
+function alphaItem(m: any, idx: number) {
+  const isVideo = !!m.isVideo || m.mediaType === "video";
+  const code = String(firstString(m.shortcode, String(m.id ?? "")) || `post_${idx}`);
+  const dl = firstString(m.downloadUrl, m.videoUrl);
+  return {
+    id: String(firstString(String(m.id ?? ""), code)),
+    code,
+    caption: firstString(m.caption),
+    thumbnail: firstString(m.thumbnailUrl, m.displayUrl),
+    videoUrl: isVideo && !/\.m3u8/i.test(dl) ? dl : "",
+    duration: Math.round(Number(m.duration || 0)) || 0,
+    views: firstNumber(m.views, m.playCount),
+    likes: firstNumber(m.likes),
+    comments: firstNumber(m.comments),
+    shares: 0,
+    takenAt: firstNumber(m.takenAt) * 1000,
+    isVideo,
+    width: Number(m.width || 0),
+    height: Number(m.height || 0),
+    src: isVideo ? "reels" : "posts",
+  };
+}
+
+function alphaProfile(p: any, username: string) {
+  if (!p || !p.username) return null;
+  return {
+    username: firstString(p.username, username),
+    fullName: firstString(p.fullName, p.full_name),
+    bio: firstString(p.biography, p.bio),
+    avatarUrl: firstString(p.profilePicUrl, p.profile_pic_url),
+    isVerified: !!p.isVerified,
+    followers: firstNumber(p.followers),
+    following: firstNumber(p.following),
+    postsCount: firstNumber(p.postsCount),
+    category: firstString(p.category),
+    externalUrl: firstString(p.externalUrl),
+  };
+}
+
+async function alphaScrape(username: string) {
+  const [profRes, postsRes] = await Promise.allSettled([
+    alphaGet("profile", username),
+    alphaGet("posts", username),
+  ]);
+  const profile = profRes.status === "fulfilled" ? alphaProfile(profRes.value, username) : null;
+  const raw = postsRes.status === "fulfilled" && Array.isArray(postsRes.value?.posts)
+    ? postsRes.value.posts : [];
+  const items = dedupeByCode(raw.map((p: any, i: number) => alphaItem(p, i)));
+  console.log(JSON.stringify({ event: "alpha_counts", username, items: items.length }));
+  if (!profile && items.length === 0) return null;
+  return { profile, items };
+}
+
 // ---- in-memory cache (per isolate) ----------------------------------------
 interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // RapidAPI instagram-looter2 is the primary source. Return it immediately
-  // when usable; previously Promise.allSettled waited for every slow fallback,
-  // which made mobile requests appear stuck even though primary data was ready.
+  // insta-scraper-api-alpha is the PRIMARY source (real profile + posts/views).
+  try {
+    const al = await alphaScrape(username);
+    if (al && al.items.length > 0) {
+      const profile = al.profile || {
+        username, fullName: username, bio: "", avatarUrl: "",
+        isVerified: false, followers: 0, following: 0,
+        postsCount: al.items.length, category: "", externalUrl: "",
+      };
+      console.log(JSON.stringify({
+        event: "alpha_ok", username, items: al.items.length, followers: profile.followers,
+      }));
+      return {
+        username,
+        profile: { ...profile, postsCount: profile.postsCount || al.items.length },
+        reels: al.items.filter((x: any) => x.src === "reels"),
+        posts: al.items.filter((x: any) => x.src === "posts"),
+        highlights: [] as Array<{ id: string; name: string; image: string }>,
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        postsHasMore: false, reelsHasMore: false,
+        postsNextCursor: "", reelsNextCursor: "",
+      };
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+  }
+
+  // RapidAPI instagram-looter2 — first fallback.
   try {
     const lt = await looterScrape(username);
+
     if (lt && lt.items.length > 0 && (lt.profile || lt.items.length)) {
       const profile = lt.profile;
       console.log(JSON.stringify({
