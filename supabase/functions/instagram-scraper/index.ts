@@ -844,13 +844,31 @@ async function clipsReelPages(username: string, pages: number, startCursor?: str
   return { reels: dedupeByCode(reels), cursor: cursor || "", hasMore };
 }
 
+async function clipsPostPages(username: string, pages: number) {
+  const posts: any[] = [];
+  let cursor = "";
+  let hasMore = false;
+  for (let page = 0; page < Math.max(1, pages); page++) {
+    const data = await clipsPost("posts", username, cursor || undefined);
+    const timeline =
+      data?.posts?.data?.user?.edge_owner_to_timeline_media ??
+      data?.data?.user?.edge_owner_to_timeline_media;
+    const edges = Array.isArray(timeline?.edges) ? timeline.edges : [];
+    posts.push(...edges.map((edge: any, index: number) => clipsPostItem(edge, posts.length + index)));
+    cursor = firstString(timeline?.page_info?.end_cursor, data?.cursor);
+    hasMore = !!(timeline?.page_info?.has_next_page ?? data?.hasNextPage) && !!cursor;
+    if (!hasMore || posts.length >= 30) break;
+  }
+  return dedupeByCode(posts).slice(0, 30);
+}
+
 async function clipsSaverScrape(username: string, pages = 3) {
   // Highlights is intentionally not part of the blocking clone request: that
   // provider route frequently hangs even while profile/reels/posts are healthy.
   const [profileRes, reelsRes, postsRes] = await Promise.allSettled([
     clipsPost("profile", username),
     clipsReelPages(username, pages),
-    clipsPost("posts", username),
+    clipsPostPages(username, pages),
   ]);
 
   const profile =
@@ -859,11 +877,7 @@ async function clipsSaverScrape(username: string, pages = 3) {
 
   let posts: any[] = [];
   if (postsRes.status === "fulfilled") {
-    const edges =
-      postsRes.value?.posts?.data?.user?.edge_owner_to_timeline_media?.edges ??
-      postsRes.value?.data?.user?.edge_owner_to_timeline_media?.edges ??
-      [];
-    posts = (Array.isArray(edges) ? edges : []).map((e: any, i: number) => clipsPostItem(e, i));
+    posts = postsRes.value;
   }
 
   // MERGE ORDER: reels first (real playCount), posts after — dedupe by code.
@@ -1076,8 +1090,10 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
-  // Warm healthy fallbacks immediately while the preferred API gets a short
-  // head start. This removes the previous 4s + 12/18s sequential waterfall.
+  const requestedItemCount = 30;
+  // Start every real provider together. Keep a settled handler attached from
+  // the beginning so a quick Alpha response cannot leave rejected fallback
+  // promises unhandled in the edge runtime.
   const fastFallbacks = [
     wigScrape(username).then((data) => {
       if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
@@ -1095,60 +1111,55 @@ async function buildForUsername(username: string, pages = 3) {
       };
     }),
   ];
+  const fallbackResultsPromise = Promise.allSettled(fastFallbacks);
 
   // insta-scraper-api-alpha is the PRIMARY source (real profile + posts/views).
+  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
   try {
-    const al = await alphaScrape(username);
-    if (al && al.items.length > 0) {
-      const profile = al.profile || {
-        username, fullName: username, bio: "", avatarUrl: "",
-        isVerified: false, followers: 0, following: 0,
-        postsCount: al.items.length, category: "", externalUrl: "",
-      };
-      console.log(JSON.stringify({
-        event: "alpha_ok", username, items: al.items.length, followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || al.items.length },
-        reels: al.items.filter((x: any) => x.src === "reels"),
-        posts: al.items.filter((x: any) => x.src === "posts"),
-        highlights: [] as Array<{ id: string; name: string; image: string }>,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: false,
-        postsNextCursor: "", reelsNextCursor: "",
-      };
-    }
+    alphaData = await alphaScrape(username);
   } catch (e) {
     console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
   }
 
-  // RapidAPI is currently quota-exhausted, so do not block every search on it.
-  // Race the two healthy fallbacks and return the first complete media result.
-  try {
-    const winner = await Promise.any(fastFallbacks);
-    const items = winner.data.items;
-    const profile = winner.data.profile || {
+  // A first-success race previously returned WIG's six-item preview and threw
+  // away the remaining real posts. Merge all successful providers by shortcode
+  // instead, preserving Alpha's metrics first and returning at most 30 items.
+  const fallbackResults = await fallbackResultsPromise;
+  const successfulFallbacks = fallbackResults.flatMap((result) =>
+    result.status === "fulfilled" ? [result.value] : []
+  );
+  const allItems = dedupeByCode([
+    ...(alphaData?.items || []),
+    ...successfulFallbacks.flatMap((result) => result.data.items || []),
+  ]).slice(0, requestedItemCount);
+
+  if (allItems.length > 0) {
+    const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
+    const profile = alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",
-      isVerified: false, followers: 0, following: 0,
-      postsCount: items.length, category: "", externalUrl: "",
+      isVerified: false, followers: 0, following: 0, postsCount: allItems.length,
+      category: "", externalUrl: "",
     };
     console.log(JSON.stringify({
-      event: `${winner.source}_ok`, username, items: items.length, followers: profile.followers,
+      event: "providers_merged", username, items: allItems.length,
+      alphaItems: alphaData?.items.length || 0,
+      fallbackSources: successfulFallbacks.map((result) => result.source),
+      followers: profile.followers,
     }));
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || items.length },
-      reels: items.filter((x: any) => x.src === "reels"),
-      posts: items.filter((x: any) => x.src === "posts"),
-      highlights: winner.highlights,
+      profile: { ...profile, postsCount: profile.postsCount || allItems.length },
+      reels: allItems.filter((x: any) => x.src === "reels"),
+      posts: allItems.filter((x: any) => x.src === "posts"),
+      highlights: successfulFallbacks.flatMap((result) => result.highlights || []),
       profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-      postsHasMore: false, reelsHasMore: winner.reelsHasMore,
-      postsNextCursor: "", reelsNextCursor: winner.reelsCursor,
+      postsHasMore: false,
+      reelsHasMore: successfulFallbacks.some((result) => result.reelsHasMore),
+      postsNextCursor: "",
+      reelsNextCursor: successfulFallbacks.find((result) => result.reelsCursor)?.reelsCursor || "",
     };
-  } catch (e) {
-    console.warn(JSON.stringify({ event: "fast_fallbacks_failed", username, err: (e as Error).message }));
   }
+  console.warn(JSON.stringify({ event: "fast_fallbacks_failed", username, err: "no_real_media" }));
 
 
   // 1) Instagram public web feed (unauth) — gives up to ~25 posts with video URLs.
