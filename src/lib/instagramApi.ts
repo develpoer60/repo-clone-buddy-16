@@ -510,6 +510,10 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
 
 export const proxyIgImage = (url?: string | null): string => {
   if (!url) return "";
+  // Media URLs are persisted locally after cloning. Keep this transform
+  // idempotent so a restored proxy URL is never wrapped in another proxy URL
+  // (the outer request would reject the backend hostname with a 403).
+  if (url.includes("/functions/v1/ig-image-proxy?url=")) return url;
   if (!/cdninstagram\.com|fbcdn\.net|instagram\.com|socialhubapi\.com|clipssaver\.com/.test(url)) return url;
   const base = SUPABASE_URL || (PROJECT_ID ? `https://${PROJECT_ID}.supabase.co` : "");
   return `${base}/functions/v1/ig-image-proxy?url=${encodeURIComponent(url)}`;
