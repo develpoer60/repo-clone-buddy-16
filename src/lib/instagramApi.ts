@@ -62,12 +62,12 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v24";
-// Persistent cache: data stays on this device until the user explicitly hits
-// refresh / re-searches. No silent background refetch — what the user sees
-// stays put across reloads, navigations and days.
-const CACHE_SOFT_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-const CACHE_HARD_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
+// Bump whenever media caching rules change. Instagram/CDN media URLs are signed
+// and commonly expire within a few hours, so an old cached payload can retain
+// correct profile text while every avatar/thumbnail is already unusable.
+const CACHE_PREFIX = "ig_cache_v25";
+const CACHE_SOFT_TTL_MS = 30 * 60 * 1000; // refresh signed URLs after 30 minutes
+const CACHE_HARD_TTL_MS = 2 * 60 * 60 * 1000; // never reuse expired media all day
 // Edge fn details call ≈ up to 65s; allow margin so client doesn't abort first.
 const SCRAPER_TIMEOUT_MS = 150_000;
 

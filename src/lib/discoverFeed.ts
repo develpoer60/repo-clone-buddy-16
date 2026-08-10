@@ -24,9 +24,11 @@ export const DISCOVER_USERNAMES = [
   "ahsaaschanna_",
 ];
 
-const CACHE_KEY = "discover_feed_v4_celebs";
-// Cache for 1 year — load once per device, never re-hit the API automatically.
-const CACHE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+// Cached records contain short-lived signed CDN URLs. Keeping this cache for a
+// year made story/profile images permanently broken after the signatures
+// expired. The version bump immediately drops those stale records on devices.
+const CACHE_KEY = "discover_feed_v5_celebs";
+const CACHE_TTL_MS = 30 * 60 * 1000;
 
 export interface DiscoverProfile {
   username: string;
