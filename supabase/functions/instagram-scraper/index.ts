@@ -1076,6 +1076,26 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 3) {
+  // Warm healthy fallbacks immediately while the preferred API gets a short
+  // head start. This removes the previous 4s + 12/18s sequential waterfall.
+  const fastFallbacks = [
+    wigScrape(username).then((data) => {
+      if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
+        throw new Error("wig_no_media");
+      }
+      return { source: "wig", data, highlights: [], reelsHasMore: false, reelsCursor: "" };
+    }),
+    clipsSaverScrape(username, pages).then((data) => {
+      if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
+        throw new Error("clipssaver_no_media");
+      }
+      return {
+        source: "clipssaver", data, highlights: data.highlights,
+        reelsHasMore: data.reelsHasMore, reelsCursor: data.reelsCursor,
+      };
+    }),
+  ];
+
   // insta-scraper-api-alpha is the PRIMARY source (real profile + posts/views).
   try {
     const al = await alphaScrape(username);
@@ -1106,23 +1126,7 @@ async function buildForUsername(username: string, pages = 3) {
   // RapidAPI is currently quota-exhausted, so do not block every search on it.
   // Race the two healthy fallbacks and return the first complete media result.
   try {
-    const winner = await Promise.any([
-      wigScrape(username).then((data) => {
-        if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
-          throw new Error("wig_no_media");
-        }
-        return { source: "wig", data, highlights: [], reelsHasMore: false, reelsCursor: "" };
-      }),
-      clipsSaverScrape(username, pages).then((data) => {
-        if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
-          throw new Error("clipssaver_no_media");
-        }
-        return {
-          source: "clipssaver", data, highlights: data.highlights,
-          reelsHasMore: data.reelsHasMore, reelsCursor: data.reelsCursor,
-        };
-      }),
-    ]);
+    const winner = await Promise.any(fastFallbacks);
     const items = winner.data.items;
     const profile = winner.data.profile || {
       username, fullName: username, bio: "", avatarUrl: "",
