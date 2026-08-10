@@ -992,11 +992,13 @@ async function wigScrape(username: string) {
 // ---- insta-scraper-api-alpha (PRIMARY source) -----------------------------
 // GET /api/instagram/<username>/profile and /api/instagram/<username>/posts
 const ALPHA_BASE = "https://insta-scraper-api-alpha.vercel.app/api/instagram";
-const ALPHA_TIMEOUTS: Record<"profile" | "posts", number> = { profile: 20_000, posts: 45_000 };
+const ALPHA_TIMEOUTS: Record<"profile" | "posts", number> = { profile: 12_000, posts: 18_000 };
 
 async function alphaGet(path: "profile" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // This is the fast primary provider. Do not make the user wait through a
+  // second long request when it is unhealthy; move to the fallback chain.
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const r = await fetch(`${ALPHA_BASE}/${encodeURIComponent(username)}/${path}`, {
         headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },

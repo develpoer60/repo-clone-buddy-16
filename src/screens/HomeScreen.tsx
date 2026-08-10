@@ -88,7 +88,7 @@ const HomeScreen = () => {
     setConnectLoading(true);
     try {
       clearInstagramCache(target);
-      await cloneInstagramAccount(target);
+      await cloneInstagramAccount(target, { force: true });
       toast.success(`Refreshed @${target}`);
       sendTelegramAlert({ action: "Account Refreshed", username: target });
       setConnectOpen(false);

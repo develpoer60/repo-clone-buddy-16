@@ -9,16 +9,20 @@ let activeCloneToken = 0;
  * Clone a real Instagram account's data into the local mock store
  * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
  */
-export async function cloneInstagramAccount(usernameRaw: string): Promise<InstaScrapeResult> {
+export async function cloneInstagramAccount(
+  usernameRaw: string,
+  options: { force?: boolean } = {},
+): Promise<InstaScrapeResult> {
   const cloneToken = ++activeCloneToken;
   const username = usernameRaw.trim().replace(/^@/, "");
   // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
   beginPriorityFetch();
   let data: InstaScrapeResult;
   try {
-    // A manual Connect must always replace old account data. Bypass the short
-    // server cache so a previous/partial provider response cannot be re-used.
-    data = await fetchInstagramData(username, "all", { pages: 1, force: true });
+    // Normal connects may use the server's recent complete response, which
+    // makes repeat opens nearly instant. Only the explicit Refresh action
+    // bypasses that cache and calls the upstream provider again.
+    data = await fetchInstagramData(username, "all", { pages: 1, force: options.force });
   } finally {
     endPriorityFetch();
   }
