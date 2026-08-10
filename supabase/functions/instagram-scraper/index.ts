@@ -844,13 +844,31 @@ async function clipsReelPages(username: string, pages: number, startCursor?: str
   return { reels: dedupeByCode(reels), cursor: cursor || "", hasMore };
 }
 
+async function clipsPostPages(username: string, pages: number) {
+  const posts: any[] = [];
+  let cursor = "";
+  let hasMore = false;
+  for (let page = 0; page < Math.max(1, pages); page++) {
+    const data = await clipsPost("posts", username, cursor || undefined);
+    const timeline =
+      data?.posts?.data?.user?.edge_owner_to_timeline_media ??
+      data?.data?.user?.edge_owner_to_timeline_media;
+    const edges = Array.isArray(timeline?.edges) ? timeline.edges : [];
+    posts.push(...edges.map((edge: any, index: number) => clipsPostItem(edge, posts.length + index)));
+    cursor = firstString(timeline?.page_info?.end_cursor, data?.cursor);
+    hasMore = !!(timeline?.page_info?.has_next_page ?? data?.hasNextPage) && !!cursor;
+    if (!hasMore || posts.length >= 30) break;
+  }
+  return dedupeByCode(posts).slice(0, 30);
+}
+
 async function clipsSaverScrape(username: string, pages = 3) {
   // Highlights is intentionally not part of the blocking clone request: that
   // provider route frequently hangs even while profile/reels/posts are healthy.
   const [profileRes, reelsRes, postsRes] = await Promise.allSettled([
     clipsPost("profile", username),
     clipsReelPages(username, pages),
-    clipsPost("posts", username),
+    clipsPostPages(username, pages),
   ]);
 
   const profile =
@@ -859,11 +877,7 @@ async function clipsSaverScrape(username: string, pages = 3) {
 
   let posts: any[] = [];
   if (postsRes.status === "fulfilled") {
-    const edges =
-      postsRes.value?.posts?.data?.user?.edge_owner_to_timeline_media?.edges ??
-      postsRes.value?.data?.user?.edge_owner_to_timeline_media?.edges ??
-      [];
-    posts = (Array.isArray(edges) ? edges : []).map((e: any, i: number) => clipsPostItem(e, i));
+    posts = postsRes.value;
   }
 
   // MERGE ORDER: reels first (real playCount), posts after — dedupe by code.
