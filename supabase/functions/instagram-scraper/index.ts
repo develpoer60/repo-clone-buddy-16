@@ -884,17 +884,16 @@ async function clipsSaverScrape(username: string, pages = 3) {
 // GET /info?username= , /reels?username= , /posts?username=
 const WIG_BASE = "https://w-ig-eight.vercel.app";
 const WIG_TIMEOUTS: Record<"info" | "reels" | "posts", number> = {
-  info: 20_000,
-  reels: 30_000,
-  posts: 45_000,
+  info: 10_000,
+  reels: 12_000,
+  posts: 12_000,
 };
 
 async function wigGet(path: "info" | "reels" | "posts", username: string): Promise<any> {
   let lastErr = "";
-  // The upstream is a serverless deployment: the first (cold) hit for an
-  // account can stall past the timeout while the immediate retry — now warm —
-  // answers in ~15-20s. One retry for the media routes fixes empty grids.
-  const maxAttempts = path === "info" ? 2 : 2;
+  // Never retry inside the foreground search. Another provider is already
+  // racing this request, so a retry only makes the user wait longer.
+  const maxAttempts = 1;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const r = await fetch(`${WIG_BASE}/${path}?username=${encodeURIComponent(username)}`, {
@@ -992,7 +991,7 @@ async function wigScrape(username: string) {
 // ---- insta-scraper-api-alpha (PRIMARY source) -----------------------------
 // GET /api/instagram/<username>/profile and /api/instagram/<username>/posts
 const ALPHA_BASE = "https://insta-scraper-api-alpha.vercel.app/api/instagram";
-const ALPHA_TIMEOUTS: Record<"profile" | "posts", number> = { profile: 12_000, posts: 18_000 };
+const ALPHA_TIMEOUTS: Record<"profile" | "posts", number> = { profile: 4_000, posts: 4_000 };
 
 async function alphaGet(path: "profile" | "posts", username: string): Promise<any> {
   let lastErr = "";
@@ -1104,95 +1103,47 @@ async function buildForUsername(username: string, pages = 3) {
     console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
   }
 
-  // RapidAPI instagram-looter2 — first fallback.
+  // RapidAPI is currently quota-exhausted, so do not block every search on it.
+  // Race the two healthy fallbacks and return the first complete media result.
   try {
-    const lt = await looterScrape(username);
-
-    if (lt && lt.items.length > 0 && (lt.profile || lt.items.length)) {
-      const profile = lt.profile;
-      console.log(JSON.stringify({
-        event: "looter_ok", username, items: lt.items.length, followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || lt.items.length },
-        reels: lt.items.filter((x: any) => x.src === "reels"),
-        posts: lt.items.filter((x: any) => x.src === "posts"),
-        highlights: [] as Array<{ id: string; name: string; image: string }>,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: false,
-        postsNextCursor: "", reelsNextCursor: "",
-      };
-    }
+    const winner = await Promise.any([
+      wigScrape(username).then((data) => {
+        if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
+          throw new Error("wig_no_media");
+        }
+        return { source: "wig", data, highlights: [], reelsHasMore: false, reelsCursor: "" };
+      }),
+      clipsSaverScrape(username, pages).then((data) => {
+        if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
+          throw new Error("clipssaver_no_media");
+        }
+        return {
+          source: "clipssaver", data, highlights: data.highlights,
+          reelsHasMore: data.reelsHasMore, reelsCursor: data.reelsCursor,
+        };
+      }),
+    ]);
+    const items = winner.data.items;
+    const profile = winner.data.profile || {
+      username, fullName: username, bio: "", avatarUrl: "",
+      isVerified: false, followers: 0, following: 0,
+      postsCount: items.length, category: "", externalUrl: "",
+    };
+    console.log(JSON.stringify({
+      event: `${winner.source}_ok`, username, items: items.length, followers: profile.followers,
+    }));
+    return {
+      username,
+      profile: { ...profile, postsCount: profile.postsCount || items.length },
+      reels: items.filter((x: any) => x.src === "reels"),
+      posts: items.filter((x: any) => x.src === "posts"),
+      highlights: winner.highlights,
+      profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+      postsHasMore: false, reelsHasMore: winner.reelsHasMore,
+      postsNextCursor: "", reelsNextCursor: winner.reelsCursor,
+    };
   } catch (e) {
-    console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
-  }
-
-  // Only start fallback providers when the primary source genuinely failed.
-  const [wigResult, clipsResult] = await Promise.allSettled([
-    wigScrape(username),
-    clipsSaverScrape(username, pages),
-  ]);
-  // 0) w-ig-eight — PRIMARY. Real profile + reels (play counts) + posts grid.
-  try {
-    const wg = wigResult.status === "fulfilled" ? wigResult.value : null;
-    // A provider can return valid profile JSON while its media routes silently
-    // fail. Never cache that partial response for a public account with posts;
-    // continue to ClipsSaver/public fallbacks instead.
-    const hasExpectedMedia = !!wg && (wg.items.length > 0 || Number(wg.profile?.postsCount || 0) === 0);
-    if (wg && hasExpectedMedia && (wg.profile || wg.items.length)) {
-      const profile = wg.profile || {
-        username, fullName: username, bio: "", avatarUrl: "",
-        isVerified: false, followers: 0, following: 0,
-        postsCount: wg.items.length, category: "", externalUrl: "",
-      };
-      console.log(JSON.stringify({
-        event: "wig_ok", username, items: wg.items.length, followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || wg.items.length },
-        reels: wg.items.filter((x: any) => x.src === "reels"),
-        posts: wg.items.filter((x: any) => x.src === "posts"),
-        highlights: [] as Array<{ id: string; name: string; image: string }>,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: false,
-        postsNextCursor: "", reelsNextCursor: "",
-      };
-    }
-  } catch (e) {
-    console.warn(JSON.stringify({ event: "wig_failed", username, err: (e as Error).message }));
-  }
-
-  // 1) ClipsSaver — first fallback.
-  try {
-    const cs = clipsResult.status === "fulfilled" ? clipsResult.value : null;
-    // ClipsSaver can occasionally return profile metadata while its media
-    // routes fail. Treat that as a failed provider instead of returning a
-    // successful response that clears the user's profile grid.
-    const hasExpectedMedia = !!cs && (cs.items.length > 0 || Number(cs.profile?.postsCount || 0) === 0);
-    if (cs && hasExpectedMedia && (cs.profile || cs.items.length)) {
-      const profile = cs.profile || {
-        username, fullName: username, bio: "", avatarUrl: "",
-        isVerified: false, followers: 0, following: 0,
-        postsCount: cs.items.length, category: "", externalUrl: "",
-      };
-      console.log(JSON.stringify({
-        event: "clipssaver_ok", username, items: cs.items.length, followers: profile.followers,
-      }));
-      return {
-        username,
-        profile: { ...profile, postsCount: profile.postsCount || cs.items.length },
-        reels: cs.items.filter((x: any) => x.src === "reels"),
-        posts: cs.items.filter((x: any) => x.src === "posts"),
-        highlights: cs.highlights,
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        postsHasMore: false, reelsHasMore: cs.reelsHasMore,
-        postsNextCursor: "", reelsNextCursor: cs.reelsCursor,
-      };
-    }
-  } catch (e) {
-    console.warn(JSON.stringify({ event: "clipssaver_failed", username, err: (e as Error).message }));
+    console.warn(JSON.stringify({ event: "fast_fallbacks_failed", username, err: (e as Error).message }));
   }
 
 
