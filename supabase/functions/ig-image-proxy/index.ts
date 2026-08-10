@@ -91,10 +91,10 @@ Deno.serve(async (req) => {
       status: upstream.status,
       headers: {
         ...passHeaders,
-        // Aggressive CDN caching: 30 days fresh, 7 days stale-while-revalidate.
-        // IG image URLs include signed tokens that effectively make them immutable.
-        "Cache-Control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800, immutable",
-        "CDN-Cache-Control": "public, max-age=2592000, immutable",
+        // Upstream URLs are signed and short-lived. A month-long immutable cache
+        // kept broken/expired responses on users' phones long after a refresh.
+        "Cache-Control": "public, max-age=600, s-maxage=1800, stale-while-revalidate=300",
+        "CDN-Cache-Control": "public, max-age=1800, stale-while-revalidate=300",
       },
     });
   } catch (e) {

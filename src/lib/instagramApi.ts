@@ -62,12 +62,12 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
 const USERNAME_KEY = "ig_connected_username";
-const CACHE_PREFIX = "ig_cache_v24";
-// Persistent cache: data stays on this device until the user explicitly hits
-// refresh / re-searches. No silent background refetch — what the user sees
-// stays put across reloads, navigations and days.
-const CACHE_SOFT_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-const CACHE_HARD_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
+// Bump whenever media caching rules change. Instagram/CDN media URLs are signed
+// and commonly expire within a few hours, so an old cached payload can retain
+// correct profile text while every avatar/thumbnail is already unusable.
+const CACHE_PREFIX = "ig_cache_v25";
+const CACHE_SOFT_TTL_MS = 30 * 60 * 1000; // refresh signed URLs after 30 minutes
+const CACHE_HARD_TTL_MS = 2 * 60 * 60 * 1000; // never reuse expired media all day
 // Edge fn details call ≈ up to 65s; allow margin so client doesn't abort first.
 const SCRAPER_TIMEOUT_MS = 150_000;
 
@@ -510,6 +510,10 @@ export function useInstagramData(usernameArg?: string, type: InstaScrapeType = "
 
 export const proxyIgImage = (url?: string | null): string => {
   if (!url) return "";
+  // Media URLs are persisted locally after cloning. Keep this transform
+  // idempotent so a restored proxy URL is never wrapped in another proxy URL
+  // (the outer request would reject the backend hostname with a 403).
+  if (url.includes("/functions/v1/ig-image-proxy?url=")) return url;
   if (!/cdninstagram\.com|fbcdn\.net|instagram\.com|socialhubapi\.com|clipssaver\.com/.test(url)) return url;
   const base = SUPABASE_URL || (PROJECT_ID ? `https://${PROJECT_ID}.supabase.co` : "");
   return `${base}/functions/v1/ig-image-proxy?url=${encodeURIComponent(url)}`;
