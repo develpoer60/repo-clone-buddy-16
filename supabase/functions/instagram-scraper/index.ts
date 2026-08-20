@@ -1246,10 +1246,12 @@ async function buildForUsername(username: string, pages = 3) {
 
     console.log(JSON.stringify({
       event: "providers_merged", username, items: allItems.length,
+      zylaItems: zylaData?.items.length || 0,
       alphaItems: alphaData?.items.length || 0,
       fallbackSources: successfulFallbacks.map((result) => result.source),
       followers: profile.followers,
     }));
+
     return {
       username,
       profile: { ...profile, postsCount: profile.postsCount || allItems.length },
