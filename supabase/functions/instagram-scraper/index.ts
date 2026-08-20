@@ -1002,6 +1002,101 @@ async function wigScrape(username: string) {
 }
 
 
+// ---- ZylaLabs Instagram Profile & Media Data API (PRIMARY) -----------------
+const ZYLA_KEY = Deno.env.get("ZYLALABS_API_KEY") ?? "";
+const ZYLA_BASE = "https://zylalabs.com/api/12390/instagram+profile+and+media+data+api";
+const ZYLA_PROFILE_EP = `${ZYLA_BASE}/23416/get+profile+details`;
+const ZYLA_POSTS_EP = `${ZYLA_BASE}/23417/get+profile+posts+list`;
+const ZYLA_TIMEOUT_MS = 15_000;
+
+async function zylaGet(url: string): Promise<any> {
+  const r = await fetch(url, {
+    headers: { Accept: "application/json", Authorization: `Bearer ${ZYLA_KEY}` },
+    signal: AbortSignal.timeout(ZYLA_TIMEOUT_MS),
+  });
+  const text = await r.text();
+  let j: any = null;
+  try { j = JSON.parse(text); } catch { j = null; }
+  if (!r.ok || !j) throw new Error(`zyla_status=${r.status} body=${text.slice(0, 160)}`);
+  return j;
+}
+
+function zylaProfile(d: any, username: string) {
+  if (!d) return null;
+  return {
+    username: firstString(d.username, username),
+    fullName: firstString(d.fullName),
+    bio: firstString(d.biography),
+    avatarUrl: firstString(d.avatarUrl),
+    isVerified: !!d.isVerified,
+    followers: firstNumber(d.followerCount),
+    following: firstNumber(d.followingCount),
+    postsCount: firstNumber(d.totalPosts),
+    category: firstString(d.category),
+    externalUrl: firstString(
+      typeof d.bioLinks?.[0] === "string" ? d.bioLinks[0] : d.bioLinks?.[0]?.url,
+      d.linkedFacebookInfo?.url,
+    ),
+  };
+}
+
+function zylaItem(p: any, idx: number) {
+  const media = Array.isArray(p.mediaList) ? p.mediaList : [];
+  const first = media[0] || {};
+  const isVideo = String(first.mediaType || "").toUpperCase() === "VIDEO" ||
+    !!p.isVideo || !!p.videoUrl;
+  const dl = firstString(first.downloadUrl, p.videoUrl);
+  const code = String(firstString(p.code, String(p.id ?? "")) || `post_${idx}`);
+  return {
+    id: String(firstString(String(p.id ?? ""), code)),
+    code,
+    caption: firstString(p.title, p.caption),
+    thumbnail: firstString(p.thumbnailUrl, first.thumbnailUrl, isVideo ? "" : dl, dl),
+    videoUrl: isVideo && !/\.m3u8/i.test(dl) ? dl : "",
+    duration: Math.round(Number(p.duration || first.duration || 0)) || 0,
+    views: firstNumber(p.statistics?.playCount, p.statistics?.viewCount, p.playCount),
+    likes: firstNumber(p.statistics?.likeCount),
+    comments: firstNumber(p.statistics?.commentCount),
+    shares: 0,
+    takenAt: firstNumber(p.createdAt) * 1000,
+    isVideo,
+    width: Number(first.width || 0),
+    height: Number(first.height || 0),
+    src: isVideo ? "reels" : "posts",
+  };
+}
+
+async function zylaScrape(username: string, pages = 2) {
+  if (!ZYLA_KEY) return null;
+  const u = encodeURIComponent(username);
+  const profilePromise = zylaGet(`${ZYLA_PROFILE_EP}?username=${u}`).catch(() => null);
+
+  const raw: any[] = [];
+  let cursor = "";
+  for (let i = 0; i < pages; i++) {
+    try {
+      const url = `${ZYLA_POSTS_EP}?username=${u}${cursor ? `&nextCursor=${encodeURIComponent(cursor)}` : ""}`;
+      const page = await zylaGet(url);
+      const items = page?.data?.items;
+      if (!Array.isArray(items) || items.length === 0) break;
+      raw.push(...items);
+      cursor = firstString(page?.data?.nextCursor, page?.nextCursor);
+      if (!cursor) break;
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "zyla_posts_failed", username, page: i, err: (e as Error).message }));
+      break;
+    }
+  }
+
+  const profJson = await profilePromise;
+  const profile = zylaProfile(profJson?.data, username);
+  const items = dedupeByCode(raw.map((p, i) => zylaItem(p, i)));
+  console.log(JSON.stringify({ event: "zyla_counts", username, items: items.length, followers: profile?.followers }));
+  if (!profile && items.length === 0) return null;
+  return { profile, items };
+}
+
+
 // ---- insta-scraper-api-alpha (PRIMARY source) -----------------------------
 // GET /api/instagram/<username>/profile and /api/instagram/<username>/posts
 const ALPHA_BASE = "https://insta-scraper-api-alpha.vercel.app/api/instagram";
@@ -1113,39 +1208,53 @@ async function buildForUsername(username: string, pages = 3) {
   ];
   const fallbackResultsPromise = Promise.allSettled(fastFallbacks);
 
-  // insta-scraper-api-alpha is the PRIMARY source (real profile + posts/views).
-  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
+  // ZylaLabs is the PRIMARY source (real profile + posts/reels).
+  let zylaData: Awaited<ReturnType<typeof zylaScrape>> = null;
   try {
-    alphaData = await alphaScrape(username);
+    zylaData = await zylaScrape(username, 2);
   } catch (e) {
-    console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+    console.warn(JSON.stringify({ event: "zyla_build_failed", username, err: (e as Error).message }));
+  }
+
+  // insta-scraper-api-alpha is a secondary source (real profile + posts/views).
+  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
+  if (!zylaData || zylaData.items.length === 0) {
+    try {
+      alphaData = await alphaScrape(username);
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+    }
   }
 
   // A first-success race previously returned WIG's six-item preview and threw
   // away the remaining real posts. Merge all successful providers by shortcode
-  // instead, preserving Alpha's metrics first and returning at most 30 items.
+  // instead, preserving primary metrics first and returning at most 30 items.
   const fallbackResults = await fallbackResultsPromise;
   const successfulFallbacks = fallbackResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : []
   );
   const allItems = dedupeByCode([
+    ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...successfulFallbacks.flatMap((result) => result.data.items || []),
   ]).slice(0, requestedItemCount);
 
   if (allItems.length > 0) {
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
-    const profile = alphaData?.profile || fallbackProfile || {
+    const profile = zylaData?.profile || alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0, postsCount: allItems.length,
       category: "", externalUrl: "",
     };
+
     console.log(JSON.stringify({
       event: "providers_merged", username, items: allItems.length,
+      zylaItems: zylaData?.items.length || 0,
       alphaItems: alphaData?.items.length || 0,
       fallbackSources: successfulFallbacks.map((result) => result.source),
       followers: profile.followers,
     }));
+
     return {
       username,
       profile: { ...profile, postsCount: profile.postsCount || allItems.length },
