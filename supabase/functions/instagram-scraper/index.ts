@@ -1205,33 +1205,45 @@ async function buildForUsername(username: string, pages = 3) {
   ];
   const fallbackResultsPromise = Promise.allSettled(fastFallbacks);
 
-  // insta-scraper-api-alpha is the PRIMARY source (real profile + posts/views).
-  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
+  // ZylaLabs is the PRIMARY source (real profile + posts/reels).
+  let zylaData: Awaited<ReturnType<typeof zylaScrape>> = null;
   try {
-    alphaData = await alphaScrape(username);
+    zylaData = await zylaScrape(username, 2);
   } catch (e) {
-    console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+    console.warn(JSON.stringify({ event: "zyla_build_failed", username, err: (e as Error).message }));
+  }
+
+  // insta-scraper-api-alpha is a secondary source (real profile + posts/views).
+  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
+  if (!zylaData || zylaData.items.length === 0) {
+    try {
+      alphaData = await alphaScrape(username);
+    } catch (e) {
+      console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+    }
   }
 
   // A first-success race previously returned WIG's six-item preview and threw
   // away the remaining real posts. Merge all successful providers by shortcode
-  // instead, preserving Alpha's metrics first and returning at most 30 items.
+  // instead, preserving primary metrics first and returning at most 30 items.
   const fallbackResults = await fallbackResultsPromise;
   const successfulFallbacks = fallbackResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : []
   );
   const allItems = dedupeByCode([
+    ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...successfulFallbacks.flatMap((result) => result.data.items || []),
   ]).slice(0, requestedItemCount);
 
   if (allItems.length > 0) {
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
-    const profile = alphaData?.profile || fallbackProfile || {
+    const profile = zylaData?.profile || alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0, postsCount: allItems.length,
       category: "", externalUrl: "",
     };
+
     console.log(JSON.stringify({
       event: "providers_merged", username, items: allItems.length,
       alphaItems: alphaData?.items.length || 0,
