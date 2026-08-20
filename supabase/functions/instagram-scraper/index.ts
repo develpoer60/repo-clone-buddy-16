@@ -1033,7 +1033,10 @@ function zylaProfile(d: any, username: string) {
     following: firstNumber(d.followingCount),
     postsCount: firstNumber(d.totalPosts),
     category: firstString(d.category),
-    externalUrl: firstString(d.bioLinks?.[0]?.url, d.linkedFacebookInfo?.url),
+    externalUrl: firstString(
+      typeof d.bioLinks?.[0] === "string" ? d.bioLinks[0] : d.bioLinks?.[0]?.url,
+      d.linkedFacebookInfo?.url,
+    ),
   };
 }
 
