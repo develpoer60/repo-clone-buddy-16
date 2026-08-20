@@ -1239,6 +1239,38 @@ async function buildForUsername(username: string, pages = 3) {
     ...successfulFallbacks.flatMap((result) => result.data.items || []),
   ]).slice(0, requestedItemCount);
 
+  // ZylaLabs does not expose playCount, so video items can come back with
+  // views = 0. Backfill real view counts by shortcode from any provider that
+  // does report them (fallbacks first, then the public IG web feed).
+  const missingViews = allItems.filter((x: any) => x.isVideo && !x.views);
+  if (missingViews.length > 0) {
+    const viewMap = new Map<string, number>();
+    const collect = (items: any[]) => {
+      for (const it of items || []) {
+        const v = Number(it?.views || 0);
+        if (v > 0 && it.code) viewMap.set(String(it.code), v);
+      }
+    };
+    collect((alphaData?.items || []) as any[]);
+    for (const result of successfulFallbacks) collect(result.data.items || []);
+    if (viewMap.size === 0) {
+      const pub = await instagramPublicScrape(username, 30).catch(() => null);
+      collect((pub?.items || []) as any[]);
+    }
+    let filled = 0;
+    for (const it of allItems as any[]) {
+      if (!it.views) {
+        const v = viewMap.get(String(it.code));
+        if (v) { it.views = v; filled++; }
+      }
+    }
+    console.log(JSON.stringify({
+      event: "views_backfill", username,
+      missing: missingViews.length, filled, mapSize: viewMap.size,
+    }));
+  }
+
+
   if (allItems.length > 0) {
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
     const profile = zylaData?.profile || alphaData?.profile || fallbackProfile || {
