@@ -185,6 +185,18 @@ async function fetchDiscoverData(
 ): Promise<DiscoverCache> {
   const posts: DiscoverPost[] = [];
   const reels: DiscoverReel[] = [];
+  // Emitting on every finished account re-shuffled and re-rendered the whole
+  // feed 20+ times, which is what made scrolling stutter while data loaded.
+  // Throttle snapshots so the UI updates smoothly instead.
+  let lastEmit = 0;
+  let emitted = false;
+  const pushSnapshot = (final = false) => {
+    const now = Date.now();
+    if (!final && emitted && now - lastEmit < 1500) return;
+    lastEmit = now;
+    emitted = true;
+    onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
+  };
 
   await mapLimit(DISCOVER_USERNAMES, 4, async (u, i) => {
     try {
@@ -196,8 +208,8 @@ async function fetchDiscoverData(
       if (!part.posts.length && !part.reels.length) return;
       posts.push(...part.posts);
       reels.push(...part.reels);
-      // Emit as soon as the first account lands so the UI never waits for all.
-      onPartial?.({ fetchedAt: Date.now(), posts: [...posts], reels: [...reels] });
+      // First account lands immediately; later ones are batched.
+      pushSnapshot(!emitted);
     } catch (e: any) {
       console.warn("[discover] fail", u, e?.message);
     }
