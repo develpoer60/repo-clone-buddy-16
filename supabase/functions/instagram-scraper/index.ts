@@ -1316,8 +1316,8 @@ async function buildForUsername(username: string, pages = 4) {
       if (!it.comments && s.comments > 0) { it.comments = s.comments; filled++; }
     }
     console.log(JSON.stringify({
-      event: "views_backfill", username,
-      missing: missingViews.length, filled, mapSize: viewMap.size,
+      event: "stats_backfill", username,
+      missing: missingStats.length, filled, mapSize: statMap.size,
     }));
   }
 
