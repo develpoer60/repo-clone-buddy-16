@@ -10,6 +10,7 @@ import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 import { trackEvent } from "@/lib/analytics";
+import { startPlayback, stopPlayback } from "@/lib/videoPlayback";
 import type { FeedVideo } from "@/data/mockData";
 
 interface VideoFeedCardProps {
@@ -207,7 +208,7 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                         loop
                         playsInline
                         autoPlay
-                        preload="metadata"
+                        preload="auto"
                     />
 
                     {/* Double-tap heart animation */}

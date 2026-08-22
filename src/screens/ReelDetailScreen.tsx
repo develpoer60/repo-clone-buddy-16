@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import RecordingSafeVideo from "@/components/RecordingSafeVideo";
+import { startPlayback, stopPlayback } from "@/lib/videoPlayback";
 import { applyOverrideToReel, getAllOverrides, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 
 const CameraIcon = () => (
@@ -126,12 +127,12 @@ const ProfileReelCard = ({
     const vid = videoRef.current;
     if (!vid) return;
     if (isActive) {
-      vid.currentTime = 0;
-      vid.muted = muted;
-      vid.play().catch(() => { });
-    } else {
-      vid.pause();
+      // Try with sound; if the browser blocks it we start muted and unmute on
+      // the first tap automatically (handled inside startPlayback).
+      const cancel = startPlayback(vid, { muted, restart: true });
+      return cancel;
     }
+    stopPlayback(vid);
   }, [isActive, muted]);
 
   const handleTap = () => {
@@ -200,7 +201,7 @@ const ProfileReelCard = ({
             className="absolute inset-0 w-full h-full object-cover"
             loop
             playsInline
-            preload="metadata"
+            preload="auto"
             muted={muted}
             poster={data.thumbnail}
           />

@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import RecordingSafeVideo from "@/components/RecordingSafeVideo";
+import { startPlayback, stopPlayback } from "@/lib/videoPlayback";
 import { loadFeedVideos, currentUser, mockAccounts } from "@/data/mockData";
 import { getPersistentJson, setPersistentJson } from "@/lib/persistentStorage";
 import { useDiscoverReels } from "@/lib/discoverFeed";
@@ -157,11 +158,10 @@ const ReelCard = ({
     const vid = videoRef.current;
     if (!vid) return;
     if (isActive) {
-      vid.currentTime = 0;
-      vid.play().catch(() => { });
-    } else {
-      vid.pause();
+      const cancel = startPlayback(vid, { muted: true, restart: true });
+      return cancel;
     }
+    stopPlayback(vid);
   }, [isActive]);
 
   const handleTap = () => {
@@ -233,7 +233,7 @@ const ReelCard = ({
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="auto"
             poster={reel.image}
           />
         ) : (
