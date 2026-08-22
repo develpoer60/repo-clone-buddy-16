@@ -23,16 +23,20 @@ import {
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
-import instagramLogo from "@/assets/instagram-wordmark-new.jpg.asset.json";
-
-// Instagram wordmark using actual logo image
+// Instagram wordmark rendered as text (Quicksand — rounded geometric)
 const InstagramLogo = () => (
-  <img
-    src={instagramLogo.url}
-    alt="Instagram"
-    className="h-[60px] w-auto dark:invert"
-    draggable={false}
-  />
+  <span
+    className="text-foreground select-none"
+    style={{
+      fontFamily: "'Quicksand', -apple-system, sans-serif",
+      fontWeight: 600,
+      fontSize: 27,
+      letterSpacing: "-0.3px",
+      lineHeight: 1.1,
+    }}
+  >
+    Instagram
+  </span>
 );
 
 const HomeScreen = () => {
