@@ -470,7 +470,7 @@ async function looterScrape(username: string) {
       // One 50-item page already fills the app's 60-item grid when combined
       // with reels. Sequentially fetching four pages made mobile clones wait
       // for multiple third-party cold starts even after useful data was ready.
-      const r = await looterGet<any>(`/user-feeds?id=${encodeURIComponent(uid)}&count=50`);
+      const r = await looterGet<any>(`/user-feeds?id=${encodeURIComponent(uid)}&count=60`);
       const items = Array.isArray(r?.items)
         ? r.items
         : Array.isArray(r?.edges)
@@ -478,7 +478,7 @@ async function looterScrape(username: string) {
           : [];
       return { items };
     })(),
-    looterGet<any>(`/reels?id=${encodeURIComponent(uid)}&count=50`),
+    looterGet<any>(`/reels?id=${encodeURIComponent(uid)}&count=60`),
   ]);
   const feed = feedRes.status === "fulfilled" ? feedRes.value : null;
   const reelsRaw = reelsRes.status === "fulfilled" ? reelsRes.value : null;
@@ -585,11 +585,11 @@ async function igPublicFeedPage(username: string, maxId?: string) {
   }
 }
 
-async function instagramPublicScrape(username: string, target = 25) {
+async function instagramPublicScrape(username: string, target = 45) {
   const [user, ...rest] = await Promise.all([igPublicUser(username)]);
   const items: any[] = [];
   let nextId: string | undefined = undefined;
-  for (let i = 0; i < 3 && items.length < target; i++) {
+  for (let i = 0; i < 5 && items.length < target; i++) {
     const page = await igPublicFeedPage(username, nextId);
     if (!page || page.items.length === 0) break;
     items.push(...page.items);
@@ -857,9 +857,9 @@ async function clipsPostPages(username: string, pages: number) {
     posts.push(...edges.map((edge: any, index: number) => clipsPostItem(edge, posts.length + index)));
     cursor = firstString(timeline?.page_info?.end_cursor, data?.cursor);
     hasMore = !!(timeline?.page_info?.has_next_page ?? data?.hasNextPage) && !!cursor;
-    if (!hasMore || posts.length >= 30) break;
+    if (!hasMore || posts.length >= 45) break;
   }
-  return dedupeByCode(posts).slice(0, 30);
+  return dedupeByCode(posts).slice(0, 45);
 }
 
 async function clipsSaverScrape(username: string, pages = 3) {
@@ -1066,7 +1066,7 @@ function zylaItem(p: any, idx: number) {
   };
 }
 
-async function zylaScrape(username: string, pages = 2) {
+async function zylaScrape(username: string, pages = 4) {
   if (!ZYLA_KEY) return null;
   const u = encodeURIComponent(username);
   const profilePromise = zylaGet(`${ZYLA_PROFILE_EP}?username=${u}`).catch(() => null);
@@ -1184,8 +1184,8 @@ async function alphaScrape(username: string) {
 interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
-async function buildForUsername(username: string, pages = 3) {
-  const requestedItemCount = 30;
+async function buildForUsername(username: string, pages = 4) {
+  const requestedItemCount = 45;
   // Start every real provider together. Keep a settled handler attached from
   // the beginning so a quick Alpha response cannot leave rejected fallback
   // promises unhandled in the edge runtime.
@@ -1211,7 +1211,7 @@ async function buildForUsername(username: string, pages = 3) {
   // ZylaLabs is the PRIMARY source (real profile + posts/reels).
   let zylaData: Awaited<ReturnType<typeof zylaScrape>> = null;
   try {
-    zylaData = await zylaScrape(username, 2);
+    zylaData = await zylaScrape(username, 4);
   } catch (e) {
     console.warn(JSON.stringify({ event: "zyla_build_failed", username, err: (e as Error).message }));
   }
@@ -1254,7 +1254,7 @@ async function buildForUsername(username: string, pages = 3) {
     collect((alphaData?.items || []) as any[]);
     for (const result of successfulFallbacks) collect(result.data.items || []);
     if (viewMap.size === 0) {
-      const pub = await instagramPublicScrape(username, 30).catch(() => null);
+      const pub = await instagramPublicScrape(username, 45).catch(() => null);
       collect((pub?.items || []) as any[]);
     }
     let filled = 0;
