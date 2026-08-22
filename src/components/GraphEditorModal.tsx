@@ -251,15 +251,15 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       return result;
     };
 
-    // Multiply normalized shape (0..1) by outer Y-axis top (maxViews)
-    // so the actual quantity is set by the outer chart, not the editor.
-    const scale = Math.max(maxViews, 1);
+    // Convert canvas positions back into real values using the SAME axis
+    // mapping the outer chart uses, so saved data renders identically.
     // Preserve detail of user-drawn shape (mountains/curves): use a high
     // resolution (~25 points). Fewer points caused multi-peak shapes to
     // smooth out into a simple bell after Save.
     const NUM_OUT = 25;
-    const reelVals = interpolate(reelPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
-    const typicalVals = interpolate(typicalPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
+    const reelVals = interpolate(reelPoints, NUM_OUT).map(v => v == null ? null : Math.round(normToValue(v)));
+    const typicalVals = interpolate(typicalPoints, NUM_OUT).map(v => v == null ? null : Math.round(normToValue(v)));
+
     const midIdx = Math.floor((NUM_OUT - 1) / 2);
     const data: GraphPoint[] = [];
     for (let i = 0; i < NUM_OUT; i++) {
