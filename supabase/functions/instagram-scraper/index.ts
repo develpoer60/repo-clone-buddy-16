@@ -829,6 +829,41 @@ function dedupeByCode<T extends { code?: string; id?: string }>(list: T[]): T[] 
   return out;
 }
 
+/**
+ * Merge the same media coming from several providers.
+ * Identity/media fields keep the highest-priority (first) provider's values,
+ * but each metric takes the first REAL (non-zero) value found in priority
+ * order — never a random or averaged number. This prevents a provider that
+ * returns 0 (or a stale/partial count) from overwriting real engagement.
+ */
+function mergeItemsByCode<T extends Record<string, any>>(list: T[]): T[] {
+  const byKey = new Map<string, any>();
+  const order: string[] = [];
+  const NUMERIC = ["views", "likes", "comments", "shares", "duration", "takenAt", "width", "height"];
+  const TEXT = ["caption", "thumbnail", "videoUrl", "id"];
+
+  for (const item of list) {
+    const key = String(item?.code || item?.id || "");
+    if (!key) continue;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...item });
+      order.push(key);
+      continue;
+    }
+    for (const field of NUMERIC) {
+      const current = Number(existing[field] || 0);
+      const incoming = Number((item as any)[field] || 0);
+      if (!current && incoming > 0) existing[field] = incoming;
+    }
+    for (const field of TEXT) {
+      if (!existing[field] && (item as any)[field]) existing[field] = (item as any)[field];
+    }
+    if (!existing.isVideo && (item as any).isVideo) existing.isVideo = true;
+  }
+  return order.map((k) => byKey.get(k));
+}
+
 async function clipsReelPages(username: string, pages: number, startCursor?: string) {
   const reels: any[] = [];
   let cursor = startCursor;
