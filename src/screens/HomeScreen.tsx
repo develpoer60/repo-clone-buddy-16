@@ -23,16 +23,16 @@ import {
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
-// Instagram wordmark rendered as text (Quicksand — rounded geometric)
+// Text-only wordmark using a close script match to Instagram's current logotype.
 const InstagramLogo = () => (
   <span
-    className="text-foreground select-none"
+    className="block select-none text-foreground"
     style={{
-      fontFamily: "'Quicksand', -apple-system, sans-serif",
-      fontWeight: 600,
-      fontSize: 27,
-      letterSpacing: "-0.3px",
-      lineHeight: 1.1,
+      fontFamily: "'Grand Hotel', cursive",
+      fontWeight: 400,
+      fontSize: 37,
+      letterSpacing: 0,
+      lineHeight: 1,
     }}
   >
     Instagram
@@ -231,7 +231,7 @@ const HomeScreen = () => {
   return (
     <div className="pb-16">
       {/* Header */}
-      <header className="sticky top-0 z-40 flex items-center justify-between bg-background px-4 py-3 border-none shadow-none">
+      <header className="sticky top-0 z-40 grid h-[64px] grid-cols-[40px_1fr_40px] items-center bg-background px-4 border-none shadow-none">
         <button
           onClick={() => navigate("/create")}
           className="text-foreground active:scale-90 transition-transform"
@@ -252,12 +252,12 @@ const HomeScreen = () => {
         </button>
         <button
           onClick={() => setConnectOpen(true)}
-          className="active:scale-95 transition-transform"
+          className="justify-self-center active:scale-95 transition-transform"
           aria-label="Connect Instagram account"
         >
           <InstagramLogo />
         </button>
-        <div className="flex items-center">
+        <div className="flex items-center justify-self-end">
           <button className="relative text-foreground active:scale-90 transition-transform">
             <Heart size={30} strokeWidth={1.5} />
             <span className="absolute -right-0.5 -top-0.5 h-[8px] w-[8px] rounded-full bg-[hsl(var(--ig-like))]" />
