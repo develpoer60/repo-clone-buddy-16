@@ -70,6 +70,9 @@ interface InsightsData {
   ageRanges: { name: string; pct: number }[];
   gender: { name: string; pct: number }[];
   audienceFollowers: string;
+  audienceGrowthChange: string;
+  audienceGrowthSince: string;
+  audienceActiveTimes: { time: string; height: number }[];
   contentItems?: ContentItemData[];
 
 }
@@ -167,11 +170,41 @@ const defaultData: InsightsData = {
     { name: "35-44", pct: 7.9 },
   ],
   gender: [
-    { name: "Men", pct: 75.4 },
-    { name: "Women", pct: 24.6 },
+    { name: "Women", pct: 27.1 },
+    { name: "Men", pct: 72.9 },
   ],
-  audienceFollowers: "47",
+  audienceFollowers: "4,314",
+  audienceGrowthChange: "-2.7%",
+  audienceGrowthSince: "since Jul 22",
+  audienceActiveTimes: [
+    { time: "12a", height: 82 },
+    { time: "3a", height: 68 },
+    { time: "6a", height: 60 },
+    { time: "9a", height: 50 },
+    { time: "12p", height: 59 },
+    { time: "3p", height: 80 },
+    { time: "6p", height: 95 },
+    { time: "9p", height: 98 },
+  ],
 };
+
+defaultData.ageRanges = [
+  { name: "13-17", pct: 28.7 },
+  { name: "18-24", pct: 27.2 },
+  { name: "25-34", pct: 25.4 },
+  { name: "35-44", pct: 9.9 },
+  { name: "45-54", pct: 4.9 },
+  { name: "55-64", pct: 2.5 },
+  { name: "65+", pct: 2.3 },
+];
+
+defaultData.topCountries = [
+  { name: "India", pct: 14.4 },
+  { name: "Brazil", pct: 9.8 },
+  { name: "United States", pct: 8.7 },
+  { name: "Mexico", pct: 6.8 },
+  { name: "Morocco", pct: 4.5 },
+];
 
 
 const INTERACTION_CHIPS = ["All", "Likes", "Comments", "Reposts", "Shares", "Saves", "Replies"];
@@ -225,6 +258,40 @@ const LineChart = ({ points }: { points: number[] }) => {
     </div>
   );
 };
+
+const AudienceLineChart = ({ points }: { points: number[] }) => {
+  const width = 320;
+  const height = 116;
+  const top = 10;
+  const bottom = 106;
+  const min = Math.min(-12, ...points);
+  const max = Math.max(12, ...points);
+  const range = Math.max(1, max - min);
+  const step = points.length > 1 ? width / (points.length - 1) : width;
+  const y = (value: number) => top + ((max - value) / range) * (bottom - top);
+  const path = points.map((point, index) => `${index ? "L" : "M"}${index * step},${y(point)}`).join(" ");
+
+  return (
+    <div className="flex gap-3">
+      <div className="h-[116px] w-8 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
+        <span>12</span><span>0</span><span>-12</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-[116px] w-full overflow-visible">
+        {[top, y(0), bottom].map((lineY) => (
+          <line key={lineY} x1="0" x2={width} y1={lineY} y2={lineY} stroke="hsl(var(--border))" strokeWidth="0.6" />
+        ))}
+        <path d={path} fill="none" stroke={PINK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+  );
+};
+
+const AudienceInfoTitle = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex items-center gap-2">
+    <h2 className="text-[19px] font-bold">{children}</h2>
+    <Info size={17} strokeWidth={2} className="text-foreground" />
+  </div>
+);
 
 const BarList = ({
   rows,
