@@ -862,7 +862,7 @@ async function clipsPostPages(username: string, pages: number) {
   return dedupeByCode(posts).slice(0, 45);
 }
 
-async function clipsSaverScrape(username: string, pages = 3) {
+async function clipsSaverScrape(username: string, pages = 4) {
   // Highlights is intentionally not part of the blocking clone request: that
   // provider route frequently hangs even while profile/reels/posts are healthy.
   const [profileRes, reelsRes, postsRes] = await Promise.allSettled([
@@ -1485,7 +1485,7 @@ Deno.serve(async (req) => {
     return json({ error: "invalid_username" }, 400, { "x-trace-id": traceId });
   }
   const cursor = typeof body.cursor === "string" ? body.cursor : "";
-  const pages = Math.min(Math.max(Number(body.pages) || 3, 1), 5);
+  const pages = Math.min(Math.max(Number(body.pages) || 4, 1), 6);
 
   // ---- pagination request: only fetch the next reels page ----
   if (cursor) {
