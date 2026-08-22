@@ -269,6 +269,20 @@ function startRefresh(): Promise<DiscoverCache> {
 }
 
 /**
+ * Background revalidation must never compete with the first paint or with a
+ * user-initiated clone, so it waits for the main thread to be idle.
+ */
+function scheduleRefresh() {
+  if (inflight) return;
+  const run = () => void startRefresh();
+  const ric = (window as any).requestIdleCallback as
+    | ((cb: () => void, opts?: { timeout: number }) => number)
+    | undefined;
+  if (ric) ric(run, { timeout: 3000 });
+  else setTimeout(run, 800);
+}
+
+/**
  * Stale-while-revalidate: returns cached data instantly (even if expired) and
  * refreshes in the background, pushing progressive updates to subscribers.
  */
