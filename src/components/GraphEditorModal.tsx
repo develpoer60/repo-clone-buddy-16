@@ -62,7 +62,7 @@ const fmtTick = (v: number) => {
   return String(Math.round(v));
 };
 
-const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline = false, onDatesChange, controlledDates }: GraphEditorModalProps) => {
+const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midViews, inline = false, onDatesChange, controlledDates }: GraphEditorModalProps) => {
   const [internalDates, setInternalDates] = useState<[string, string, string]>(() => {
     if (initialData && initialData.length >= 5) {
       return [
@@ -81,27 +81,40 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
     onDatesChange?.(nd);
   };
 
-  // Editor works in NORMALIZED space (0..1). The actual quantity (views) is
-  // controlled by the outer chart's Y-axis top value. We only edit SHAPE here.
-  // Convert any incoming data to 0..1 by dividing by the data's own max.
+  // The editor canvas mirrors EXACTLY the outer chart's axis: bottom = 0,
+  // middle gridline = midViews, top gridline = maxViews. The same piecewise
+  // mapping the chart uses is applied here, so the shape the user draws is the
+  // shape that renders — and re-opening the editor shows the identical curve
+  // (no drift / rescaling on repeated saves).
+  const topVal = Math.max(1, maxViews || 1);
+  const midVal = Math.min(Math.max(0, midViews ?? topVal / 2), topVal);
+
+  // value -> normalized 0..1 canvas position
+  const valueToNorm = (v: number) => {
+    const c = Math.max(0, Math.min(topVal, v));
+    const u = c <= midVal ? (midVal === 0 ? 0 : c / midVal) : 1 + (c - midVal) / (topVal - midVal || 1);
+    return Math.max(0, Math.min(1, u / 2));
+  };
+  // normalized 0..1 canvas position -> value
+  const normToValue = (y: number) => {
+    const u = Math.max(0, Math.min(1, y)) * 2;
+    return u <= 1 ? u * midVal : midVal + (u - 1) * (topVal - midVal || 1);
+  };
+
   const initPoints = (key: "thisReel" | "typical"): DrawPoint[] => {
     if (!initialData || initialData.length < 2) return [];
-    // Ignore nulls when computing max so a partial line still normalizes correctly.
-    const nums = initialData
-      .flatMap(d => [d.thisReel, d.typical])
-      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-    const localMax = Math.max(1, ...nums);
     return initialData
       .map((d, i) => {
         const raw = d[key];
         if (raw == null || !Number.isFinite(raw)) return null;
         return {
           x: i / (initialData.length - 1),
-          y: raw / localMax,
+          y: valueToNorm(raw),
         };
       })
       .filter((p): p is DrawPoint => p !== null);
   };
+
 
   const [reelPoints, setReelPoints] = useState<DrawPoint[]>(() => initPoints("thisReel"));
   const [typicalPoints, setTypicalPoints] = useState<DrawPoint[]>(() => initPoints("typical"));
