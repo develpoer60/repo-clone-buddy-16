@@ -397,6 +397,8 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   );
 };
 
+let lastStoriesSignature = "";
+
 export function useDiscoverStories() {
   const { cache, loading } = useDiscoverCache();
 
