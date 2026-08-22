@@ -23,14 +23,14 @@ import {
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
-import instagramLogo from "@/assets/instagram-wordmark.png";
+import instagramLogo from "@/assets/instagram-wordmark-new.jpg.asset.json";
 
 // Instagram wordmark using actual logo image
 const InstagramLogo = () => (
   <img
-    src={instagramLogo}
+    src={instagramLogo.url}
     alt="Instagram"
-    className="h-[42px] w-auto dark:invert"
+    className="h-[60px] w-auto dark:invert"
     draggable={false}
   />
 );
