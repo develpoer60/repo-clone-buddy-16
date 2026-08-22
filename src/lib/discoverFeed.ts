@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchInstagramData, proxyIgImage } from "@/lib/instagramApi";
 
 export const DISCOVER_USERNAMES = [
@@ -371,53 +371,28 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   );
 };
 
-async function loadDiscoverStories(): Promise<DiscoverStory[]> {
-  try {
-    const raw = localStorage.getItem(STORIES_CACHE_KEY);
-    if (raw) {
-      const cached: StoriesCache = JSON.parse(raw);
-      if (
-        cached &&
-        Date.now() - cached.fetchedAt < CACHE_TTL_MS &&
-        cached.stories?.length
-      ) {
-        return cached.stories;
-      }
-    }
-  } catch {}
-
-  const data = await loadDiscover();
-  const stories = buildStoriesFromCache(data);
-  try {
-    localStorage.setItem(
-      STORIES_CACHE_KEY,
-      JSON.stringify({ fetchedAt: Date.now(), stories } satisfies StoriesCache),
-    );
-  } catch {}
-  return stories;
-}
-
 export function useDiscoverStories() {
-  const [stories, setStories] = useState<DiscoverStory[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { cache, loading } = useDiscoverCache();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const stories = useMemo(() => {
+    // Prefer live cache; fall back to the last persisted story list so avatars
+    // and usernames are visible instantly on app open.
+    let all = cache ? buildStoriesFromCache(cache) : [];
+    if (all.length === 0) {
       try {
-        const all = await loadDiscoverStories();
-        if (cancelled) return;
-        setStories(seededShuffle(all, dailySeed() + 13));
-      } catch (e) {
-        console.warn("[discover] stories failed", e);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+        const raw = localStorage.getItem(STORIES_CACHE_KEY);
+        if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
+      } catch {}
+    } else {
+      try {
+        localStorage.setItem(
+          STORIES_CACHE_KEY,
+          JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
+        );
+      } catch {}
+    }
+    return seededShuffle(all, dailySeed() + 13);
+  }, [cache]);
 
-  return { stories, loading };
+  return { stories, loading: loading && stories.length === 0 };
 }
