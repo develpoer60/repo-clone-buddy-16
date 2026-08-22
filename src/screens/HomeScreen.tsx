@@ -312,11 +312,11 @@ const HomeScreen = () => {
             ))}
           </div>
         )}
-        {feedItems.map((item) =>
+        {feedItems.map((item, i) =>
           item.type === "video" ? (
             <VideoFeedCard key={item.key} video={item.data as FeedVideo} />
           ) : (
-            <PostCard key={item.key} post={item.data as Post} />
+            <PostCard key={item.key} post={item.data as Post} priority={i < 3} />
           )
         )}
       </div>
