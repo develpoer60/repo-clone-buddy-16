@@ -289,13 +289,13 @@ function scheduleRefresh() {
 export function loadDiscover(force = false): Promise<DiscoverCache> {
   if (!force) {
     if (latest) {
-      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) void startRefresh();
+      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) scheduleRefresh();
       return Promise.resolve(latest);
     }
     const stored = readStoredCache();
     if (stored) {
       latest = stored.cache;
-      if (!stored.fresh) void startRefresh();
+      if (!stored.fresh) scheduleRefresh();
       return Promise.resolve(stored.cache);
     }
   }
