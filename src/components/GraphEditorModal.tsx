@@ -13,10 +13,12 @@ interface GraphEditorModalProps {
   onSave: (data: GraphPoint[]) => void;
   initialData?: GraphPoint[];
   maxViews: number;
+  midViews?: number;
   inline?: boolean;
   onDatesChange?: (dates: [string, string, string]) => void;
   controlledDates?: [string, string, string];
 }
+
 
 // Internal point: x is 0-1 (time fraction), y is value
 interface DrawPoint {
@@ -60,7 +62,7 @@ const fmtTick = (v: number) => {
   return String(Math.round(v));
 };
 
-const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline = false, onDatesChange, controlledDates }: GraphEditorModalProps) => {
+const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midViews, inline = false, onDatesChange, controlledDates }: GraphEditorModalProps) => {
   const [internalDates, setInternalDates] = useState<[string, string, string]>(() => {
     if (initialData && initialData.length >= 5) {
       return [
@@ -79,27 +81,40 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
     onDatesChange?.(nd);
   };
 
-  // Editor works in NORMALIZED space (0..1). The actual quantity (views) is
-  // controlled by the outer chart's Y-axis top value. We only edit SHAPE here.
-  // Convert any incoming data to 0..1 by dividing by the data's own max.
+  // The editor canvas mirrors EXACTLY the outer chart's axis: bottom = 0,
+  // middle gridline = midViews, top gridline = maxViews. The same piecewise
+  // mapping the chart uses is applied here, so the shape the user draws is the
+  // shape that renders — and re-opening the editor shows the identical curve
+  // (no drift / rescaling on repeated saves).
+  const topVal = Math.max(1, maxViews || 1);
+  const midVal = Math.min(Math.max(0, midViews ?? topVal / 2), topVal);
+
+  // value -> normalized 0..1 canvas position
+  const valueToNorm = (v: number) => {
+    const c = Math.max(0, Math.min(topVal, v));
+    const u = c <= midVal ? (midVal === 0 ? 0 : c / midVal) : 1 + (c - midVal) / (topVal - midVal || 1);
+    return Math.max(0, Math.min(1, u / 2));
+  };
+  // normalized 0..1 canvas position -> value
+  const normToValue = (y: number) => {
+    const u = Math.max(0, Math.min(1, y)) * 2;
+    return u <= 1 ? u * midVal : midVal + (u - 1) * (topVal - midVal || 1);
+  };
+
   const initPoints = (key: "thisReel" | "typical"): DrawPoint[] => {
     if (!initialData || initialData.length < 2) return [];
-    // Ignore nulls when computing max so a partial line still normalizes correctly.
-    const nums = initialData
-      .flatMap(d => [d.thisReel, d.typical])
-      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-    const localMax = Math.max(1, ...nums);
     return initialData
       .map((d, i) => {
         const raw = d[key];
         if (raw == null || !Number.isFinite(raw)) return null;
         return {
           x: i / (initialData.length - 1),
-          y: raw / localMax,
+          y: valueToNorm(raw),
         };
       })
       .filter((p): p is DrawPoint => p !== null);
   };
+
 
   const [reelPoints, setReelPoints] = useState<DrawPoint[]>(() => initPoints("thisReel"));
   const [typicalPoints, setTypicalPoints] = useState<DrawPoint[]>(() => initPoints("typical"));
@@ -236,15 +251,15 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
       return result;
     };
 
-    // Multiply normalized shape (0..1) by outer Y-axis top (maxViews)
-    // so the actual quantity is set by the outer chart, not the editor.
-    const scale = Math.max(maxViews, 1);
+    // Convert canvas positions back into real values using the SAME axis
+    // mapping the outer chart uses, so saved data renders identically.
     // Preserve detail of user-drawn shape (mountains/curves): use a high
     // resolution (~25 points). Fewer points caused multi-peak shapes to
     // smooth out into a simple bell after Save.
     const NUM_OUT = 25;
-    const reelVals = interpolate(reelPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
-    const typicalVals = interpolate(typicalPoints, NUM_OUT).map(v => v == null ? null : Math.round(v * scale));
+    const reelVals = interpolate(reelPoints, NUM_OUT).map(v => v == null ? null : Math.round(normToValue(v)));
+    const typicalVals = interpolate(typicalPoints, NUM_OUT).map(v => v == null ? null : Math.round(normToValue(v)));
+
     const midIdx = Math.floor((NUM_OUT - 1) / 2);
     const data: GraphPoint[] = [];
     for (let i = 0; i < NUM_OUT; i++) {
@@ -384,7 +399,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, inline
             <g key={tick}>
               <line x1={PAD_L} y1={valToY(tick)} x2={CANVAS_W - PAD_R} y2={valToY(tick)} stroke="hsl(var(--border))" strokeOpacity={0.3} strokeWidth={0.5} />
               <text x={PAD_L - 5} y={valToY(tick) + 3} textAnchor="end" fontSize={9} fill="hsl(var(--muted-foreground))" opacity={0.7}>
-                {`${Math.round(tick * 100)}%`}
+                {fmtTick(Math.round(normToValue(tick)))}
               </text>
             </g>
           ))}

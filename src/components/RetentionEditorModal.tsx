@@ -41,12 +41,29 @@ const RetentionEditorModal = ({
     const isDrawingFreehand = useRef(false);
     const freehandPoints = useRef<{ x: number; y: number }[]>([]);
 
-    // Always use a standard linear 0-100 axis inside the editor so the Y
-    // labels never overlap regardless of the parent graph's scale mode.
-    const valueToScale = (v: number) => Math.max(0, Math.min(100, v)) / 100;
-    const scaleToValue = (scale: number) => Math.max(0, Math.min(1, scale)) * 100;
+    // Mirror the parent chart's axis exactly. Retention chart is a plain
+    // linear 0-100% axis; the engagement ("when people liked") chart uses a
+    // piecewise axis where the middle gridline = yCenter and top = yTop.
+    // Using the same mapping here means the drawn curve renders identically
+    // after saving, and re-opening the editor shows the same curve.
+    const topPct = Math.max(1, yTop);
+    const midPct = Math.min(Math.max(0, yCenter), topPct);
+    const valueToScale = (v: number) => {
+        if (!threeLineScale) return Math.max(0, Math.min(100, v)) / 100;
+        const c = Math.max(0, Math.min(topPct, v));
+        const u = c <= midPct ? (midPct === 0 ? 0 : c / midPct) : 1 + (c - midPct) / (topPct - midPct || 1);
+        return Math.max(0, Math.min(1, u / 2));
+    };
+    const scaleToValue = (scale: number) => {
+        const s = Math.max(0, Math.min(1, scale));
+        if (!threeLineScale) return s * 100;
+        const u = s * 2;
+        return u <= 1 ? u * midPct : midPct + (u - 1) * (topPct - midPct || 1);
+    };
+    const maxVal = threeLineScale ? topPct : 100;
     const valToY = (v: number) => PT + DH - valueToScale(v) * DH;
     const yToVal = (py: number) => scaleToValue((PT + DH - py) / DH);
+
     const fracToX = (f: number) => PL + f * DW;
     const xToFrac = (px: number) => Math.max(0, Math.min(1, (px - PL) / DW));
 
@@ -122,7 +139,7 @@ const RetentionEditorModal = ({
                 const next = [...prev];
                 next[draggingIdx.current!] = {
                     x: xToFrac(pt.x),
-                    y: Math.max(0, Math.min(100, yToVal(pt.y))),
+                    y: Math.max(0, Math.min(maxVal, yToVal(pt.y))),
                 };
                 return next;
             });
@@ -133,7 +150,7 @@ const RetentionEditorModal = ({
         if (isDrawingFreehand.current) {
             const frac = xToFrac(pt.x);
             const val = yToVal(pt.y);
-            freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(100, val)) });
+            freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(maxVal, val)) });
 
             // Live preview: simplify and update points
             const simplified = simplifyFreehand(
@@ -247,13 +264,13 @@ const RetentionEditorModal = ({
                     onTouchEnd={handlePointerUp}
                 >
                     {/* Grid lines - 3 ticks so labels never overlap */}
-                    {[0, 50, 100].map(tick => (
-                        <g key={tick}>
+                    {[0, 0.5, 1].map(frac => scaleToValue(frac)).map((tick, ti) => (
+                        <g key={ti}>
                             <line x1={PL} y1={valToY(tick)} x2={CW - PR} y2={valToY(tick)}
                                 stroke="hsl(var(--border))" strokeOpacity={0.3} strokeWidth={0.5} />
                             <text x={PL - 5} y={valToY(tick) + 3} textAnchor="end"
                                 fontSize={9} fill="hsl(var(--muted-foreground))" opacity={0.7}>
-                                {tick === 0 ? "0" : `${tick}%`}
+                                {tick === 0 ? "0" : `${Math.round(tick)}%`}
                             </text>
                         </g>
                     ))}
@@ -288,7 +305,7 @@ const RetentionEditorModal = ({
             {/* Buttons */}
             <div className="flex gap-2">
                 <button onClick={onClose} className="flex-1 py-2 rounded-lg border border-border text-foreground text-[13px] font-semibold">
-                    Done
+                    Cancel
                 </button>
                 <button onClick={handleSave} className="flex-1 py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold">
                     Save Changes
