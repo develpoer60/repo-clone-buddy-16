@@ -40,25 +40,49 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
     const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const longPressTriggered = useRef(false);
 
-    // Auto-play when visible (IntersectionObserver)
+    // Auto-play when visible (IntersectionObserver) — starts buffering early so
+    // fast scrolling still gets instant playback.
     useEffect(() => {
         const el = containerRef.current;
         const vid = videoRef.current;
         if (!el || !vid) return;
 
+        let cancelPlay: (() => void) | null = null;
+
+        // Warm-up observer: begin loading before the card is fully on screen.
+        const preloader = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    try {
+                        vid.preload = "auto";
+                        if (vid.readyState === 0) vid.load();
+                    } catch { /* ignore */ }
+                }
+            },
+            { rootMargin: "600px 0px", threshold: 0 }
+        );
+
         const observer = new IntersectionObserver(
             ([entry]) => {
                 if (entry.isIntersecting) {
-                    vid.play().catch(() => { });
+                    cancelPlay?.();
+                    cancelPlay = startPlayback(vid, { muted: true });
                 } else {
-                    vid.pause();
+                    cancelPlay?.();
+                    cancelPlay = null;
+                    stopPlayback(vid);
                 }
             },
-            { threshold: 0.6 }
+            { threshold: 0.35 }
         );
 
+        preloader.observe(el);
         observer.observe(el);
-        return () => observer.disconnect();
+        return () => {
+            cancelPlay?.();
+            preloader.disconnect();
+            observer.disconnect();
+        };
     }, []);
 
     const handleDoubleTap = () => {
