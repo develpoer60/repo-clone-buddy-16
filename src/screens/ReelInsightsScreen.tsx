@@ -139,9 +139,25 @@ const ReelInsightsScreen = () => {
   const reelsScope = getCurrentReelsScope(account?.profile?.username || accountUsername);
   const reelsData = isMainAccount ? loadReelsData() : null;
   const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex));
-  const post = isMainAccount && reelsData?.[postIndex] ? applyOverrideToReel(reelsData[postIndex], savedOverride) : null;
-  console.log("[Insights] isMain:", isMainAccount, "postIndex:", postIndex, "graphStartDate:", post?.graphStartDate, "views:", post?.insights?.views, "caption:", post?.caption?.slice(0, 20));
   const fallbackPost = account?.posts?.[postIndex] || account?.posts?.[0];
+  // Base reel: real data for the owned account, otherwise a light shell built
+  // from the browsed account's grid item. Either way saved overrides (edits)
+  // are applied on top so "Save changes" persists for EVERY account.
+  const basePost: any = isMainAccount && reelsData?.[postIndex]
+    ? reelsData[postIndex]
+    : {
+      thumbnail: (fallbackPost as any)?.thumbnail,
+      videoUrl: (fallbackPost as any)?.videoUrl,
+      caption: (fallbackPost as any)?.caption,
+      insights: {
+        views: (fallbackPost as any)?.views,
+        likes: (fallbackPost as any)?.likes,
+        comments: (fallbackPost as any)?.comments,
+      },
+    };
+  const post = applyOverrideToReel(basePost, savedOverride);
+  console.log("[Insights] isMain:", isMainAccount, "postIndex:", postIndex, "graphStartDate:", post?.graphStartDate, "views:", post?.insights?.views, "caption:", post?.caption?.slice(0, 20));
+
   // Thumbnail: prioritize custom thumbnail, then auto-generate from video URL
   const getPostImage = () => {
     if (post?.thumbnail) return post.thumbnail;
