@@ -305,7 +305,7 @@ const RetentionEditorModal = ({
             {/* Buttons */}
             <div className="flex gap-2">
                 <button onClick={onClose} className="flex-1 py-2 rounded-lg border border-border text-foreground text-[13px] font-semibold">
-                    Done
+                    Cancel
                 </button>
                 <button onClick={handleSave} className="flex-1 py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold">
                     Save Changes
