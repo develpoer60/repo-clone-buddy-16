@@ -23,21 +23,17 @@ import {
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
-// Text-only wordmark using a close script match to Instagram's current logotype.
+// Official-style Instagram wordmark (transparent PNG, inherits theme color)
+import igWordmark from "@/assets/ig-wordmark.png.asset.json";
 const InstagramLogo = () => (
-  <span
-    className="block select-none text-foreground"
-    style={{
-      fontFamily: "'Grand Hotel', cursive",
-      fontWeight: 400,
-      fontSize: 37,
-      letterSpacing: 0,
-      lineHeight: 1,
-    }}
-  >
-    Instagram
-  </span>
+  <img
+    src={igWordmark.url}
+    alt="Instagram"
+    className="block h-[30px] w-auto select-none dark:invert"
+    draggable={false}
+  />
 );
+
 
 const HomeScreen = () => {
   const navigate = useNavigate();
