@@ -521,7 +521,7 @@ const InsightsScreen = () => {
       </header>
 
       {/* Filter row */}
-      <div className="flex items-center justify-between px-4 pt-5 pb-4">
+      {tab !== "audience" && <div className="flex items-center justify-between px-4 pt-5 pb-4">
         <button className="flex items-center gap-1.5">
           {isEditing ? (
             <input
@@ -546,7 +546,7 @@ const InsightsScreen = () => {
           )}
           <ChevronDown size={16} strokeWidth={2.5} />
         </button>
-      </div>
+      </div>}
 
       {tab === "overview" && contentLoading && <OverviewSkeleton />}
 
