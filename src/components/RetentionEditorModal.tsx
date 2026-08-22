@@ -139,7 +139,7 @@ const RetentionEditorModal = ({
                 const next = [...prev];
                 next[draggingIdx.current!] = {
                     x: xToFrac(pt.x),
-                    y: Math.max(0, Math.min(100, yToVal(pt.y))),
+                    y: Math.max(0, Math.min(maxVal, yToVal(pt.y))),
                 };
                 return next;
             });
@@ -150,7 +150,7 @@ const RetentionEditorModal = ({
         if (isDrawingFreehand.current) {
             const frac = xToFrac(pt.x);
             const val = yToVal(pt.y);
-            freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(100, val)) });
+            freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(maxVal, val)) });
 
             // Live preview: simplify and update points
             const simplified = simplifyFreehand(
@@ -264,13 +264,13 @@ const RetentionEditorModal = ({
                     onTouchEnd={handlePointerUp}
                 >
                     {/* Grid lines - 3 ticks so labels never overlap */}
-                    {[0, 50, 100].map(tick => (
+                    {[0, 0.5, 1].map(frac => scaleToValue(frac)).map(tick => (
                         <g key={tick}>
                             <line x1={PL} y1={valToY(tick)} x2={CW - PR} y2={valToY(tick)}
                                 stroke="hsl(var(--border))" strokeOpacity={0.3} strokeWidth={0.5} />
                             <text x={PL - 5} y={valToY(tick) + 3} textAnchor="end"
                                 fontSize={9} fill="hsl(var(--muted-foreground))" opacity={0.7}>
-                                {tick === 0 ? "0" : `${tick}%`}
+                                {tick === 0 ? "0" : `${Math.round(tick)}%`}
                             </text>
                         </g>
                     ))}
