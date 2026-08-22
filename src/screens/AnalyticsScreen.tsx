@@ -52,7 +52,6 @@ const AnalyticsScreen = () => {
 
   const insightRows = [
     { label: "Views", value: data.views, field: "views" as keyof DashboardData, hasArrow: true, route: "/analytics/views" },
-    { label: "Interactions", value: data.interactions, field: "interactions" as keyof DashboardData, hasArrow: true, route: "/analytics/interactions" },
     { label: "New followers", value: data.newFollowers, field: "newFollowers" as keyof DashboardData, hasArrow: true, route: "/analytics/followers" },
     { label: "Content you shared", value: data.contentShared, field: "contentShared" as keyof DashboardData, hasArrow: false, route: null },
   ];
