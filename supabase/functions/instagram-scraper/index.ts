@@ -1233,7 +1233,10 @@ async function buildForUsername(username: string, pages = 4) {
   const successfulFallbacks = fallbackResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : []
   );
-  const allItems = dedupeByCode([
+  // Reconcile metrics across providers instead of blindly keeping the first
+  // occurrence: same shortcode can come back with 0 likes from one provider
+  // and the real value from another, which made counts look random.
+  const allItems = mergeItemsByCode([
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...successfulFallbacks.flatMap((result) => result.data.items || []),
