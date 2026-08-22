@@ -13,10 +13,12 @@ interface GraphEditorModalProps {
   onSave: (data: GraphPoint[]) => void;
   initialData?: GraphPoint[];
   maxViews: number;
+  midViews?: number;
   inline?: boolean;
   onDatesChange?: (dates: [string, string, string]) => void;
   controlledDates?: [string, string, string];
 }
+
 
 // Internal point: x is 0-1 (time fraction), y is value
 interface DrawPoint {
