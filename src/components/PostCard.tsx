@@ -12,9 +12,11 @@ import { trackEvent } from "@/lib/analytics";
 
 interface PostCardProps {
   post: Post;
+  /** First few cards decode eagerly; the rest load lazily to keep scroll smooth. */
+  priority?: boolean;
 }
 
-const PostCard = ({ post }: PostCardProps) => {
+const PostCard = ({ post, priority = false }: PostCardProps) => {
   const navigate = useNavigate();
   const [liked, setLiked] = useState(post.isLiked ?? false);
   const [saved, setSaved] = useState(post.isBookmarked ?? false);
@@ -159,9 +161,11 @@ const PostCard = ({ post }: PostCardProps) => {
             src={post.image}
             alt="Post"
             className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "low"}
             decoding="async"
             onLoad={() => setImgLoaded(true)}
+            onError={() => setImgLoaded(true)}
           />
           <AnimatePresence>
             {showHeart && (

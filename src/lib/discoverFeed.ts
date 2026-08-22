@@ -185,6 +185,18 @@ async function fetchDiscoverData(
 ): Promise<DiscoverCache> {
   const posts: DiscoverPost[] = [];
   const reels: DiscoverReel[] = [];
+  // Emitting on every finished account re-shuffled and re-rendered the whole
+  // feed 20+ times, which is what made scrolling stutter while data loaded.
+  // Throttle snapshots so the UI updates smoothly instead.
+  let lastEmit = 0;
+  let emitted = false;
+  const pushSnapshot = (final = false) => {
+    const now = Date.now();
+    if (!final && emitted && now - lastEmit < 1500) return;
+    lastEmit = now;
+    emitted = true;
+    onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
+  };
 
   await mapLimit(DISCOVER_USERNAMES, 4, async (u, i) => {
     try {
@@ -196,8 +208,8 @@ async function fetchDiscoverData(
       if (!part.posts.length && !part.reels.length) return;
       posts.push(...part.posts);
       reels.push(...part.reels);
-      // Emit as soon as the first account lands so the UI never waits for all.
-      onPartial?.({ fetchedAt: Date.now(), posts: [...posts], reels: [...reels] });
+      // First account lands immediately; later ones are batched.
+      pushSnapshot(!emitted);
     } catch (e: any) {
       console.warn("[discover] fail", u, e?.message);
     }
@@ -257,19 +269,33 @@ function startRefresh(): Promise<DiscoverCache> {
 }
 
 /**
+ * Background revalidation must never compete with the first paint or with a
+ * user-initiated clone, so it waits for the main thread to be idle.
+ */
+function scheduleRefresh() {
+  if (inflight) return;
+  const run = () => void startRefresh();
+  const ric = (window as any).requestIdleCallback as
+    | ((cb: () => void, opts?: { timeout: number }) => number)
+    | undefined;
+  if (ric) ric(run, { timeout: 3000 });
+  else setTimeout(run, 800);
+}
+
+/**
  * Stale-while-revalidate: returns cached data instantly (even if expired) and
  * refreshes in the background, pushing progressive updates to subscribers.
  */
 export function loadDiscover(force = false): Promise<DiscoverCache> {
   if (!force) {
     if (latest) {
-      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) void startRefresh();
+      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) scheduleRefresh();
       return Promise.resolve(latest);
     }
     const stored = readStoredCache();
     if (stored) {
       latest = stored.cache;
-      if (!stored.fresh) void startRefresh();
+      if (!stored.fresh) scheduleRefresh();
       return Promise.resolve(stored.cache);
     }
   }
@@ -371,6 +397,8 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   );
 };
 
+let lastStoriesSignature = "";
+
 export function useDiscoverStories() {
   const { cache, loading } = useDiscoverCache();
 
@@ -384,12 +412,18 @@ export function useDiscoverStories() {
         if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
       } catch {}
     } else {
-      try {
-        localStorage.setItem(
-          STORIES_CACHE_KEY,
-          JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
-        );
-      } catch {}
+      // Persist only when the story list actually changed — writing a JSON
+      // blob on every progressive snapshot blocked the main thread.
+      const signature = all.map((s) => s.username).join(",");
+      if (signature !== lastStoriesSignature) {
+        lastStoriesSignature = signature;
+        try {
+          localStorage.setItem(
+            STORIES_CACHE_KEY,
+            JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
+          );
+        } catch {}
+      }
     }
     return seededShuffle(all, dailySeed() + 13);
   }, [cache]);
