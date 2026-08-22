@@ -208,29 +208,46 @@ async function fetchDiscoverData(
 
 let inflight: Promise<DiscoverCache> | null = null;
 
-export function loadDiscover(force = false): Promise<DiscoverCache> {
-  if (!force) {
+/** Subscribers that receive progressive snapshots while scraping runs. */
+const listeners = new Set<(c: DiscoverCache) => void>();
+let latest: DiscoverCache | null = null;
+
+const emit = (c: DiscoverCache) => {
+  latest = c;
+  listeners.forEach((l) => {
     try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (raw) {
-        const cached: DiscoverCache = JSON.parse(raw);
-        if (
-          cached &&
-          Date.now() - cached.fetchedAt < CACHE_TTL_MS &&
-          (cached.posts?.length || cached.reels?.length)
-        ) {
-          return Promise.resolve(cached);
-        }
-      }
+      l(c);
     } catch {}
+  });
+};
+
+export function subscribeDiscover(fn: (c: DiscoverCache) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Reads whatever is stored locally, regardless of age. */
+function readStoredCache(): { cache: DiscoverCache; fresh: boolean } | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const cached: DiscoverCache = JSON.parse(raw);
+    if (!cached || !(cached.posts?.length || cached.reels?.length)) return null;
+    return { cache: cached, fresh: Date.now() - cached.fetchedAt < CACHE_TTL_MS };
+  } catch {
+    return null;
   }
+}
+
+function startRefresh(): Promise<DiscoverCache> {
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      const data = await fetchDiscoverData();
+      const data = await fetchDiscoverData((snap) => emit(snap));
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       } catch {}
+      emit(data);
       return data;
     } finally {
       inflight = null;
@@ -239,18 +256,46 @@ export function loadDiscover(force = false): Promise<DiscoverCache> {
   return inflight;
 }
 
-export function useDiscoverFeed() {
-  const [posts, setPosts] = useState<DiscoverPost[]>([]);
-  const [loading, setLoading] = useState(true);
+/**
+ * Stale-while-revalidate: returns cached data instantly (even if expired) and
+ * refreshes in the background, pushing progressive updates to subscribers.
+ */
+export function loadDiscover(force = false): Promise<DiscoverCache> {
+  if (!force) {
+    if (latest) {
+      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) void startRefresh();
+      return Promise.resolve(latest);
+    }
+    const stored = readStoredCache();
+    if (stored) {
+      latest = stored.cache;
+      if (!stored.fresh) void startRefresh();
+      return Promise.resolve(stored.cache);
+    }
+  }
+  return startRefresh();
+}
+
+/** Shared hook body: instant cache + live progressive updates. */
+function useDiscoverCache() {
+  const [cache, setCache] = useState<DiscoverCache | null>(
+    () => latest ?? readStoredCache()?.cache ?? null,
+  );
+  const [loading, setLoading] = useState(() => !latest && !readStoredCache());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const unsub = subscribeDiscover((c) => {
+      if (!cancelled) {
+        setCache(c);
+        setLoading(false);
+      }
+    });
     (async () => {
       try {
         const d = await loadDiscover();
-        if (cancelled) return;
-        setPosts(seededShuffle(d.posts, dailySeed()));
+        if (!cancelled) setCache((prev) => (prev && prev.fetchedAt >= d.fetchedAt ? prev : d));
       } catch (e: any) {
         if (!cancelled) setError(e?.message || "Failed to load feed");
       } finally {
@@ -259,36 +304,29 @@ export function useDiscoverFeed() {
     })();
     return () => {
       cancelled = true;
+      unsub();
     };
   }, []);
 
-  return { posts, loading, error };
+  return { cache, loading, error };
+}
+
+export function useDiscoverFeed() {
+  const { cache, loading, error } = useDiscoverCache();
+  const posts = useMemo(
+    () => seededShuffle(cache?.posts ?? [], dailySeed()),
+    [cache],
+  );
+  return { posts, loading: loading && posts.length === 0, error };
 }
 
 export function useDiscoverReels() {
-  const [reels, setReels] = useState<DiscoverReel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const d = await loadDiscover();
-        if (cancelled) return;
-        setReels(seededShuffle(d.reels, dailySeed() + 7));
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || "Failed to load reels");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { reels, loading, error };
+  const { cache, loading, error } = useDiscoverCache();
+  const reels = useMemo(
+    () => seededShuffle(cache?.reels ?? [], dailySeed() + 7),
+    [cache],
+  );
+  return { reels, loading: loading && reels.length === 0, error };
 }
 
 // ─── Stories ────────────────────────────────────────────────────────────────
