@@ -12,9 +12,11 @@ import { trackEvent } from "@/lib/analytics";
 
 interface PostCardProps {
   post: Post;
+  /** First few cards decode eagerly; the rest load lazily to keep scroll smooth. */
+  priority?: boolean;
 }
 
-const PostCard = ({ post }: PostCardProps) => {
+const PostCard = ({ post, priority = false }: PostCardProps) => {
   const navigate = useNavigate();
   const [liked, setLiked] = useState(post.isLiked ?? false);
   const [saved, setSaved] = useState(post.isBookmarked ?? false);
