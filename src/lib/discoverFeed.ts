@@ -410,12 +410,18 @@ export function useDiscoverStories() {
         if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
       } catch {}
     } else {
-      try {
-        localStorage.setItem(
-          STORIES_CACHE_KEY,
-          JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
-        );
-      } catch {}
+      // Persist only when the story list actually changed — writing a JSON
+      // blob on every progressive snapshot blocked the main thread.
+      const signature = all.map((s) => s.username).join(",");
+      if (signature !== lastStoriesSignature) {
+        lastStoriesSignature = signature;
+        try {
+          localStorage.setItem(
+            STORIES_CACHE_KEY,
+            JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
+          );
+        } catch {}
+      }
     }
     return seededShuffle(all, dailySeed() + 13);
   }, [cache]);
