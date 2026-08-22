@@ -161,9 +161,11 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
             src={post.image}
             alt="Post"
             className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "low"}
             decoding="async"
             onLoad={() => setImgLoaded(true)}
+            onError={() => setImgLoaded(true)}
           />
           <AnimatePresence>
             {showHeart && (
