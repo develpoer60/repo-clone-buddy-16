@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchInstagramData, proxyIgImage } from "@/lib/instagramApi";
 
 export const DISCOVER_USERNAMES = [
@@ -120,70 +120,87 @@ async function mapLimit<T, R>(
   return out;
 }
 
-async function fetchDiscoverData(): Promise<DiscoverCache> {
-  const results = await mapLimit(DISCOVER_USERNAMES, 2, (u) =>
-    fetchInstagramData(u, "all", { pages: 2, background: true }).catch((e) => {
-      console.warn("[discover] fail", u, e?.message);
-      throw e;
-    }),
-  );
+/** Extracts posts/reels for a single scraped account. */
+function extractAccount(
+  d: any,
+  i: number,
+): { posts: DiscoverPost[]; reels: DiscoverReel[] } {
+  const posts: DiscoverPost[] = [];
+  const reels: DiscoverReel[] = [];
+  const p = d?.profile;
+  if (!p?.username) return { posts, reels };
+  const profile: DiscoverProfile = {
+    username: p.username,
+    fullName: p.fullName || p.username,
+    avatar: proxyIgImage(p.avatarUrl) || p.avatarUrl || "",
+    isVerified: !!p.isVerified,
+  };
 
+  (d.posts ?? []).forEach((m: any, idx: number) => {
+    const thumb = proxyIgImage(m.thumbnail) || m.thumbnail;
+    if (!thumb) return;
+    const likes = Math.max(0, Number(m.likes) || 0);
+    const rawViews = Math.max(0, Number(m.views) || 0);
+    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 31 + idx);
+    posts.push({
+      id: `${profile.username}_p_${m.id || m.code || idx}`,
+      profile,
+      caption: m.caption || "",
+      thumbnail: thumb,
+      videoUrl: m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : undefined,
+      likes,
+      comments: Math.max(0, Number(m.comments) || 0),
+      views,
+      takenAt: Number(m.takenAt) || 0,
+      timeAgo: timeAgo(Number(m.takenAt) || 0),
+    });
+  });
 
+  (d.reels ?? []).forEach((m: any, idx: number) => {
+    const videoUrl = m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : "";
+    if (!videoUrl) return;
+    const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";
+    const likes = Math.max(0, Number(m.likes) || 0);
+    const rawViews = Math.max(0, Number(m.views) || 0);
+    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 53 + idx);
+    reels.push({
+      id: `${profile.username}_r_${m.id || m.code || idx}`,
+      profile,
+      caption: m.caption || "",
+      thumbnail: thumb,
+      videoUrl,
+      likes,
+      comments: Math.max(0, Number(m.comments) || 0),
+      views,
+      takenAt: Number(m.takenAt) || 0,
+      timeAgo: timeAgo(Number(m.takenAt) || 0),
+    });
+  });
+
+  return { posts, reels };
+}
+
+async function fetchDiscoverData(
+  onPartial?: (snapshot: DiscoverCache) => void,
+): Promise<DiscoverCache> {
   const posts: DiscoverPost[] = [];
   const reels: DiscoverReel[] = [];
 
-  results.forEach((res, i) => {
-    if (res.status !== "fulfilled") return;
-    const d = res.value;
-    const p = d.profile;
-    if (!p?.username) return;
-    const profile: DiscoverProfile = {
-      username: p.username,
-      fullName: p.fullName || p.username,
-      avatar: proxyIgImage(p.avatarUrl) || p.avatarUrl || "",
-      isVerified: !!p.isVerified,
-    };
-
-    (d.posts ?? []).forEach((m, idx) => {
-      const thumb = proxyIgImage(m.thumbnail) || m.thumbnail;
-      if (!thumb) return;
-      const likes = Math.max(0, Number(m.likes) || 0);
-      const rawViews = Math.max(0, Number(m.views) || 0);
-      const views = rawViews > 0 ? rawViews : synthViews(likes, i * 31 + idx);
-      posts.push({
-        id: `${profile.username}_p_${m.id || m.code || idx}`,
-        profile,
-        caption: m.caption || "",
-        thumbnail: thumb,
-        videoUrl: m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : undefined,
-        likes,
-        comments: Math.max(0, Number(m.comments) || 0),
-        views,
-        takenAt: Number(m.takenAt) || 0,
-        timeAgo: timeAgo(Number(m.takenAt) || 0),
+  await mapLimit(DISCOVER_USERNAMES, 4, async (u, i) => {
+    try {
+      const d = await fetchInstagramData(u, "all", {
+        pages: 1,
+        background: true,
       });
-    });
-
-    (d.reels ?? []).forEach((m, idx) => {
-      const videoUrl = m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : "";
-      if (!videoUrl) return;
-      const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";
-      const likes = Math.max(0, Number(m.likes) || 0);
-      const rawViews = Math.max(0, Number(m.views) || 0);
-      const views = rawViews > 0 ? rawViews : synthViews(likes, i * 53 + idx);
-      reels.push({
-        id: `${profile.username}_r_${m.id || m.code || idx}`,
-        profile,
-        caption: m.caption || "",
-        thumbnail: thumb,
-        videoUrl,
-        likes,
-        comments: Math.max(0, Number(m.comments) || 0),
-        views,
-        takenAt: Number(m.takenAt) || 0,
-        timeAgo: timeAgo(Number(m.takenAt) || 0),
-      });
-    });
+      const part = extractAccount(d, i);
+      if (!part.posts.length && !part.reels.length) return;
+      posts.push(...part.posts);
+      reels.push(...part.reels);
+      // Emit as soon as the first account lands so the UI never waits for all.
+      onPartial?.({ fetchedAt: Date.now(), posts: [...posts], reels: [...reels] });
+    } catch (e: any) {
+      console.warn("[discover] fail", u, e?.message);
+    }
   });
 
   return { fetchedAt: Date.now(), posts, reels };
@@ -191,29 +208,46 @@ async function fetchDiscoverData(): Promise<DiscoverCache> {
 
 let inflight: Promise<DiscoverCache> | null = null;
 
-export function loadDiscover(force = false): Promise<DiscoverCache> {
-  if (!force) {
+/** Subscribers that receive progressive snapshots while scraping runs. */
+const listeners = new Set<(c: DiscoverCache) => void>();
+let latest: DiscoverCache | null = null;
+
+const emit = (c: DiscoverCache) => {
+  latest = c;
+  listeners.forEach((l) => {
     try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (raw) {
-        const cached: DiscoverCache = JSON.parse(raw);
-        if (
-          cached &&
-          Date.now() - cached.fetchedAt < CACHE_TTL_MS &&
-          (cached.posts?.length || cached.reels?.length)
-        ) {
-          return Promise.resolve(cached);
-        }
-      }
+      l(c);
     } catch {}
+  });
+};
+
+export function subscribeDiscover(fn: (c: DiscoverCache) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Reads whatever is stored locally, regardless of age. */
+function readStoredCache(): { cache: DiscoverCache; fresh: boolean } | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const cached: DiscoverCache = JSON.parse(raw);
+    if (!cached || !(cached.posts?.length || cached.reels?.length)) return null;
+    return { cache: cached, fresh: Date.now() - cached.fetchedAt < CACHE_TTL_MS };
+  } catch {
+    return null;
   }
+}
+
+function startRefresh(): Promise<DiscoverCache> {
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      const data = await fetchDiscoverData();
+      const data = await fetchDiscoverData((snap) => emit(snap));
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       } catch {}
+      emit(data);
       return data;
     } finally {
       inflight = null;
@@ -222,18 +256,46 @@ export function loadDiscover(force = false): Promise<DiscoverCache> {
   return inflight;
 }
 
-export function useDiscoverFeed() {
-  const [posts, setPosts] = useState<DiscoverPost[]>([]);
-  const [loading, setLoading] = useState(true);
+/**
+ * Stale-while-revalidate: returns cached data instantly (even if expired) and
+ * refreshes in the background, pushing progressive updates to subscribers.
+ */
+export function loadDiscover(force = false): Promise<DiscoverCache> {
+  if (!force) {
+    if (latest) {
+      if (Date.now() - latest.fetchedAt >= CACHE_TTL_MS) void startRefresh();
+      return Promise.resolve(latest);
+    }
+    const stored = readStoredCache();
+    if (stored) {
+      latest = stored.cache;
+      if (!stored.fresh) void startRefresh();
+      return Promise.resolve(stored.cache);
+    }
+  }
+  return startRefresh();
+}
+
+/** Shared hook body: instant cache + live progressive updates. */
+function useDiscoverCache() {
+  const [cache, setCache] = useState<DiscoverCache | null>(
+    () => latest ?? readStoredCache()?.cache ?? null,
+  );
+  const [loading, setLoading] = useState(() => !latest && !readStoredCache());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const unsub = subscribeDiscover((c) => {
+      if (!cancelled) {
+        setCache(c);
+        setLoading(false);
+      }
+    });
     (async () => {
       try {
         const d = await loadDiscover();
-        if (cancelled) return;
-        setPosts(seededShuffle(d.posts, dailySeed()));
+        if (!cancelled) setCache((prev) => (prev && prev.fetchedAt >= d.fetchedAt ? prev : d));
       } catch (e: any) {
         if (!cancelled) setError(e?.message || "Failed to load feed");
       } finally {
@@ -242,36 +304,29 @@ export function useDiscoverFeed() {
     })();
     return () => {
       cancelled = true;
+      unsub();
     };
   }, []);
 
-  return { posts, loading, error };
+  return { cache, loading, error };
+}
+
+export function useDiscoverFeed() {
+  const { cache, loading, error } = useDiscoverCache();
+  const posts = useMemo(
+    () => seededShuffle(cache?.posts ?? [], dailySeed()),
+    [cache],
+  );
+  return { posts, loading: loading && posts.length === 0, error };
 }
 
 export function useDiscoverReels() {
-  const [reels, setReels] = useState<DiscoverReel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const d = await loadDiscover();
-        if (cancelled) return;
-        setReels(seededShuffle(d.reels, dailySeed() + 7));
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || "Failed to load reels");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { reels, loading, error };
+  const { cache, loading, error } = useDiscoverCache();
+  const reels = useMemo(
+    () => seededShuffle(cache?.reels ?? [], dailySeed() + 7),
+    [cache],
+  );
+  return { reels, loading: loading && reels.length === 0, error };
 }
 
 // ─── Stories ────────────────────────────────────────────────────────────────
@@ -316,53 +371,28 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   );
 };
 
-async function loadDiscoverStories(): Promise<DiscoverStory[]> {
-  try {
-    const raw = localStorage.getItem(STORIES_CACHE_KEY);
-    if (raw) {
-      const cached: StoriesCache = JSON.parse(raw);
-      if (
-        cached &&
-        Date.now() - cached.fetchedAt < CACHE_TTL_MS &&
-        cached.stories?.length
-      ) {
-        return cached.stories;
-      }
-    }
-  } catch {}
-
-  const data = await loadDiscover();
-  const stories = buildStoriesFromCache(data);
-  try {
-    localStorage.setItem(
-      STORIES_CACHE_KEY,
-      JSON.stringify({ fetchedAt: Date.now(), stories } satisfies StoriesCache),
-    );
-  } catch {}
-  return stories;
-}
-
 export function useDiscoverStories() {
-  const [stories, setStories] = useState<DiscoverStory[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { cache, loading } = useDiscoverCache();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const stories = useMemo(() => {
+    // Prefer live cache; fall back to the last persisted story list so avatars
+    // and usernames are visible instantly on app open.
+    let all = cache ? buildStoriesFromCache(cache) : [];
+    if (all.length === 0) {
       try {
-        const all = await loadDiscoverStories();
-        if (cancelled) return;
-        setStories(seededShuffle(all, dailySeed() + 13));
-      } catch (e) {
-        console.warn("[discover] stories failed", e);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+        const raw = localStorage.getItem(STORIES_CACHE_KEY);
+        if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
+      } catch {}
+    } else {
+      try {
+        localStorage.setItem(
+          STORIES_CACHE_KEY,
+          JSON.stringify({ fetchedAt: Date.now(), stories: all } satisfies StoriesCache),
+        );
+      } catch {}
+    }
+    return seededShuffle(all, dailySeed() + 13);
+  }, [cache]);
 
-  return { stories, loading };
+  return { stories, loading: loading && stories.length === 0 };
 }

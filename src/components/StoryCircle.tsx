@@ -25,7 +25,16 @@ const StoryCircle = ({ story, onClick }: StoryCircleProps) => (
           <img
             src={story.avatar}
             alt={story.username}
-            className="h-[70px] w-[70px] rounded-full object-cover"
+            className="h-[70px] w-[70px] rounded-full object-cover bg-secondary"
+            loading="eager"
+            decoding="async"
+            draggable={false}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (img.dataset.fallback) return;
+              img.dataset.fallback = "1";
+              img.src = `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(story.username)}`;
+            }}
           />
         </div>
       </div>
