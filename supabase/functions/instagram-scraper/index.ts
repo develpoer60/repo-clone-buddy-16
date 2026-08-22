@@ -829,6 +829,41 @@ function dedupeByCode<T extends { code?: string; id?: string }>(list: T[]): T[] 
   return out;
 }
 
+/**
+ * Merge the same media coming from several providers.
+ * Identity/media fields keep the highest-priority (first) provider's values,
+ * but each metric takes the first REAL (non-zero) value found in priority
+ * order — never a random or averaged number. This prevents a provider that
+ * returns 0 (or a stale/partial count) from overwriting real engagement.
+ */
+function mergeItemsByCode<T extends Record<string, any>>(list: T[]): T[] {
+  const byKey = new Map<string, any>();
+  const order: string[] = [];
+  const NUMERIC = ["views", "likes", "comments", "shares", "duration", "takenAt", "width", "height"];
+  const TEXT = ["caption", "thumbnail", "videoUrl", "id"];
+
+  for (const item of list) {
+    const key = String(item?.code || item?.id || "");
+    if (!key) continue;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...item });
+      order.push(key);
+      continue;
+    }
+    for (const field of NUMERIC) {
+      const current = Number(existing[field] || 0);
+      const incoming = Number((item as any)[field] || 0);
+      if (!current && incoming > 0) existing[field] = incoming;
+    }
+    for (const field of TEXT) {
+      if (!existing[field] && (item as any)[field]) existing[field] = (item as any)[field];
+    }
+    if (!existing.isVideo && (item as any).isVideo) existing.isVideo = true;
+  }
+  return order.map((k) => byKey.get(k));
+}
+
 async function clipsReelPages(username: string, pages: number, startCursor?: string) {
   const reels: any[] = [];
   let cursor = startCursor;
@@ -1233,40 +1268,56 @@ async function buildForUsername(username: string, pages = 4) {
   const successfulFallbacks = fallbackResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : []
   );
-  const allItems = dedupeByCode([
+  // Reconcile metrics across providers instead of blindly keeping the first
+  // occurrence: same shortcode can come back with 0 likes from one provider
+  // and the real value from another, which made counts look random.
+  const allItems = mergeItemsByCode([
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...successfulFallbacks.flatMap((result) => result.data.items || []),
   ]).slice(0, requestedItemCount);
 
-  // ZylaLabs does not expose playCount, so video items can come back with
-  // views = 0. Backfill real view counts by shortcode from any provider that
+  // Some providers omit playCount / like / comment counts, so items can come
+  // back with 0. Backfill the REAL values by shortcode from any provider that
   // does report them (fallbacks first, then the public IG web feed).
-  const missingViews = allItems.filter((x: any) => x.isVideo && !x.views);
-  if (missingViews.length > 0) {
-    const viewMap = new Map<string, number>();
+  const missingStats = allItems.filter(
+    (x: any) => (x.isVideo && !x.views) || !x.likes || !x.comments,
+  );
+  if (missingStats.length > 0) {
+    const statMap = new Map<string, { views: number; likes: number; comments: number }>();
     const collect = (items: any[]) => {
       for (const it of items || []) {
-        const v = Number(it?.views || 0);
-        if (v > 0 && it.code) viewMap.set(String(it.code), v);
+        if (!it?.code) continue;
+        const key = String(it.code);
+        const prev = statMap.get(key) || { views: 0, likes: 0, comments: 0 };
+        statMap.set(key, {
+          views: prev.views || Number(it.views || 0),
+          likes: prev.likes || Number(it.likes || 0),
+          comments: prev.comments || Number(it.comments || 0),
+        });
       }
     };
     collect((alphaData?.items || []) as any[]);
     for (const result of successfulFallbacks) collect(result.data.items || []);
-    if (viewMap.size === 0) {
+    const needsPublic = missingStats.some((x: any) => {
+      const s = statMap.get(String(x.code));
+      return !s || (x.isVideo && !x.views && !s.views) || (!x.likes && !s.likes);
+    });
+    if (needsPublic) {
       const pub = await instagramPublicScrape(username, 45).catch(() => null);
       collect((pub?.items || []) as any[]);
     }
     let filled = 0;
     for (const it of allItems as any[]) {
-      if (!it.views) {
-        const v = viewMap.get(String(it.code));
-        if (v) { it.views = v; filled++; }
-      }
+      const s = statMap.get(String(it.code));
+      if (!s) continue;
+      if (!it.views && s.views > 0) { it.views = s.views; filled++; }
+      if (!it.likes && s.likes > 0) { it.likes = s.likes; filled++; }
+      if (!it.comments && s.comments > 0) { it.comments = s.comments; filled++; }
     }
     console.log(JSON.stringify({
-      event: "views_backfill", username,
-      missing: missingViews.length, filled, mapSize: viewMap.size,
+      event: "stats_backfill", username,
+      missing: missingStats.length, filled, mapSize: statMap.size,
     }));
   }
 
