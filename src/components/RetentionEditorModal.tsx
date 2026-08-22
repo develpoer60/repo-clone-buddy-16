@@ -41,12 +41,29 @@ const RetentionEditorModal = ({
     const isDrawingFreehand = useRef(false);
     const freehandPoints = useRef<{ x: number; y: number }[]>([]);
 
-    // Always use a standard linear 0-100 axis inside the editor so the Y
-    // labels never overlap regardless of the parent graph's scale mode.
-    const valueToScale = (v: number) => Math.max(0, Math.min(100, v)) / 100;
-    const scaleToValue = (scale: number) => Math.max(0, Math.min(1, scale)) * 100;
+    // Mirror the parent chart's axis exactly. Retention chart is a plain
+    // linear 0-100% axis; the engagement ("when people liked") chart uses a
+    // piecewise axis where the middle gridline = yCenter and top = yTop.
+    // Using the same mapping here means the drawn curve renders identically
+    // after saving, and re-opening the editor shows the same curve.
+    const topPct = Math.max(1, yTop);
+    const midPct = Math.min(Math.max(0, yCenter), topPct);
+    const valueToScale = (v: number) => {
+        if (!threeLineScale) return Math.max(0, Math.min(100, v)) / 100;
+        const c = Math.max(0, Math.min(topPct, v));
+        const u = c <= midPct ? (midPct === 0 ? 0 : c / midPct) : 1 + (c - midPct) / (topPct - midPct || 1);
+        return Math.max(0, Math.min(1, u / 2));
+    };
+    const scaleToValue = (scale: number) => {
+        const s = Math.max(0, Math.min(1, scale));
+        if (!threeLineScale) return s * 100;
+        const u = s * 2;
+        return u <= 1 ? u * midPct : midPct + (u - 1) * (topPct - midPct || 1);
+    };
+    const maxVal = threeLineScale ? topPct : 100;
     const valToY = (v: number) => PT + DH - valueToScale(v) * DH;
     const yToVal = (py: number) => scaleToValue((PT + DH - py) / DH);
+
     const fracToX = (f: number) => PL + f * DW;
     const xToFrac = (px: number) => Math.max(0, Math.min(1, (px - PL) / DW));
 
