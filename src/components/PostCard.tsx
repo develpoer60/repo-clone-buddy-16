@@ -159,7 +159,10 @@ const PostCard = ({ post }: PostCardProps) => {
             src={post.image}
             alt="Post"
             className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
-            loading="lazy"
+            loading="eager"
+            decoding="async"
+            // @ts-expect-error fetchpriority is a valid DOM attribute
+            fetchpriority="high"
             onLoad={() => setImgLoaded(true)}
           />
           <AnimatePresence>
