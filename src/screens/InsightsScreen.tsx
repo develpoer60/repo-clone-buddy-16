@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, UserPlus, ExternalLink, Store } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, ChevronDown, Info, Heart, MessageCircle, Bookmark, CornerUpLeft, User, ExternalLink, Store } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -92,10 +92,10 @@ const defaultData: InsightsData = {
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
-  followerGraph: [0, 1, 1, 2, 3, 3, 5, 8, 12, 18, 24, 29, 33, 36, 38, 41, 43, 45, 46, 47],
-  followerGraphStart: "Jun 28",
-  followerGraphMid: "Jul 12",
-  followerGraphEnd: "Jul 26",
+  followerGraph: [0, -2, -2, 4, -7, -10, 2, -6, -6, -7, -3, -1, -1, 0, -4, -7, -10, -3, -7, -12, -8, -4, -5, -7, -5, -1, -1],
+  followerGraphStart: "Jul 23",
+  followerGraphMid: "Aug 6",
+  followerGraphEnd: "Aug 21",
 
   accountsReached: "2,730",
   viewsByType: bars([
@@ -286,7 +286,7 @@ const AudienceLineChart = ({ points }: { points: number[] }) => {
   );
 };
 
-const AudienceInfoTitle = ({ children }: { children: React.ReactNode }) => (
+const AudienceInfoTitle = ({ children }: { children: ReactNode }) => (
   <div className="flex items-center gap-2">
     <h2 className="text-[19px] font-bold">{children}</h2>
     <Info size={17} strokeWidth={2} className="text-foreground" />
@@ -373,7 +373,7 @@ const Legend = () => (
 const InsightsScreen = () => {
   const navigate = useNavigate();
   const usernameVersion = useActiveUsernameVersion();
-  const [data, setData] = useState<InsightsData>(() => getPersistentJson("ig_insights_v1", defaultData));
+  const [data, setData] = useState<InsightsData>(() => ({ ...defaultData, ...getPersistentJson("ig_insights_v1", defaultData) }));
   const [tab, setTab] = useState<TabKey>("overview");
   const [metricCard, setMetricCard] = useState<"views" | "netFollowers" | "interactions">("views");
   const [interactionChip, setInteractionChip] = useState("All");
@@ -403,7 +403,7 @@ const InsightsScreen = () => {
     const next = getPersistentScope();
     if (scopeRef.current === next) return;
     scopeRef.current = next;
-    setData(getPersistentJson("ig_insights_v1", defaultData));
+    setData({ ...defaultData, ...getPersistentJson("ig_insights_v1", defaultData) });
   }, [usernameVersion]);
 
   const update = <K extends keyof InsightsData>(key: K, value: InsightsData[K]) =>
@@ -422,11 +422,6 @@ const InsightsScreen = () => {
   const topContent = useMemo(() => {
     void usernameVersion;
     return getInsightTopReels("views", 6);
-  }, [usernameVersion]);
-
-  const topFollows = useMemo(() => {
-    void usernameVersion;
-    return getInsightTopReels("follows", 6);
   }, [usernameVersion]);
 
   const baseContentItems = useMemo<ContentItemData[]>(() => {
