@@ -1396,6 +1396,7 @@ const ReelInsightsScreen = () => {
                   </div>
                 )}
                 <GraphEditorModal
+                  key={`graph-${postIndex}`}
                   open={graphEditorOpen} onClose={() => setGraphEditorOpen(false)}
                   onSave={(data) => {
                     setCustomGraphData(data);
@@ -1411,12 +1412,13 @@ const ReelInsightsScreen = () => {
                   }}
                   onDatesChange={(nd) => { xDatesManuallyEdited.current = true; setEditXDate1(nd[0]); setEditXDate2(nd[1]); setEditXDate3(nd[2]); }}
                   controlledDates={[editXDate1, editXDate2, editXDate3] as [string, string, string]}
-                  initialData={viewsOverTimeAll} maxViews={editYTop} inline={true}
+                  initialData={viewsOverTimeAll} maxViews={editYTop} midViews={editYCenter} inline={true}
                 />
               </>
             )}
             {retentionEditorOpen && (
               <RetentionEditorModal
+                key={`retention-${retentionEditorMode}-${postIndex}`}
                 open={retentionEditorOpen} onClose={() => setRetentionEditorOpen(false)}
                 initialData={retentionEditorMode === "engagement" ? editEngagementCurve : editRetentionCurve} initialTypical={typicalRetentionCurve}
                 onSave={(thisReel, typical) => {
@@ -1430,8 +1432,8 @@ const ReelInsightsScreen = () => {
                   }
                 }}
                 threeLineScale={retentionEditorMode === "engagement"}
-                yCenter={editEngagementYCenter}
-                yTop={editEngagementYTop}
+                yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
+                yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
                 inline={true}
               />
             )}
