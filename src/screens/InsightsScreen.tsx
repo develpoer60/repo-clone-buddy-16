@@ -378,6 +378,9 @@ const InsightsScreen = () => {
   const [metricCard, setMetricCard] = useState<"views" | "netFollowers" | "interactions">("views");
   const [interactionChip, setInteractionChip] = useState("All");
   const [contentChip, setContentChip] = useState("Views");
+  const [audienceGrowthTab, setAudienceGrowthTab] = useState("Overall");
+  const [audienceLocationTab, setAudienceLocationTab] = useState<"Countries" | "Cities">("Countries");
+  const [audienceDay, setAudienceDay] = useState("Su");
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [contentLoading, setContentLoading] = useState(true);
@@ -836,142 +839,82 @@ const InsightsScreen = () => {
       {tab === "audience" && contentLoading && <AudienceSkeleton />}
 
       {tab === "audience" && !contentLoading && (
-        <>
-        {/* Followers header */}
-        <section className="px-4 pt-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[22px] font-bold">Followers</h2>
-            <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
-              {isEditing ? (
-                <input
-                  className="w-20 bg-secondary rounded px-1 text-[17px] outline-none text-foreground"
-                  value={data.dateRangeLabel}
-                  onChange={(e) => update("dateRangeLabel", e.target.value)}
-                />
-              ) : (
-                data.dateRangeLabel
-              )}
-              <ChevronDown size={17} strokeWidth={2.5} />
-            </button>
-          </div>
-          {isEditing ? (
-            <input
-              className="mt-2 w-32 bg-secondary rounded text-[30px] font-bold outline-none text-foreground px-1"
-              value={data.audienceFollowers}
-              onChange={(e) => update("audienceFollowers", e.target.value)}
-            />
-          ) : (
-            <p className="mt-2 text-[30px] font-bold leading-none">{data.audienceFollowers}</p>
-          )}
-        </section>
+        <div className="px-[27px] pb-10">
+          <section className="pt-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[20px] font-bold">Followers</h2>
+              <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
+                {isEditing ? <input className="w-20 bg-secondary rounded px-1 text-right outline-none text-foreground" value={data.dateRangeLabel} onChange={(e) => update("dateRangeLabel", e.target.value)} /> : data.dateRangeLabel}
+                <ChevronDown size={17} strokeWidth={2.5} />
+              </button>
+            </div>
+            {isEditing ? <input className="mt-8 w-36 bg-secondary rounded text-[30px] font-bold outline-none px-1" value={data.audienceFollowers} onChange={(e) => update("audienceFollowers", e.target.value)} /> : <p className="mt-8 text-[31px] font-bold leading-none">{data.audienceFollowers}</p>}
+            <div className="mt-2 flex gap-1 text-[14px] text-muted-foreground">
+              {isEditing ? <><input className="w-14 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthChange} onChange={(e) => update("audienceGrowthChange", e.target.value)} /><input className="w-24 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthSince} onChange={(e) => update("audienceGrowthSince", e.target.value)} /></> : <span>{data.audienceGrowthChange} {data.audienceGrowthSince}</span>}
+            </div>
+          </section>
 
-        {/* Follower growth over time */}
-        <section className="px-4 pt-8">
-          <h2 className="text-[19px] font-bold mb-5">Follower growth over time</h2>
-          <LineChart points={data.followerGraph} />
-          <div className="flex justify-between pl-12 pt-2">
-            {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((k) =>
-              isEditing ? (
-                <input
-                  key={k}
-                  className="w-16 bg-secondary rounded text-[13px] text-center outline-none text-foreground"
-                  value={data[k]}
-                  onChange={(e) => update(k, e.target.value)}
-                />
-              ) : (
-                <span key={k} className="text-[14px] text-muted-foreground">
-                  {data[k]}
-                </span>
-              )
-            )}
-          </div>
-          {isEditing && (
-            <input
-              className="mt-3 w-full bg-secondary rounded text-[13px] outline-none text-foreground px-2 py-1"
-              value={data.followerGraph.join(",")}
-              onChange={(e) =>
-                update(
-                  "followerGraph",
-                  e.target.value.split(",").map((n) => Number(n.trim()) || 0)
-                )
-              }
-            />
-          )}
-        </section>
+          <section className="pt-12">
+            <h2 className="text-[19px] font-bold mb-5">Follower growth over time</h2>
+            <div className="flex gap-2.5 mb-12">
+              {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[14px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
+            </div>
+            <AudienceLineChart points={data.followerGraph} />
+            <div className="flex justify-between pl-11 pt-2 text-[13px] text-muted-foreground">
+              {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
+            </div>
+            {isEditing && <input className="mt-3 w-full bg-secondary rounded px-2 py-1 text-[13px] outline-none" value={data.followerGraph.join(",")} onChange={(e) => update("followerGraph", e.target.value.split(",").map((value) => Number(value.trim()) || 0))} />}
+          </section>
 
-
-        {/* Top content by follows */}
-        <section className="pt-8">
-          <div className="flex items-center justify-between px-4 mb-4">
-            <h2 className="text-[19px] font-bold">Top content by follows</h2>
-            <button className="text-[15px] font-medium text-[hsl(var(--ig-blue))]">See all</button>
-          </div>
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-2">
-            {topFollows.map((item, i) => (
-              <div key={i} className="relative shrink-0 w-[28%] aspect-[3/4] rounded-[8px] overflow-hidden bg-secondary">
-                <img src={item.image} alt="" className="w-full h-full object-cover" />
-                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                  <UserPlus size={16} strokeWidth={2.2} className="text-white" />
-                  <span className="text-white text-[15px] font-bold">{item.value}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <div className="px-4 pb-8">
-
-          {[
-            { title: "Top countries", rows: data.topCountries, field: "topCountries" as const },
-            { title: "Top towns/cities", rows: data.topCities, field: "topCities" as const },
-            { title: "Age range", rows: data.ageRanges, field: "ageRanges" as const },
-            { title: "Gender", rows: data.gender, field: "gender" as const },
-          ].map((section) => (
-            <section key={section.field} className="py-5 border-b border-border last:border-0">
-              <h2 className="text-[19px] font-bold mb-4">{section.title}</h2>
-              <div className="space-y-3">
-                {section.rows.map((row, i) => (
-                  <div key={i}>
-                    {isEditing ? (
-                      <input
-                        className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
-                        value={row.name}
-                        onChange={(e) =>
-                          update(
-                            section.field,
-                            section.rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)) as any
-                          )
-                        }
-                      />
-                    ) : (
-                      <p className="text-[13px] mb-1">{row.name}</p>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
-                        <div className="h-full ig-bar-gradient" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} />
-                      </div>
-                      {isEditing ? (
-                        <DecimalInput
-                          className="w-16 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground px-1"
-                          value={row.pct}
-                          onChange={(v) =>
-                            update(
-                              section.field,
-                              section.rows.map((r, idx) => (idx === i ? { ...r, pct: v } : r)) as any
-                            )
-                          }
-                        />
-                      ) : (
-                        <span className="text-[13px] font-semibold min-w-[48px] text-right">{fmtPct(row.pct)}%</span>
-                      )}
-                    </div>
+          <section className="pt-12">
+            <AudienceInfoTitle>Gender</AudienceInfoTitle>
+            <div className="mt-6 space-y-5">
+              {data.gender.map((row, index) => (
+                <div key={row.name}>
+                  <p className="text-[16px] mb-2">{row.name}</p>
+                  <div className="flex items-center gap-7">
+                    <div className="flex-1 h-[8px] rounded-[2px] ig-bar-track overflow-hidden"><div className={cn("h-full rounded-[2px]", index === 0 ? "ig-bar-gradient" : "bg-[hsl(300_66%_70%)]")} style={{ width: `${row.pct}%` }} /></div>
+                    {isEditing ? <DecimalInput className="w-14 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update("gender", data.gender.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-14 text-right text-[16px] font-semibold">{fmtPct(row.pct)}%</span>}
                   </div>
-                ))}
-              </div>
-            </section>
-          ))}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="pt-12">
+            <AudienceInfoTitle>Age range</AudienceInfoTitle>
+            <div className="flex items-center gap-8 mt-5 mb-7 text-[14px] text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-gradient" />Women</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-[hsl(300_66%_70%)]" />Men</span></div>
+            <div className="space-y-5">
+              {data.ageRanges.map((row, index) => <div key={row.name}><p className="text-[16px] mb-2">{row.name}</p><div className="flex items-center gap-7"><div className="flex-1 h-[8px] rounded-[2px] ig-bar-track overflow-hidden"><div className="h-full flex rounded-[2px] overflow-hidden" style={{ width: `${row.pct}%` }}><span className="w-[22%] ig-bar-gradient" /><span className="flex-1 bg-[hsl(300_66%_70%)]" /></div></div>{isEditing ? <DecimalInput className="w-14 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update("ageRanges", data.ageRanges.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-14 text-right text-[16px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>)}
+            </div>
+          </section>
+
+          <section className="pt-12">
+            <AudienceInfoTitle>Top locations</AudienceInfoTitle>
+            <div className="flex gap-3 mt-5 mb-8">{(["Countries", "Cities"] as const).map((item) => <button key={item} onClick={() => setAudienceLocationTab(item)} className={cn("h-[42px] px-6 rounded-full border text-[14px] font-semibold", audienceLocationTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}</div>
+            <div className="space-y-5">
+              {(audienceLocationTab === "Countries" ? data.topCountries : data.topCities).map((row, index) => {
+                const field = audienceLocationTab === "Countries" ? "topCountries" : "topCities";
+                const rows = audienceLocationTab === "Countries" ? data.topCountries : data.topCities;
+                return <div key={row.name}><p className="text-[16px] mb-2">{row.name}</p><div className="flex items-center gap-7"><div className="flex-1 h-[8px] rounded-[2px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-gradient rounded-[2px]" style={{ width: `${row.pct}%` }} /></div>{isEditing ? <DecimalInput className="w-14 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-14 text-right text-[16px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
+              })}
+            </div>
+          </section>
+
+          <section className="pt-12">
+            <AudienceInfoTitle>Follower active times</AudienceInfoTitle>
+            <p className="mt-1 text-[14px] text-muted-foreground">Based on your current time zone (GMT+5:30)</p>
+            <div className="grid grid-cols-7 gap-2 mt-5">{["Su", "M", "Tu", "W", "Th", "F", "Sa"].map((day) => <button key={day} onClick={() => setAudienceDay(day)} className={cn("aspect-square rounded-full border text-[13px] font-semibold", audienceDay === day ? "bg-secondary border-transparent" : "border-border")}>{day}</button>)}</div>
+            <div className="h-[235px] flex items-end gap-1.5 mt-7">
+              {data.audienceActiveTimes.map((item, index) => <div key={item.time} className="h-full flex-1 flex flex-col justify-end items-center"><div className="w-full ig-bar-gradient rounded-t-[8px]" style={{ height: `${item.height}%` }} />{isEditing && <input type="number" className="mt-1 w-full bg-secondary text-center text-[10px] rounded outline-none" value={item.height} onChange={(e) => update("audienceActiveTimes", data.audienceActiveTimes.map((bar, i) => i === index ? { ...bar, height: Math.min(100, Math.max(0, Number(e.target.value))) } : bar))} />}</div>)}
+            </div>
+            <div className="grid grid-cols-8 gap-1.5 mt-3 text-center text-[14px] text-muted-foreground">{data.audienceActiveTimes.map((item) => <span key={item.time}>{item.time}</span>)}</div>
+            <div className="pt-9 pb-5">
+              <h3 className="text-[17px] font-bold mb-6">When followers are most active</h3>
+              {["Sundays", "Fridays", "Saturdays"].map((day) => <div key={day} className="mb-5"><p className="text-[16px] font-semibold">{day}</p><p className="text-[16px] mt-1">9 PM - 11 PM</p></div>)}
+            </div>
+          </section>
         </div>
-        </>
       )}
 
 
