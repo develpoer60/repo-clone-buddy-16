@@ -231,13 +231,13 @@ const chipIcon = (name: string) => {
   }
 };
 
-const LineChart = ({ points }: { points: number[] }) => {
+const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: number }) => {
   const w = 320;
   const h = 150;
-  const max = Math.max(1, ...points);
+  const max = Math.max(1, maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points));
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const d = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (p / max) * (h - 10)).toFixed(1)}`)
+    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
     .join(" ");
   const labels = [max, max / 2, 0];
   return (
