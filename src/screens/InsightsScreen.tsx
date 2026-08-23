@@ -51,6 +51,7 @@ interface InsightsData {
   followerPct: number;
   nonFollowerPct: number;
   graph: number[];
+  graphMax?: number;
   graphStart: string;
   graphMid: string;
   graphEnd: string;
