@@ -556,28 +556,33 @@ const InsightsScreen = () => {
         <div>
           {/* Metric cards */}
           <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-4">
-            {metricCards.map((card) => (
-              <button
-                key={card.key}
-                onClick={() => setMetricCard(card.key)}
-                className={cn(
-                  "shrink-0 w-[45%] min-w-[150px] text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border-[3px]",
-                  metricCard === card.key ? "border-foreground" : "border-transparent"
-                )}
-              >
-                <span className="block text-[15px] text-muted-foreground mb-1.5">{card.label}</span>
-                {isEditing ? (
-                  <input
-                    className="w-full bg-background/70 rounded text-[24px] font-bold outline-none text-foreground px-1"
-                    value={card.value}
-                    onChange={(e) => update(card.field, e.target.value)}
-                  />
-                ) : (
-                  <span className="block text-[26px] font-bold leading-none">{card.value}</span>
-                )}
-              </button>
-            ))}
+            {metricCards.map((card) => {
+              const len = String(card.value || "").length;
+              const valueSize = len > 15 ? "text-[15px]" : len > 12 ? "text-[17px]" : len > 9 ? "text-[20px]" : "text-[26px]";
+              return (
+                <button
+                  key={card.key}
+                  onClick={() => setMetricCard(card.key)}
+                  className={cn(
+                    "shrink-0 w-[45%] min-w-[150px] max-w-[70vw] overflow-hidden text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border-[3px]",
+                    metricCard === card.key ? "border-foreground" : "border-transparent"
+                  )}
+                >
+                  <span className="block text-[15px] text-muted-foreground mb-1.5 truncate">{card.label}</span>
+                  {isEditing ? (
+                    <input
+                      className="w-full min-w-0 bg-background/70 rounded text-[20px] font-bold outline-none text-foreground px-1"
+                      value={card.value}
+                      onChange={(e) => update(card.field, e.target.value)}
+                    />
+                  ) : (
+                    <span className={cn("block font-bold leading-tight truncate max-w-full", valueSize)}>{card.value}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
+
 
           {/* Follower split */}
           <div className="px-4 pb-3">
