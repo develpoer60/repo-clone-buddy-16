@@ -261,13 +261,33 @@ const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: nu
   );
 };
 
-const AudienceLineChart = ({ points }: { points: number[] }) => {
+const AudienceLineChart = ({
+  points,
+  topLabel,
+  midLabel,
+  bottomLabel,
+  editing,
+  onLabelChange,
+}: {
+  points: number[];
+  topLabel: string;
+  midLabel: string;
+  bottomLabel: string;
+  editing?: boolean;
+  onLabelChange?: (key: "top" | "mid" | "bottom", value: string) => void;
+}) => {
   const width = 320;
   const height = 116;
   const top = 10;
   const bottom = 106;
-  const min = Math.min(-12, ...points);
-  const max = Math.max(12, ...points);
+  const parse = (value: string, fallback: number) => {
+    const n = Number(String(value).replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) && String(value).trim() !== "" ? n : fallback;
+  };
+  const topValue = parse(topLabel, 12);
+  const bottomValue = parse(bottomLabel, -12);
+  const min = Math.min(bottomValue, ...points);
+  const max = Math.max(topValue, ...points);
   const range = Math.max(1, max - min);
   const step = points.length > 1 ? width / (points.length - 1) : width;
   const y = (value: number) => top + ((max - value) / range) * (bottom - top);
@@ -275,8 +295,20 @@ const AudienceLineChart = ({ points }: { points: number[] }) => {
 
   return (
     <div className="flex gap-3">
-      <div className="h-[116px] w-8 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
-        <span>12</span><span>0</span><span>-12</span>
+      <div className="h-[116px] w-10 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
+        {(["top", "mid", "bottom"] as const).map((key) => {
+          const value = key === "top" ? topLabel : key === "mid" ? midLabel : bottomLabel;
+          return editing ? (
+            <input
+              key={key}
+              className="w-10 bg-secondary rounded text-right text-[12px] outline-none text-foreground px-1"
+              value={value}
+              onChange={(e) => onLabelChange?.(key, e.target.value)}
+            />
+          ) : (
+            <span key={key}>{value}</span>
+          );
+        })}
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-[116px] w-full overflow-visible">
         {[top, y(0), bottom].map((lineY) => (
