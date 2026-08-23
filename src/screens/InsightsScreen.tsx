@@ -59,6 +59,9 @@ interface InsightsData {
   followerGraphStart: string;
   followerGraphMid: string;
   followerGraphEnd: string;
+  followerGraphTopLabel?: string;
+  followerGraphMidLabel?: string;
+  followerGraphBottomLabel?: string;
 
   accountsReached: string;
   viewsByType: BarRow[];
@@ -98,6 +101,9 @@ const defaultData: InsightsData = {
   followerGraphStart: "Jul 23",
   followerGraphMid: "Aug 6",
   followerGraphEnd: "Aug 21",
+  followerGraphTopLabel: "12",
+  followerGraphMidLabel: "0",
+  followerGraphBottomLabel: "-12",
 
   accountsReached: "2,730",
   viewsByType: bars([
@@ -920,7 +926,19 @@ const InsightsScreen = () => {
             <div className="flex gap-2.5 mb-12">
               {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[14px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
             </div>
-            <AudienceLineChart points={data.followerGraph} />
+            <AudienceLineChart
+              points={data.followerGraph}
+              topLabel={data.followerGraphTopLabel ?? "12"}
+              midLabel={data.followerGraphMidLabel ?? "0"}
+              bottomLabel={data.followerGraphBottomLabel ?? "-12"}
+              editing={isEditing}
+              onLabelChange={(key, value) =>
+                update(
+                  key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
+                  value
+                )
+              }
+            />
             <div className="flex justify-between pl-11 pt-2 text-[13px] text-muted-foreground">
               {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
             </div>
