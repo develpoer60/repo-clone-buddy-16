@@ -51,6 +51,7 @@ interface InsightsData {
   followerPct: number;
   nonFollowerPct: number;
   graph: number[];
+  graphMax?: number;
   graphStart: string;
   graphMid: string;
   graphEnd: string;
@@ -89,6 +90,7 @@ const defaultData: InsightsData = {
   followerPct: 18.4,
   nonFollowerPct: 81.6,
   graph: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2500, 400, 250, 240, 230, 260, 320],
+  graphMax: 2500,
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
@@ -231,13 +233,13 @@ const chipIcon = (name: string) => {
   }
 };
 
-const LineChart = ({ points }: { points: number[] }) => {
+const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: number }) => {
   const w = 320;
   const h = 150;
-  const max = Math.max(1, ...points);
+  const max = Math.max(1, maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points));
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const d = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (p / max) * (h - 10)).toFixed(1)}`)
+    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
     .join(" ");
   const labels = [max, max / 2, 0];
   return (
@@ -414,6 +416,12 @@ const InsightsScreen = () => {
     setIsEditing(false);
   };
 
+  useEffect(() => {
+    if (!isEditing) return;
+    const t = setTimeout(() => setPersistentJson("ig_insights_v1", data), 300);
+    return () => clearTimeout(t);
+  }, [data, isEditing]);
+
   const toggleEdit = () => {
     setIsEditing((e) => !e);
     if (window.navigator.vibrate) window.navigator.vibrate(50);
@@ -554,28 +562,33 @@ const InsightsScreen = () => {
         <div>
           {/* Metric cards */}
           <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-4">
-            {metricCards.map((card) => (
-              <button
-                key={card.key}
-                onClick={() => setMetricCard(card.key)}
-                className={cn(
-                  "shrink-0 w-[45%] min-w-[150px] text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border-[3px]",
-                  metricCard === card.key ? "border-foreground" : "border-transparent"
-                )}
-              >
-                <span className="block text-[15px] text-muted-foreground mb-1.5">{card.label}</span>
-                {isEditing ? (
-                  <input
-                    className="w-full bg-background/70 rounded text-[24px] font-bold outline-none text-foreground px-1"
-                    value={card.value}
-                    onChange={(e) => update(card.field, e.target.value)}
-                  />
-                ) : (
-                  <span className="block text-[26px] font-bold leading-none">{card.value}</span>
-                )}
-              </button>
-            ))}
+            {metricCards.map((card) => {
+              const len = String(card.value || "").length;
+              const valueSize = len > 15 ? "text-[15px]" : len > 12 ? "text-[17px]" : len > 9 ? "text-[20px]" : "text-[26px]";
+              return (
+                <button
+                  key={card.key}
+                  onClick={() => setMetricCard(card.key)}
+                  className={cn(
+                    "shrink-0 w-[45%] min-w-[150px] max-w-[70vw] overflow-hidden text-left rounded-[14px] px-4 py-3.5 bg-secondary/60 border-[3px]",
+                    metricCard === card.key ? "border-foreground" : "border-transparent"
+                  )}
+                >
+                  <span className="block text-[15px] text-muted-foreground mb-1.5 truncate">{card.label}</span>
+                  {isEditing ? (
+                    <input
+                      className="w-full min-w-0 bg-background/70 rounded text-[20px] font-bold outline-none text-foreground px-1"
+                      value={card.value}
+                      onChange={(e) => update(card.field, e.target.value)}
+                    />
+                  ) : (
+                    <span className={cn("block font-bold leading-tight truncate max-w-full", valueSize)}>{card.value}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
+
 
           {/* Follower split */}
           <div className="px-4 pb-3">
@@ -607,7 +620,7 @@ const InsightsScreen = () => {
 
           {/* Chart */}
           <div className="px-4 pt-4">
-            <LineChart points={data.graph} />
+            <LineChart points={data.graph} maxOverride={data.graphMax} />
             <div className="flex justify-between pl-12 pt-2 pb-5">
               {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
                 isEditing ? (
@@ -624,7 +637,28 @@ const InsightsScreen = () => {
                 )
               )}
             </div>
+            {isEditing && (
+              <div className="pb-5 space-y-2">
+                <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                  Top value
+                  <input
+                    className="w-24 bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
+                    value={String(data.graphMax ?? Math.max(1, ...data.graph))}
+                    onChange={(e) => update("graphMax", Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
+                  />
+                </label>
+                <label className="block text-[12px] text-muted-foreground">
+                  Graph points (comma separated)
+                  <input
+                    className="mt-1 w-full bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
+                    value={data.graph.join(",")}
+                    onChange={(e) => update("graph", e.target.value.split(",").map((v) => Number(v.trim()) || 0))}
+                  />
+                </label>
+              </div>
+            )}
           </div>
+
 
           <div className="h-[8px] bg-secondary/40" />
 
@@ -891,7 +925,7 @@ const InsightsScreen = () => {
               {(audienceLocationTab === "Countries" ? data.topCountries : data.topCities).map((row, index) => {
                 const field = audienceLocationTab === "Countries" ? "topCountries" : "topCities";
                 const rows = audienceLocationTab === "Countries" ? data.topCountries : data.topCities;
-                return <div key={row.name}><p className="text-[16px] mb-2">{row.name}</p><div className="flex items-center gap-7"><div className="flex-1 h-[8px] rounded-[2px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-gradient rounded-[2px]" style={{ width: `${row.pct}%` }} /></div>{isEditing ? <DecimalInput className="w-14 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-14 text-right text-[16px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
+                return <div key={`${field}-${index}`}>{isEditing ? <input className="mb-2 w-full bg-secondary rounded px-2 py-1 text-[16px] outline-none text-foreground" value={row.name} onChange={(e) => update(field, rows.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /> : <p className="text-[16px] mb-2">{row.name}</p>}<div className="flex items-center gap-7"><div className="flex-1 h-[8px] rounded-[2px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-gradient rounded-[2px]" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} /></div>{isEditing ? <DecimalInput className="w-14 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-14 text-right text-[16px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
               })}
             </div>
           </section>
