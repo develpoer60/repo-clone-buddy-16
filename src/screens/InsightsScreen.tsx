@@ -59,6 +59,9 @@ interface InsightsData {
   followerGraphStart: string;
   followerGraphMid: string;
   followerGraphEnd: string;
+  followerGraphTopLabel?: string;
+  followerGraphMidLabel?: string;
+  followerGraphBottomLabel?: string;
 
   accountsReached: string;
   viewsByType: BarRow[];
@@ -98,6 +101,9 @@ const defaultData: InsightsData = {
   followerGraphStart: "Jul 23",
   followerGraphMid: "Aug 6",
   followerGraphEnd: "Aug 21",
+  followerGraphTopLabel: "12",
+  followerGraphMidLabel: "0",
+  followerGraphBottomLabel: "-12",
 
   accountsReached: "2,730",
   viewsByType: bars([
@@ -261,13 +267,33 @@ const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: nu
   );
 };
 
-const AudienceLineChart = ({ points }: { points: number[] }) => {
+const AudienceLineChart = ({
+  points,
+  topLabel,
+  midLabel,
+  bottomLabel,
+  editing,
+  onLabelChange,
+}: {
+  points: number[];
+  topLabel: string;
+  midLabel: string;
+  bottomLabel: string;
+  editing?: boolean;
+  onLabelChange?: (key: "top" | "mid" | "bottom", value: string) => void;
+}) => {
   const width = 320;
   const height = 116;
   const top = 10;
   const bottom = 106;
-  const min = Math.min(-12, ...points);
-  const max = Math.max(12, ...points);
+  const parse = (value: string, fallback: number) => {
+    const n = Number(String(value).replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) && String(value).trim() !== "" ? n : fallback;
+  };
+  const topValue = parse(topLabel, 12);
+  const bottomValue = parse(bottomLabel, -12);
+  const min = Math.min(bottomValue, ...points);
+  const max = Math.max(topValue, ...points);
   const range = Math.max(1, max - min);
   const step = points.length > 1 ? width / (points.length - 1) : width;
   const y = (value: number) => top + ((max - value) / range) * (bottom - top);
@@ -275,8 +301,20 @@ const AudienceLineChart = ({ points }: { points: number[] }) => {
 
   return (
     <div className="flex gap-3">
-      <div className="h-[116px] w-8 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
-        <span>12</span><span>0</span><span>-12</span>
+      <div className="h-[116px] w-10 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
+        {(["top", "mid", "bottom"] as const).map((key) => {
+          const value = key === "top" ? topLabel : key === "mid" ? midLabel : bottomLabel;
+          return editing ? (
+            <input
+              key={key}
+              className="w-10 bg-secondary rounded text-right text-[12px] outline-none text-foreground px-1"
+              value={value}
+              onChange={(e) => onLabelChange?.(key, e.target.value)}
+            />
+          ) : (
+            <span key={key}>{value}</span>
+          );
+        })}
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-[116px] w-full overflow-visible">
         {[top, y(0), bottom].map((lineY) => (
@@ -888,7 +926,19 @@ const InsightsScreen = () => {
             <div className="flex gap-2.5 mb-12">
               {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[14px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
             </div>
-            <AudienceLineChart points={data.followerGraph} />
+            <AudienceLineChart
+              points={data.followerGraph}
+              topLabel={data.followerGraphTopLabel ?? "12"}
+              midLabel={data.followerGraphMidLabel ?? "0"}
+              bottomLabel={data.followerGraphBottomLabel ?? "-12"}
+              editing={isEditing}
+              onLabelChange={(key, value) =>
+                update(
+                  key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
+                  value
+                )
+              }
+            />
             <div className="flex justify-between pl-11 pt-2 text-[13px] text-muted-foreground">
               {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
             </div>
