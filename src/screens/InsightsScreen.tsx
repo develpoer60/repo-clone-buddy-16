@@ -52,6 +52,9 @@ interface InsightsData {
   nonFollowerPct: number;
   graph: number[];
   graphMax?: number;
+  graphTopLabel?: string;
+  graphMidLabel?: string;
+  graphBottomLabel?: string;
   graphStart: string;
   graphMid: string;
   graphEnd: string;
@@ -94,6 +97,9 @@ const defaultData: InsightsData = {
   nonFollowerPct: 81.6,
   graph: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2500, 400, 250, 240, 230, 260, 320],
   graphMax: 2500,
+  graphTopLabel: "2.5K",
+  graphMidLabel: "1.3K",
+  graphBottomLabel: "0",
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
@@ -701,7 +707,20 @@ const InsightsScreen = () => {
 
           {/* Chart */}
           <div className="px-4 pt-4">
-            <LineChart points={data.graph} maxOverride={data.graphMax} />
+            <LineChart
+              points={data.graph}
+              maxOverride={data.graphMax}
+              editing={isEditing}
+              topLabel={data.graphTopLabel}
+              midLabel={data.graphMidLabel}
+              bottomLabel={data.graphBottomLabel}
+              onLabelChange={(key, value) =>
+                update(
+                  key === "top" ? "graphTopLabel" : key === "mid" ? "graphMidLabel" : "graphBottomLabel",
+                  value
+                )
+              }
+            />
             <div className="flex justify-between pl-12 pt-2 pb-5">
               {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
                 isEditing ? (
