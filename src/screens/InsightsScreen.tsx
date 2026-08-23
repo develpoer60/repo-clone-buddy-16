@@ -52,6 +52,9 @@ interface InsightsData {
   nonFollowerPct: number;
   graph: number[];
   graphMax?: number;
+  graphTopLabel?: string;
+  graphMidLabel?: string;
+  graphBottomLabel?: string;
   graphStart: string;
   graphMid: string;
   graphEnd: string;
@@ -94,6 +97,9 @@ const defaultData: InsightsData = {
   nonFollowerPct: 81.6,
   graph: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2500, 400, 250, 240, 230, 260, 320],
   graphMax: 2500,
+  graphTopLabel: "2.5K",
+  graphMidLabel: "1.3K",
+  graphBottomLabel: "0",
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
@@ -239,23 +245,65 @@ const chipIcon = (name: string) => {
   }
 };
 
-const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: number }) => {
+const LineChart = ({
+  points,
+  maxOverride,
+  editing,
+  topLabel,
+  midLabel,
+  bottomLabel,
+  onLabelChange,
+}: {
+  points: number[];
+  maxOverride?: number;
+  editing?: boolean;
+  topLabel?: string;
+  midLabel?: string;
+  bottomLabel?: string;
+  onLabelChange?: (key: "top" | "mid" | "bottom", value: string) => void;
+}) => {
   const w = 320;
   const h = 150;
-  const max = Math.max(1, maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points));
+  const parseLabel = (value?: string) => {
+    if (value === undefined || String(value).trim() === "") return undefined;
+    const raw = String(value).trim().toUpperCase();
+    const n = Number(raw.replace(/[^\d.-]/g, ""));
+    if (!Number.isFinite(n)) return undefined;
+    if (raw.endsWith("M")) return n * 1_000_000;
+    if (raw.endsWith("K")) return n * 1_000;
+    return n;
+  };
+  const labelMax = parseLabel(topLabel);
+  const max = Math.max(
+    1,
+    labelMax && labelMax > 0 ? labelMax : maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points)
+  );
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const d = points
     .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
     .join(" ");
-  const labels = [max, max / 2, 0];
+  const shown: Record<"top" | "mid" | "bottom", string> = {
+    top: topLabel ?? formatCompactMetric(max),
+    mid: midLabel ?? formatCompactMetric(max / 2),
+    bottom: bottomLabel ?? formatCompactMetric(0),
+  };
   return (
     <div className="flex gap-2">
       <div className="flex flex-col justify-between h-[150px] py-[2px] w-10 shrink-0 text-right">
-        {labels.map((l, i) => (
-          <span key={i} className="text-[11px] text-muted-foreground leading-none">
-            {formatCompactMetric(l)}
-          </span>
-        ))}
+        {(["top", "mid", "bottom"] as const).map((key) =>
+          editing ? (
+            <input
+              key={key}
+              className="w-10 bg-secondary rounded text-right text-[11px] outline-none text-foreground px-1"
+              value={shown[key]}
+              onChange={(e) => onLabelChange?.(key, e.target.value)}
+            />
+          ) : (
+            <span key={key} className="text-[11px] text-muted-foreground leading-none">
+              {shown[key]}
+            </span>
+          )
+        )}
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-[150px]">
         {[10, (h + 10) / 2, h].map((y, i) => (
@@ -266,6 +314,7 @@ const LineChart = ({ points, maxOverride }: { points: number[]; maxOverride?: nu
     </div>
   );
 };
+
 
 const AudienceLineChart = ({
   points,
@@ -658,7 +707,20 @@ const InsightsScreen = () => {
 
           {/* Chart */}
           <div className="px-4 pt-4">
-            <LineChart points={data.graph} maxOverride={data.graphMax} />
+            <LineChart
+              points={data.graph}
+              maxOverride={data.graphMax}
+              editing={isEditing}
+              topLabel={data.graphTopLabel}
+              midLabel={data.graphMidLabel}
+              bottomLabel={data.graphBottomLabel}
+              onLabelChange={(key, value) =>
+                update(
+                  key === "top" ? "graphTopLabel" : key === "mid" ? "graphMidLabel" : "graphBottomLabel",
+                  value
+                )
+              }
+            />
             <div className="flex justify-between pl-12 pt-2 pb-5">
               {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
                 isEditing ? (
