@@ -651,7 +651,12 @@ const InsightsScreen = () => {
           <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-4">
             {metricCards.map((card) => {
               const len = String(card.value || "").length;
-              const valueSize = len > 15 ? "text-[15px]" : len > 12 ? "text-[17px]" : len > 9 ? "text-[20px]" : "text-[26px]";
+              const valueSize =
+                len > 18 ? "text-[13px]"
+                : len > 15 ? "text-[15px]"
+                : len > 12 ? "text-[18px]"
+                : len > 9 ? "text-[21px]"
+                : "text-[26px]";
               return (
                 <button
                   key={card.key}
@@ -669,7 +674,7 @@ const InsightsScreen = () => {
                       onChange={(e) => update(card.field, e.target.value)}
                     />
                   ) : (
-                    <span className={cn("block font-bold leading-tight truncate max-w-full", valueSize)}>{card.value}</span>
+                    <span className={cn("block font-bold leading-tight whitespace-nowrap max-w-full", valueSize)}>{card.value}</span>
                   )}
                 </button>
               );
