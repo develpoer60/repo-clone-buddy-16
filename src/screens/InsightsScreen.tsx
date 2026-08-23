@@ -90,6 +90,7 @@ const defaultData: InsightsData = {
   followerPct: 18.4,
   nonFollowerPct: 81.6,
   graph: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2500, 400, 250, 240, 230, 260, 320],
+  graphMax: 2500,
   graphStart: "Jun 28",
   graphMid: "Jul 12",
   graphEnd: "Jul 26",
