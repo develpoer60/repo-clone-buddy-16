@@ -416,6 +416,12 @@ const InsightsScreen = () => {
     setIsEditing(false);
   };
 
+  useEffect(() => {
+    if (!isEditing) return;
+    const t = setTimeout(() => setPersistentJson("ig_insights_v1", data), 300);
+    return () => clearTimeout(t);
+  }, [data, isEditing]);
+
   const toggleEdit = () => {
     setIsEditing((e) => !e);
     if (window.navigator.vibrate) window.navigator.vibrate(50);
