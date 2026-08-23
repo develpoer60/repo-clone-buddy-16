@@ -674,7 +674,7 @@ const InsightsScreen = () => {
                       onChange={(e) => update(card.field, e.target.value)}
                     />
                   ) : (
-                    <span className={cn("block font-bold leading-tight truncate max-w-full", valueSize)}>{card.value}</span>
+                    <span className={cn("block font-bold leading-tight whitespace-nowrap max-w-full", valueSize)}>{card.value}</span>
                   )}
                 </button>
               );
