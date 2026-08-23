@@ -614,7 +614,7 @@ const InsightsScreen = () => {
 
           {/* Chart */}
           <div className="px-4 pt-4">
-            <LineChart points={data.graph} />
+            <LineChart points={data.graph} maxOverride={data.graphMax} />
             <div className="flex justify-between pl-12 pt-2 pb-5">
               {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
                 isEditing ? (
@@ -631,7 +631,28 @@ const InsightsScreen = () => {
                 )
               )}
             </div>
+            {isEditing && (
+              <div className="pb-5 space-y-2">
+                <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                  Top value
+                  <input
+                    className="w-24 bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
+                    value={String(data.graphMax ?? Math.max(1, ...data.graph))}
+                    onChange={(e) => update("graphMax", Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
+                  />
+                </label>
+                <label className="block text-[12px] text-muted-foreground">
+                  Graph points (comma separated)
+                  <input
+                    className="mt-1 w-full bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
+                    value={data.graph.join(",")}
+                    onChange={(e) => update("graph", e.target.value.split(",").map((v) => Number(v.trim()) || 0))}
+                  />
+                </label>
+              </div>
+            )}
           </div>
+
 
           <div className="h-[8px] bg-secondary/40" />
 
