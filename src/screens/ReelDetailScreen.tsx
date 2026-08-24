@@ -564,8 +564,15 @@ const ReelDetailScreen = () => {
             <ProfileReelCard
               data={reel}
               isActive={index === activeIndex}
-              onNavigateInsights={() => navigate(`/reel-insights/${index}?account=${accountUsername}`)}
+              onNavigateInsights={() => {
+                // Keep the current reel position in history so "back" returns here
+                if (index !== startIndex) {
+                  navigate(`/reel/${index}?account=${accountUsername}`, { replace: true });
+                }
+                navigate(`/reel-insights/${index}?account=${accountUsername}`);
+              }}
             />
+
           </div>
         ))}
       </div>
