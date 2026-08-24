@@ -652,7 +652,7 @@ const ReelInsightsScreen = () => {
       <div className="pb-20 min-h-screen bg-background flex flex-col">
         <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-background">
           <div className="flex items-center gap-5">
-            <button onClick={() => navigate('/profile')} className="text-foreground">
+            <button onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/profile'); }} className="text-foreground">
               <ArrowLeft size={22} strokeWidth={1.8} />
             </button>
             <h1 className="text-[17px] font-semibold text-foreground">Reel insights</h1>
@@ -673,7 +673,7 @@ const ReelInsightsScreen = () => {
       {/* Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-background">
         <div className="flex items-center gap-5">
-          <button onClick={() => { persistEdits(); saveToSupabase(); navigate('/profile'); }} className="text-foreground">
+          <button onClick={() => { persistEdits(); saveToSupabase(); if (window.history.length > 1) navigate(-1); else navigate('/profile'); }} className="text-foreground">
             <ArrowLeft size={22} strokeWidth={1.8} />
           </button>
           <h1 
