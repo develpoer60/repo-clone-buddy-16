@@ -984,7 +984,7 @@ const InsightsScreen = () => {
             </div>
             {isEditing ? <input className="mt-8 w-36 bg-secondary rounded text-[30px] font-bold outline-none px-1" value={data.audienceFollowers} onChange={(e) => update("audienceFollowers", e.target.value)} /> : <p className="mt-8 text-[31px] font-bold leading-none">{data.audienceFollowers}</p>}
             <div className="mt-2 flex gap-1 text-[14px] text-muted-foreground">
-              {isEditing ? <><input className="w-14 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthChange} onChange={(e) => update("audienceGrowthChange", e.target.value)} /><input className="w-24 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthSince} onChange={(e) => update("audienceGrowthSince", e.target.value)} /></> : <span>{data.audienceGrowthChange} {data.audienceGrowthSince}</span>}
+              {isEditing ? <><input className="w-14 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthChange} onChange={(e) => update("audienceGrowthChange", e.target.value)} /><input className="w-24 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthSince} onChange={(e) => update("audienceGrowthSince", e.target.value)} /></> : <><span className={data.audienceGrowthChange.trim().startsWith("+") ? "text-green-500" : ""}>{data.audienceGrowthChange}</span> <span>{data.audienceGrowthSince}</span></>}
             </div>
           </section>
 
