@@ -228,7 +228,7 @@ const ProfileReelCard = ({
         )}
 
         {/* Right side actions */}
-        <div className="absolute right-5 bottom-[130px] flex flex-col items-center gap-5 z-10">
+        <div className="absolute right-5 bottom-[130px] flex flex-col items-center gap-5 z-[5]">
           {/* Heart */}
           <button
             onClick={(e) => { e.stopPropagation(); const next = liked ? likeCount - 1 : likeCount + 1; setLiked(!liked); setLikeCount(next); persistInsights({ likes: next }); }}
@@ -295,7 +295,7 @@ const ProfileReelCard = ({
             <MoreVertical size={24} />
           </button>
           {/* Music disc */}
-          <div className="w-[30px] h-[30px] rounded-[6px] border-[1.5px] border-white/40 overflow-hidden">
+          <div className="relative z-0 w-[30px] h-[30px] rounded-[6px] border-[1.5px] border-white/40 overflow-hidden">
             {data.musicIcon ? (
               <img src={data.musicIcon} alt="" className="w-full h-full object-cover" />
             ) : (
@@ -305,7 +305,7 @@ const ProfileReelCard = ({
         </div>
 
         {/* Bottom content */}
-        <div className="absolute bottom-0 left-0 right-0 z-30 px-3" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute bottom-0 left-0 right-0 z-40 isolate px-3" onClick={(e) => e.stopPropagation()}>
           {/* Username + Music */}
           <div className="flex items-start gap-1.5 mb-1">
             <img src={data.profileAvatar} alt="" className="h-[28px] w-[28px] rounded-full object-cover border border-white/30 flex-shrink-0 mt-0.5" />
@@ -324,7 +324,7 @@ const ProfileReelCard = ({
             </div>
           </div>
           {/* Caption */}
-          <div className="mb-1.5 mt-1">
+          <div className="relative z-50 mb-1.5 mt-1">
             {data.caption.length > 50 && !showFullCaption ? (
               <p className="text-[13px] text-white/90 leading-[17px] break-words">
                 {data.caption.slice(0, 50)}...{" "}
