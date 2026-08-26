@@ -305,7 +305,7 @@ const ProfileReelCard = ({
         </div>
 
         {/* Bottom content */}
-        <div className="absolute bottom-0 left-0 right-0 z-10 px-3" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute bottom-0 left-0 right-0 z-30 px-3" onClick={(e) => e.stopPropagation()}>
           {/* Username + Music */}
           <div className="flex items-start gap-1.5 mb-1">
             <img src={data.profileAvatar} alt="" className="h-[28px] w-[28px] rounded-full object-cover border border-white/30 flex-shrink-0 mt-0.5" />
