@@ -81,6 +81,7 @@ interface InsightsData {
   audienceGrowthSince: string;
   audienceActiveTimes: { time: string; height: number }[];
   contentItems?: ContentItemData[];
+  topContentValues?: string[];
 
 }
 
