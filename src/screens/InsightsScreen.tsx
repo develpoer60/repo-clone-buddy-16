@@ -800,18 +800,33 @@ const InsightsScreen = () => {
               </button>
             </div>
             <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 pb-4">
-              {topContent.map((item, i) => (
+              {topContent.map((item, i) => {
+                const displayValue = data.topContentValues?.[i] ?? item.value;
+                return (
                 <div key={i} className="relative shrink-0 w-[28%] aspect-[3/4] rounded-[8px] overflow-hidden bg-secondary">
                   <img src={item.image} alt="" className="w-full h-full object-cover" />
-                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                    <svg width="16" height="13" viewBox="0 0 120 100">
+                  <div className="absolute bottom-2 left-2 right-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    <svg width="16" height="13" viewBox="0 0 120 100" className="shrink-0">
                       <path d="M15 45 C30 8, 90 8, 105 45" stroke="white" strokeWidth="10" strokeLinecap="round" fill="none" />
                       <circle cx="60" cy="62" r="26" fill="white" />
                     </svg>
-                    <span className="text-white text-[15px] font-bold">{item.value}</span>
+                    {isEditing ? (
+                      <input
+                        className="w-full min-w-0 bg-black/50 rounded px-1 text-white text-[15px] font-bold outline-none"
+                        value={String(displayValue)}
+                        onChange={(e) => {
+                          const next = topContent.map((t, idx) => data.topContentValues?.[idx] ?? String(t.value));
+                          next[i] = e.target.value;
+                          update("topContentValues", next);
+                        }}
+                      />
+                    ) : (
+                      <span className="text-white text-[15px] font-bold">{displayValue}</span>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
