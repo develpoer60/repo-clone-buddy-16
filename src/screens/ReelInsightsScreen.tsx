@@ -770,7 +770,7 @@ const ReelInsightsScreen = () => {
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: "Views", value: fmtNum(views), onEdit: () => setEditModal({ label: "Views", value: String(views), onSave: setEditViews }) },
-                { label: "Accounts reached", value: fmtNum(accountsReached), onEdit: () => setEditModal({ label: "Accounts reached", value: String(accountsReached), onSave: setEditAccountsReached }) },
+                { label: "Viewers", value: fmtNum(accountsReached), onEdit: () => setEditModal({ label: "Viewers", value: String(accountsReached), onSave: setEditAccountsReached }) },
                 { label: "Average watch time", value: avgWatchTime, onEdit: () => setEditModal({ label: "Average watch time", value: editAvgWatchTime, isText: true, onSave: ((v: any) => setEditAvgWatchTime(String(v))) as any }) },
                 { label: "Follows", value: String(follows), onEdit: () => setEditModal({ label: "Follows", value: String(follows), onSave: setEditFollows }) },
               ].map((item) => (
