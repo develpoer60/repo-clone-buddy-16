@@ -373,7 +373,7 @@ const ReelCard = ({
 
         {/* Bottom Info */}
         <div
-          className="absolute bottom-6 left-3 right-16 z-10"
+          className="absolute bottom-6 left-3 right-16 z-30"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-2 mb-1.5">
