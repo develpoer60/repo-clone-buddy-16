@@ -269,7 +269,7 @@ const ReelCard = ({
         </AnimatePresence>
 
         {/* Side Actions */}
-        <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 z-10">
+        <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 z-[5]">
           <motion.button
             whileTap={{ scale: 0.7 }}
             onClick={(e) => {
@@ -362,7 +362,7 @@ const ReelCard = ({
           </motion.button>
 
           {/* Spinning audio disc */}
-          <div className="mt-1 h-[28px] w-[28px] rounded-md border border-white/40 overflow-hidden">
+          <div className="relative z-0 mt-1 h-[28px] w-[28px] rounded-md border border-white/40 overflow-hidden">
             <img
               src={reel.avatar}
               alt=""
@@ -373,7 +373,7 @@ const ReelCard = ({
 
         {/* Bottom Info */}
         <div
-          className="absolute bottom-6 left-3 right-16 z-30"
+          className="absolute bottom-6 left-3 right-3 z-40 isolate"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-2 mb-1.5">
@@ -390,7 +390,7 @@ const ReelCard = ({
             )}
           </div>
 
-          <div className="text-[13px] text-white leading-[17px]">
+          <div className="relative z-50 text-[13px] text-white leading-[17px] pr-12">
             {showFullCaption ? (
               <p>{reel.caption}</p>
             ) : (
