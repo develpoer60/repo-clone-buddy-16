@@ -434,7 +434,12 @@ const ReelInsightsScreen = () => {
       (vot[2].day && vot[2].day !== computed[1]) ||
       (vot[4].day && vot[4].day !== computed[2]);
   })();
-  const xDatesManuallyEdited = useRef(!!hasCustomLabels);
+  const xDatesManuallyEdited = useRef(
+    !!hasCustomLabels ||
+    savedOverride?.xDate1 !== undefined ||
+    savedOverride?.xDate2 !== undefined ||
+    savedOverride?.xDate3 !== undefined
+  );
 
   // Sync X-axis dates when editStartDate changes (from display date edit) — skip if user manually edited
   useEffect(() => {
@@ -608,6 +613,33 @@ const ReelInsightsScreen = () => {
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
   }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, postImage, postCaption, postVideoUrl]);
+
+  // Graph saves must also update the reel payload synchronously. The override
+  // store is the primary source, but ReelDetail/Profile refresh their own reel
+  // snapshot while navigating back; without this mirror that stale snapshot
+  // could restore the original axis labels before Insights was opened again.
+  const persistGraphSnapshot = useCallback((
+    graphData: { day: string; thisReel: number | null; typical: number | null }[],
+    dates: [string, string, string],
+  ) => {
+    if (!isMainAccount) return;
+    const freshData = loadReelsData();
+    const reel = freshData[postIndex];
+    if (!reel) return;
+    const lastI = graphData.length - 1;
+    const midI = Math.floor(lastI / 2);
+    reel.insights = {
+      ...reel.insights,
+      viewsOverTime: graphData.map((point, index) => ({
+        ...point,
+        day: index === 0 ? dates[0] : index === midI ? dates[1] : index === lastI ? dates[2] : "",
+      })),
+    };
+    reel.graphStartDate = dates[0];
+    (reel as any).timeRangeMode = timeRangeMode;
+    freshData[postIndex] = reel;
+    saveReelsData(freshData);
+  }, [isMainAccount, postIndex, timeRangeMode]);
 
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);
@@ -1419,6 +1451,7 @@ const ReelInsightsScreen = () => {
                        if (data[midI].day) { nextXDate2 = data[midI].day; setEditXDate2(nextXDate2); }
                        if (data[lastI].day) { nextXDate3 = data[lastI].day; setEditXDate3(nextXDate3); }
                     }
+                     persistGraphSnapshot(data, [nextXDate1, nextXDate2, nextXDate3]);
                      const saved = await saveToSupabase({
                        customGraphData: data,
                        graphStartDate: nextXDate1,
