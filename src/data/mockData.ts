@@ -283,7 +283,7 @@ export const currentUser: UserProfile = {
   followers: 12530,
   following: 12,
   isVerified: true,
-  website: "Organicsmm.online",
+  website: "extipsinghtpro.store",
 };
 
 export const userPostImages = [
