@@ -268,12 +268,14 @@ const ReelInsightsScreen = () => {
 
   // Prefer saved viewsOverTime labels (e.g. "0", "12h", "24h") over computed dates
   const [editXDate1, setEditXDate1] = useState(() => {
+    if (savedOverride?.xDate1 !== undefined && savedOverride.xDate1 !== null) return String(savedOverride.xDate1);
     const vot = ins?.viewsOverTime;
     if (vot && vot.length >= 5 && vot[0].day) return vot[0].day;
     const dates = computeXDates(post?.graphStartDate || vot?.[0]?.day || "23 Jan");
     return dates[0];
   });
   const [editXDate2, setEditXDate2] = useState(() => {
+    if (savedOverride?.xDate2 !== undefined && savedOverride.xDate2 !== null) return String(savedOverride.xDate2);
     const vot = ins?.viewsOverTime;
     if (vot && vot.length >= 3) {
       const midI = Math.floor((vot.length - 1) / 2);
@@ -284,6 +286,7 @@ const ReelInsightsScreen = () => {
     return dates[1];
   });
   const [editXDate3, setEditXDate3] = useState(() => {
+    if (savedOverride?.xDate3 !== undefined && savedOverride.xDate3 !== null) return String(savedOverride.xDate3);
     const vot = ins?.viewsOverTime;
     if (vot && vot.length >= 3) {
       const lastI = vot.length - 1;
