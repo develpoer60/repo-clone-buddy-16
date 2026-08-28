@@ -64,11 +64,13 @@ const fmtTick = (v: number) => {
 
 const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midViews, inline = false, onDatesChange, controlledDates }: GraphEditorModalProps) => {
   const [internalDates, setInternalDates] = useState<[string, string, string]>(() => {
-    if (initialData && initialData.length >= 5) {
+    if (initialData && initialData.length >= 3) {
+      const lastIndex = initialData.length - 1;
+      const middleIndex = Math.floor(lastIndex / 2);
       return [
         initialData[0].day || "23 Jan",
-        initialData[2].day || "4 Feb",
-        initialData[4].day || "14 Feb",
+        initialData[middleIndex].day || "4 Feb",
+        initialData[lastIndex].day || "14 Feb",
       ];
     }
     return ["23 Jan", "4 Feb", "14 Feb"];

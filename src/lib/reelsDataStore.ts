@@ -102,11 +102,24 @@ export async function saveOverride(
   const store = readStore();
   const accountKey = normalizeAccountKey(account);
   store[accountKey] = store[accountKey] ?? {};
-  store[accountKey][String(postIndex)] = {
+  const nextOverride = {
     ...(store[accountKey][String(postIndex)] ?? {}),
     ...data,
     updatedAt: Date.now(),
   };
+  // Keep labels inside the graph payload in sync as well as storing xDate1/2/3.
+  // This prevents any editor/chart that reads customGraphData directly from
+  // reopening with the old dates.
+  if (Array.isArray(nextOverride.customGraphData) && nextOverride.customGraphData.length >= 3) {
+    const points = nextOverride.customGraphData.map((point: any) => ({ ...point }));
+    const lastI = points.length - 1;
+    const midI = Math.floor(lastI / 2);
+    if (nextOverride.xDate1 !== undefined && nextOverride.xDate1 !== null) points[0].day = String(nextOverride.xDate1);
+    if (nextOverride.xDate2 !== undefined && nextOverride.xDate2 !== null) points[midI].day = String(nextOverride.xDate2);
+    if (nextOverride.xDate3 !== undefined && nextOverride.xDate3 !== null) points[lastI].day = String(nextOverride.xDate3);
+    nextOverride.customGraphData = points;
+  }
+  store[accountKey][String(postIndex)] = nextOverride;
   return writeStore(store);
 }
 
