@@ -215,8 +215,10 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     const frac = xToFrac(pt.x);
     const val = yToVal(pt.y);
     setActivePoints(prev => {
+      const dragIndex = draggingIdx.current;
+      if (dragIndex === null || !prev[dragIndex]) return prev;
       const next = [...prev];
-      next[draggingIdx.current!] = { x: frac, y: Math.max(0, val) };
+      next[dragIndex] = { x: frac, y: Math.max(0, val) };
       return next;
     });
   }, [drawingMode, getSvgCoords, setActivePoints]);
