@@ -63,8 +63,7 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   }
   if (Array.isArray(override.customGraphData)) {
     next.insights.viewsOverTime = override.customGraphData.map((point: any) => ({ ...point }));
-  }
-  if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
+  } else if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
     const vot = next.insights.viewsOverTime;
     const lastI = vot.length - 1;
     const midI = Math.floor(lastI / 2);
