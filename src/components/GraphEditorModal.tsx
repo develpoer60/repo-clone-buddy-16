@@ -10,7 +10,7 @@ interface GraphPoint {
 interface GraphEditorModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (data: GraphPoint[]) => void;
+  onSave: (data: GraphPoint[]) => void | boolean | Promise<void | boolean>;
   initialData?: GraphPoint[];
   maxViews: number;
   midViews?: number;
@@ -120,6 +120,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const [typicalPoints, setTypicalPoints] = useState<DrawPoint[]>(() => initPoints("typical"));
   const [activeGraph, setActiveGraph] = useState<"reel" | "typical">("reel");
   const [drawingMode, setDrawingMode] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingIdx = useRef<number | null>(null);
@@ -225,7 +226,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     draggingIdx.current = null;
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     // Interpolate both lines to 5 evenly spaced points (still in 0..1 space).
     // Points OUTSIDE the user's drawn range become null so the rendered line
     // ends exactly where the user stopped drawing (no flat extension).
@@ -269,8 +270,13 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       else if (i === NUM_OUT - 1) day = dates[2];
       data.push({ day, thisReel: reelVals[i], typical: typicalVals[i] });
     }
-    onSave(data);
-    onClose();
+    setIsSaving(true);
+    try {
+      const saved = await onSave(data);
+      if (saved !== false) onClose();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const renderLine = (points: DrawPoint[], color: string, dashed: boolean, isActive: boolean) => {
@@ -432,9 +438,10 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       {/* Save */}
       <button
         onClick={handleSave}
+        disabled={isSaving}
         className="w-full py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold"
       >
-        Done
+        {isSaving ? "Saving…" : "Done"}
       </button>
     </>
   );

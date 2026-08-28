@@ -26,11 +26,13 @@ const readStore = (): OverrideStore => {
   }
 };
 
-const writeStore = (store: OverrideStore) => {
+const writeStore = (store: OverrideStore): boolean => {
   try {
     localStorage.setItem(OVERRIDES_KEY, JSON.stringify(store));
+    return true;
   } catch (error) {
     console.warn("[ReelOverrides] Failed to save overrides", error);
+    return false;
   }
 };
 
@@ -50,7 +52,7 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
     },
   };
 
-  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "interactions"] as const) {
+  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "yCenterLabel", "yTopLabel", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "interactions"] as const) {
     if (override[key] !== undefined && override[key] !== null) (next as any)[key] = override[key];
   }
   if (override.engagementYCenter != null) (next as any).engagementYCenter = override.engagementYCenter;
@@ -59,7 +61,9 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   for (const key of INSIGHT_KEYS) {
     if (override[key] !== undefined && override[key] !== null) (next.insights as any)[key] = override[key];
   }
-  if (Array.isArray(override.customGraphData)) next.insights.viewsOverTime = override.customGraphData;
+  if (Array.isArray(override.customGraphData)) {
+    next.insights.viewsOverTime = override.customGraphData.map((point: any) => ({ ...point }));
+  }
   if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
     const vot = next.insights.viewsOverTime;
     const lastI = vot.length - 1;
@@ -99,8 +103,7 @@ export async function saveOverride(
     ...data,
     updatedAt: Date.now(),
   };
-  writeStore(store);
-  return true;
+  return writeStore(store);
 }
 
 export async function mergeAndSaveOverride(
