@@ -102,7 +102,7 @@ export async function saveOverride(
   const store = readStore();
   const accountKey = normalizeAccountKey(account);
   store[accountKey] = store[accountKey] ?? {};
-  const nextOverride = {
+  const nextOverride: OverrideData = {
     ...(store[accountKey][String(postIndex)] ?? {}),
     ...data,
     updatedAt: Date.now(),
