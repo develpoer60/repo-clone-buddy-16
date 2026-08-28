@@ -208,13 +208,13 @@ const ReelInsightsScreen = () => {
   const [graphEditorOpen, setGraphEditorOpen] = useState(false);
   // Restore a previously-saved custom graph from localStorage on mount so
   // user-drawn views graphs persist across refreshes.
-  const [customGraphData, setCustomGraphData] = useState<{ day: string; thisReel: number; typical: number }[] | null>(() => {
+  const [customGraphData, setCustomGraphData] = useState<{ day: string; thisReel: number | null; typical: number | null }[] | null>(() => {
     const vot: any = ins?.viewsOverTime;
     if (Array.isArray(vot) && vot.length >= 5 && vot.some((d: any) => typeof d?.thisReel === "number")) {
       return vot.map((d: any) => ({
         day: d.day ?? "",
-        thisReel: typeof d.thisReel === "number" ? d.thisReel : 0,
-        typical: typeof d.typical === "number" ? d.typical : 0,
+        thisReel: typeof d.thisReel === "number" ? d.thisReel : null,
+        typical: typeof d.typical === "number" ? d.typical : null,
       }));
     }
     return null;
@@ -260,8 +260,8 @@ const ReelInsightsScreen = () => {
   const [retentionEditorMode, setRetentionEditorMode] = useState<"retention" | "engagement">("retention");
   const [editYCenter, setEditYCenter] = useState(post?.yCenter ?? 500);
   const [editYTop, setEditYTop] = useState(post?.yTop ?? 1000);
-  const [editYCenterLabel, setEditYCenterLabel] = useState<string>("");
-  const [editYTopLabel, setEditYTopLabel] = useState<string>("");
+  const [editYCenterLabel, setEditYCenterLabel] = useState<string>((post as any)?.yCenterLabel || "");
+  const [editYTopLabel, setEditYTopLabel] = useState<string>((post as any)?.yTopLabel || "");
   const [editEngagementYCenter, setEditEngagementYCenter] = useState((post as any)?.engagementYCenter ?? 35);
   const [editEngagementYTop, setEditEngagementYTop] = useState((post as any)?.engagementYTop ?? 70);
 
@@ -331,6 +331,7 @@ const ReelInsightsScreen = () => {
       typicalRetentionCurve,
       customGraphData,
       yCenter: editYCenter, yTop: editYTop,
+      yCenterLabel: editYCenterLabel, yTopLabel: editYTopLabel,
       engagementYCenter: editEngagementYCenter, engagementYTop: editEngagementYTop,
       editTypicalTop,
       xDate1: editXDate1, xDate2: editXDate2, xDate3: editXDate3,
@@ -355,15 +356,17 @@ const ReelInsightsScreen = () => {
       setSavedOverride(prev => ({ ...(prev ?? {}), ...data }));
       try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights", scope: reelsScope } })); } catch {}
     } catch (e) {
-      console.warn('[Supabase] Save failed, using localStorage only:', e);
+      console.warn('[ReelInsights] Save failed:', e);
+      return false;
     }
+    return true;
   }, [
     editViews, editLikes, editComments, editShares, editSaves, editReposts,
     editFollowerPct, editGenderMale, editViewRate, editTypicalViewRate, monetisationStatus,
     editStartDate, editDisplayDate, editDuration,
     editWatchTime, editAvgWatchTime,
     editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve,
-    customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editTypicalTop,
+    customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
@@ -590,6 +593,8 @@ const ReelInsightsScreen = () => {
     }
     reel.yCenter = editYCenter;
     reel.yTop = editYTop;
+    (reel as any).yCenterLabel = editYCenterLabel;
+    (reel as any).yTopLabel = editYTopLabel;
     (reel as any).engagementYCenter = editEngagementYCenter;
     (reel as any).engagementYTop = editEngagementYTop;
     if (postImage !== undefined) reel.thumbnail = postImage;
@@ -599,7 +604,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);
@@ -1398,17 +1403,36 @@ const ReelInsightsScreen = () => {
                 <GraphEditorModal
                   key={`graph-${postIndex}`}
                   open={graphEditorOpen} onClose={() => setGraphEditorOpen(false)}
-                  onSave={(data) => {
+                   onSave={async (data) => {
                     setCustomGraphData(data);
+                     let nextXDate1 = editXDate1;
+                     let nextXDate2 = editXDate2;
+                     let nextXDate3 = editXDate3;
                     if (data.length >= 3) {
                       const lastI = data.length - 1;
                       const midI = Math.floor(lastI / 2);
                       xDatesManuallyEdited.current = true;
-                      if (data[0].day) { setEditXDate1(data[0].day); setEditStartDate(data[0].day); }
-                      if (data[midI].day) setEditXDate2(data[midI].day);
-                      if (data[lastI].day) setEditXDate3(data[lastI].day);
+                       if (data[0].day) { nextXDate1 = data[0].day; setEditXDate1(nextXDate1); setEditStartDate(nextXDate1); }
+                       if (data[midI].day) { nextXDate2 = data[midI].day; setEditXDate2(nextXDate2); }
+                       if (data[lastI].day) { nextXDate3 = data[lastI].day; setEditXDate3(nextXDate3); }
                     }
-                    saveToSupabase({ customGraphData: data });
+                     const saved = await saveToSupabase({
+                       customGraphData: data,
+                       graphStartDate: nextXDate1,
+                       xDate1: nextXDate1,
+                       xDate2: nextXDate2,
+                       xDate3: nextXDate3,
+                       yCenter: editYCenter,
+                       yTop: editYTop,
+                       yCenterLabel: editYCenterLabel,
+                       yTopLabel: editYTopLabel,
+                     });
+                     if (!saved) {
+                       toast.error("Graph could not be saved. Please try again.");
+                       return false;
+                     }
+                     toast.success("Graph saved");
+                     return true;
                   }}
                   onDatesChange={(nd) => { xDatesManuallyEdited.current = true; setEditXDate1(nd[0]); setEditXDate2(nd[1]); setEditXDate3(nd[2]); }}
                   controlledDates={[editXDate1, editXDate2, editXDate3] as [string, string, string]}
