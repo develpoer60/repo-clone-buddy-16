@@ -63,13 +63,18 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   }
   if (Array.isArray(override.customGraphData)) {
     next.insights.viewsOverTime = override.customGraphData.map((point: any) => ({ ...point }));
-  } else if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
+  }
+
+  // Date labels are saved independently from the drawn curve. Always apply
+  // them after customGraphData; otherwise an older curve payload restores its
+  // stale labels and makes the user's Start / Mid / End edits look unsaved.
+  if (next.insights.viewsOverTime && next.insights.viewsOverTime.length >= 3) {
     const vot = next.insights.viewsOverTime;
     const lastI = vot.length - 1;
     const midI = Math.floor(lastI / 2);
-    if (override.xDate1) vot[0].day = String(override.xDate1);
-    if (override.xDate2) vot[midI].day = String(override.xDate2);
-    if (override.xDate3) vot[lastI].day = String(override.xDate3);
+    if (override.xDate1 !== undefined && override.xDate1 !== null) vot[0].day = String(override.xDate1);
+    if (override.xDate2 !== undefined && override.xDate2 !== null) vot[midI].day = String(override.xDate2);
+    if (override.xDate3 !== undefined && override.xDate3 !== null) vot[lastI].day = String(override.xDate3);
   }
 
   return next;
