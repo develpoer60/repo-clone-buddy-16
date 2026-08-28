@@ -434,7 +434,12 @@ const ReelInsightsScreen = () => {
       (vot[2].day && vot[2].day !== computed[1]) ||
       (vot[4].day && vot[4].day !== computed[2]);
   })();
-  const xDatesManuallyEdited = useRef(!!hasCustomLabels);
+  const xDatesManuallyEdited = useRef(
+    !!hasCustomLabels ||
+    savedOverride?.xDate1 !== undefined ||
+    savedOverride?.xDate2 !== undefined ||
+    savedOverride?.xDate3 !== undefined
+  );
 
   // Sync X-axis dates when editStartDate changes (from display date edit) — skip if user manually edited
   useEffect(() => {
