@@ -475,6 +475,8 @@ const InsightsScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
+  const latestDataRef = useRef(data);
+  latestDataRef.current = data;
 
   useEffect(() => {
     const t = setTimeout(() => setIsLoading(false), 500);
@@ -500,13 +502,28 @@ const InsightsScreen = () => {
     setData((prev) => ({ ...prev, [key]: value }));
 
   const saveChanges = () => {
-    setPersistentJson("ig_insights_v1", data);
-    setIsEditing(false);
+    try {
+      // Always persist the latest rendered edit snapshot. This avoids the last
+      // graph/input change being lost when Save is tapped immediately after it.
+      setPersistentJson("ig_insights_v1", latestDataRef.current);
+      const saved = getPersistentJson<InsightsData | null>("ig_insights_v1", null);
+      if (!saved) throw new Error("Insights data was not persisted");
+      setData({ ...defaultData, ...saved });
+      setIsEditing(false);
+    } catch (error) {
+      console.warn("[Insights] Failed to save changes", error);
+    }
   };
 
   useEffect(() => {
     if (!isEditing) return;
-    const t = setTimeout(() => setPersistentJson("ig_insights_v1", data), 300);
+    const t = setTimeout(() => {
+      try {
+        setPersistentJson("ig_insights_v1", latestDataRef.current);
+      } catch (error) {
+        console.warn("[Insights] Failed to auto-save changes", error);
+      }
+    }, 300);
     return () => clearTimeout(t);
   }, [data, isEditing]);
 
