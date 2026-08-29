@@ -1082,11 +1082,12 @@ const InsightsScreen = () => {
 
           <section className="pt-12">
             <AudienceInfoTitle>Follower active times</AudienceInfoTitle>
-            <p className="mt-1 text-[14px] text-muted-foreground">Based on your current time zone (GMT+5:30)</p>
-            <div className="grid grid-cols-7 gap-2 mt-5">{["Su", "M", "Tu", "W", "Th", "F", "Sa"].map((day) => <button key={day} onClick={() => setAudienceDay(day)} className={cn("aspect-square rounded-full border text-[13px] font-semibold", audienceDay === day ? "bg-secondary border-transparent" : "border-border")}>{day}</button>)}</div>
+            <p className="mt-1 text-[14px] text-muted-foreground">Based on your current time zone (IST)</p>
+            <div className="flex gap-3 mt-5 overflow-x-auto no-scrollbar -mx-[27px] px-[27px]">{["Su", "M", "Tu", "W", "Th", "F", "Sa"].map((day) => <button key={day} onClick={() => setAudienceDay(day)} className={cn("shrink-0 h-[54px] w-[54px] rounded-full border text-[15px] font-semibold", audienceDay === day ? "bg-secondary border-transparent" : "border-border")}>{day}</button>)}</div>
             <div className="h-[235px] flex items-end gap-1.5 mt-7">
-              {data.audienceActiveTimes.map((item, index) => <div key={item.time} className="h-full flex-1 flex flex-col justify-end items-center"><div className="w-full ig-bar-gradient rounded-t-[8px]" style={{ height: `${item.height}%` }} />{isEditing && <input type="number" className="mt-1 w-full bg-secondary text-center text-[10px] rounded outline-none" value={item.height} onChange={(e) => update("audienceActiveTimes", data.audienceActiveTimes.map((bar, i) => i === index ? { ...bar, height: Math.min(100, Math.max(0, Number(e.target.value))) } : bar))} />}</div>)}
+              {data.audienceActiveTimes.map((item, index) => <div key={item.time} className="h-full flex-1 flex flex-col justify-end items-center"><div className="w-full ig-bar-gradient rounded-[8px]" style={{ height: `${item.height}%` }} />{isEditing && <input type="number" className="mt-1 w-full bg-secondary text-center text-[10px] rounded outline-none" value={item.height} onChange={(e) => update("audienceActiveTimes", data.audienceActiveTimes.map((bar, i) => i === index ? { ...bar, height: Math.min(100, Math.max(0, Number(e.target.value))) } : bar))} />}</div>)}
             </div>
+
             <div className="grid grid-cols-8 gap-1.5 mt-3 text-center text-[14px] text-muted-foreground">{data.audienceActiveTimes.map((item) => <span key={item.time}>{item.time}</span>)}</div>
             <div className="pt-9 pb-5">
               <h3 className="text-[17px] font-bold mb-6">When followers are most active</h3>
