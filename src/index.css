@@ -139,7 +139,17 @@ body {
     background: #2A2B30;
   }
 
+  /* Instagram audience insights solid bars */
+  .ig-bar-magenta {
+    background: #F72FD8;
+  }
+
+  .ig-bar-pink {
+    background: #F77BE8;
+  }
+
   .ig-bar-gradient-blue {
+
     background: linear-gradient(90deg, #6366F1 0%, #818CF8 100%);
     border-radius: 9999px;
   }
