@@ -1086,13 +1086,67 @@ const ReelInsightsScreen = () => {
       {/* ═══════════ ENGAGEMENT TAB ═══════════ */}
       {activeTab === "Engagement" && (
         <div>
+          {/* Actions after viewing */}
+          <div className="px-4 pt-5 pb-3">
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-[16px] font-bold text-foreground">Actions after viewing</h3>
+              <Info size={14} className="text-muted-foreground" />
+            </div>
+            <div className="space-y-3">
+              <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Profile visits", value: String(editProfileVisits), onSave: setEditProfileVisits })}>
+                <span className="text-[15px] text-foreground">Profile visits</span>
+                <span className="text-[15px] font-bold text-foreground">{fmtNum(editProfileVisits)}</span>
+              </div>
+              <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Follows", value: String(follows), onSave: setEditFollows })}>
+                <span className="text-[15px] text-foreground">Follows</span>
+                <span className="text-[15px] font-bold text-foreground">{fmtNum(follows)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactions */}
+          <div className="px-4 pt-4 pb-3">
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-[16px] font-bold text-foreground">Interactions</h3>
+              <Info size={14} className="text-muted-foreground" />
+            </div>
+            <div className="space-y-3">
+              {[
+                { label: "Likes", value: likes, set: setEditLikes },
+                { label: "Comments", value: comments, set: setEditComments },
+                { label: "Reposts", value: reposts, set: setEditReposts },
+                { label: "Shares", value: shares, set: setEditShares },
+                { label: "Saves", value: saves, set: setEditSaves },
+              ].map((item) => (
+                <div key={item.label} className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: item.label, value: String(item.value), onSave: item.set })}>
+                  <span className="text-[15px] text-foreground">{item.label}</span>
+                  <span className="text-[15px] font-bold text-foreground">{fmtNum(item.value)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* When people liked your reel */}
-          <div className="px-4 py-5">
+          <div className="px-4 pt-4 pb-6">
             <div className="flex items-center gap-2 mb-4">
               <h3 className="text-[16px] font-bold text-foreground">When people liked your reel</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
-            <div className="relative select-none">
+
+            {/* Phone mockup with thumbnail */}
+            <div className="flex justify-center mb-4">
+              <div className="relative w-[100px] h-[178px] rounded-[18px] overflow-hidden bg-black shadow-lg">
+                <img src={postImage} alt="Reel thumbnail" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinejoin="round">
+                    <polygon points="6,3 21,12 6,21" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative select-none -mx-2">
               <div
                 className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80")}
                 onClick={() => { if (isEditMode) { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); } }}
@@ -1110,7 +1164,7 @@ const ReelInsightsScreen = () => {
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={engagementGraphData} margin={{ top: 5, right: 5, left: -5, bottom: 0 }}>
                         <XAxis dataKey="t" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
-                        <YAxis fontSize={10} tickLine={false} axisLine={false} width={46} domain={[0, 2]} ticks={[0, 1, 2]} tickFormatter={(v: number) => v === 0 ? '0' : `${v === 1 ? midVal : topVal}%`} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} width={46} domain={[0, 2]} ticks={[0, 1, 2]} tickFormatter={(v: number) => v === 0 ? '0%' : `${v === 1 ? midVal : topVal}%`} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                         <ReferenceLine y={0} stroke="hsl(var(--border))" strokeOpacity={0.3} />
                         <ReferenceLine y={1} stroke="hsl(var(--border))" strokeOpacity={0.3} />
                         <ReferenceLine y={2} stroke="hsl(var(--border))" strokeOpacity={0.3} />
@@ -1136,52 +1190,9 @@ const ReelInsightsScreen = () => {
               </div>
             </div>
           </div>
-
-          <div className="h-[1px] bg-border mx-4" />
-
-          {/* Actions after viewing */}
-          <div className="px-4 py-5">
-            <div className="flex items-center gap-2 mb-4">
-              <h3 className="text-[16px] font-bold text-foreground">Actions after viewing</h3>
-              <Info size={14} className="text-muted-foreground" />
-            </div>
-            <div className="space-y-3">
-              <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Follows", value: String(follows), onSave: setEditFollows })}>
-                <span className="text-[15px] text-foreground">Follows</span>
-                <span className="text-[15px] font-bold text-foreground">{follows}</span>
-              </div>
-              <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Profile visits", value: String(editProfileVisits), onSave: setEditProfileVisits })}>
-                <span className="text-[15px] text-foreground">Profile visits</span>
-                <span className="text-[15px] font-bold text-foreground">{editProfileVisits}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="h-[1px] bg-border mx-4" />
-
-          {/* Interactions */}
-          <div className="px-4 py-5">
-            <div className="flex items-center gap-2 mb-4">
-              <h3 className="text-[16px] font-bold text-foreground">Interactions</h3>
-              <Info size={14} className="text-muted-foreground" />
-            </div>
-            <div className="space-y-3">
-              {[
-                { label: "Likes", value: likes, set: setEditLikes },
-                { label: "Comments", value: comments, set: setEditComments },
-                { label: "Reposts", value: reposts, set: setEditReposts },
-                { label: "Shares", value: shares, set: setEditShares },
-                { label: "Saves", value: saves, set: setEditSaves },
-              ].map((item) => (
-                <div key={item.label} className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: item.label, value: String(item.value), onSave: item.set })}>
-                  <span className="text-[15px] text-foreground">{item.label}</span>
-                  <span className="text-[15px] font-bold text-foreground">{fmtNum(item.value)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
+
 
       {/* ═══════════ AUDIENCE TAB ═══════════ */}
       {activeTab === "Audience" && (
