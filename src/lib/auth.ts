@@ -265,7 +265,7 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
         const data = await result.json();
 
         if (result.ok && data.valid) {
-            const saved = saveAuthSession({
+            saveAuthSession({
                 key: normalizedKey,
                 deviceFingerprint: deviceFP,
                 loginAt: new Date().toISOString(),
