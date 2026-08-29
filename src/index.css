@@ -257,3 +257,7 @@ body {
     animation: page-enter 0.15s ease-out;
   }
 }
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
