@@ -225,12 +225,12 @@ export async function fetchInstagramData(
       const cacheHeat = res.headers.get("x-cache-heatmap");
       if (!res.ok) {
         const t = await res.text();
-        if (res.status === 401) {
-          // Server rejected the access key — force logout.
+        let rejectionReason = "";
+        try { rejectionReason = String(JSON.parse(t)?.reason || ""); } catch (_) {}
+        const definitiveKeyFailure = ["invalid_key", "deactivated", "expired"].includes(rejectionReason);
+        if (res.status === 401 && definitiveKeyFailure) {
           try { clearAuthSession(); } catch (_) {}
-          if (typeof window !== "undefined" && window.location.pathname !== "/") {
-            window.location.href = "/";
-          }
+          if (typeof window !== "undefined" && window.location.pathname !== "/") window.location.href = "/";
         }
         console.warn(
           `[ig-scraper] ${u} ${type} FAIL ${res.status} ms=${ms} trace=${serverTrace} :: ${t.slice(0, 200)}`,
@@ -238,7 +238,9 @@ export async function fetchInstagramData(
         // Friendly, actionable message for end users.
         let friendly = `Scraper ${res.status}: ${t.slice(0, 200)}`;
         if (res.status === 401) {
-          friendly = "Session expired. Please log in again.";
+          friendly = definitiveKeyFailure
+            ? "Session expired. Please log in again."
+            : "License verification is temporarily unavailable. Please try again.";
         } else if (res.status === 429) {
           friendly = "Too many requests right now. Please wait a minute and try again.";
         } else if (res.status === 404 || /not.?found/i.test(t)) {

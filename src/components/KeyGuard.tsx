@@ -49,8 +49,9 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
                 if (!mounted) return;
 
                 if (!res.ok) {
-                    // Key revoked/expired/invalid — logout immediately
-                    if (res.status === 401 || res.status === 403 || res.status === 404 || data.valid === false) {
+                    // Only definitive license failures may end a session.
+                    // Temporary backend/lookup errors must never log users out.
+                    if (res.status === 403 || res.status === 404) {
                         console.log("[KeyGuard] Key rejected — logging out immediately");
                         clearAuthSession();
                         window.location.href = "/";
