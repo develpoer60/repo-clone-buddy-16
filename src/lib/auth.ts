@@ -104,18 +104,15 @@ function rememberLoggedOutKey(key?: string) {
 }
 
 export function isKeyBlockedAfterLogout(key: string): boolean {
-    const normalizedKey = String(key || "").trim().toUpperCase();
-    return Boolean(normalizedKey && getLoggedOutKeys().includes(normalizedKey));
+    // Logging out ends only the current session. A still-valid key may be used
+    // again on the same licensed device.
+    return false;
 }
 
 export function saveAuthSession(session: AuthSession): boolean {
     const normalizedSession = { ...session, key: session.key.trim().toUpperCase() };
-    if (isKeyBlockedAfterLogout(normalizedSession.key)) {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
-        notifyAuthChange(false);
-        return false;
-    }
     localStorage.removeItem(MANUAL_LOGOUT_KEY);
+    localStorage.removeItem(LOGGED_OUT_KEYS_KEY);
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(normalizedSession));
     notifyAuthChange(true);
     return true;
@@ -250,10 +247,6 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
         return { success: false, error: "Please enter your access key." };
     }
 
-    if (isKeyBlockedAfterLogout(normalizedKey)) {
-        return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
-    }
-
     try {
         const deviceFP = getDeviceFingerprint();
 
@@ -272,15 +265,11 @@ export async function validateAndLogin(accessKey: string): Promise<LoginResult> 
         const data = await result.json();
 
         if (result.ok && data.valid) {
-            const saved = saveAuthSession({
+            saveAuthSession({
                 key: normalizedKey,
                 deviceFingerprint: deviceFP,
                 loginAt: new Date().toISOString(),
             });
-
-            if (!saved) {
-                return { success: false, error: "This key was logged out on this device. Please buy a new subscription." };
-            }
 
             // Fire-and-forget Telegram alert for login event
             void sendTelegramAlert({ action: "Login Success" });

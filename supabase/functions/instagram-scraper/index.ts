@@ -1517,9 +1517,11 @@ Deno.serve(async (req) => {
   const deviceFp = req.headers.get("x-device-fp") || "";
   const auth = await validateAccessKey(accessKey, deviceFp);
   if (!auth.ok) {
+    const temporaryFailure = auth.reason === "lookup_failed" ||
+      auth.reason === "lookup_error" || auth.reason === "server_misconfig";
     return json(
       { error: "unauthorized", reason: auth.reason },
-      401,
+      temporaryFailure ? 503 : 401,
       { "x-trace-id": traceId },
     );
   }

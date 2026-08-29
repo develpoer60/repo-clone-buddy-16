@@ -43,10 +43,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Only deactivate THIS key, not every key on the device.
+    // Logout ends this device session; it must not revoke a paid key before
+    // its expiry. Keep the fingerprint bound so a single-device key can be
+    // used again only on the same licensed device.
     const { error } = await supabase
       .from("access_keys")
-      .update({ active: false, updated_at: new Date().toISOString() })
+      .update({ updated_at: new Date().toISOString() })
       .eq("key", key);
 
     if (error) {
