@@ -143,6 +143,28 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     </button>
                 </div>
 
+                <a
+                    href="https://youtu.be/LRIKi7A5XqE"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full mt-4 flex items-center justify-center gap-2"
+                    style={{
+                        padding: "12px",
+                        borderRadius: "999px",
+                        border: "1.5px solid rgba(255,150,60,0.35)",
+                        background: "rgba(255,255,255,0.04)",
+                        color: "#ffd9ad",
+                        fontSize: "13.5px",
+                        fontWeight: 600,
+                        textDecoration: "none",
+                    }}
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#ff3b30" aria-hidden="true">
+                        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8ZM9.6 15.6V8.4L15.8 12l-6.2 3.6Z" />
+                    </svg>
+                    Watch tutorial — How to use
+                </a>
+
                 <p style={{ marginTop: 18, fontSize: 10.5, color: "rgba(255,230,200,0.3)", textAlign: "center" }}>
                     Device · <span style={{ fontFamily: "'SF Mono', monospace" }}>{deviceId}</span>
                 </p>
