@@ -14,6 +14,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [key, setKey] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [playVideo, setPlayVideo] = useState(false);
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
