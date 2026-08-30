@@ -17,9 +17,12 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   const [progress, setProgress] = useState(0);
   const [reply, setReply] = useState("");
   const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [failedIds, setFailedIds] = useState<string[]>([]);
   const story = stories[currentIndex];
-  const hasVideo = !!story?.videoUrl;
+  // A dead CDN clip must fall back to the image story instead of spinning.
+  const hasVideo = !!story?.videoUrl && !failedIds.includes(story.id);
 
   const goNext = useCallback(() => {
     if (currentIndex < stories.length - 1) setCurrentIndex((i) => i + 1);
@@ -48,15 +51,29 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   }, [currentIndex, stories]);
 
   // Start playback (with audio) as soon as the clip is on screen.
+  // `muted` is intentionally NOT a dependency: toggling sound must not restart
+  // the clip (that was the reload-on-open / stuck-loading behaviour).
   useEffect(() => {
     const vid = videoRef.current;
     if (!hasVideo || !vid) return;
-    const cancel = startPlayback(vid, { muted, restart: true });
+    const cancel = startPlayback(vid, { muted: mutedRef.current, restart: true });
     return () => {
       cancel();
       stopPlayback(vid, true);
     };
-  }, [currentIndex, hasVideo, muted]);
+  }, [currentIndex, hasVideo]);
+
+  // Apply mute changes in place.
+  useEffect(() => {
+    mutedRef.current = muted;
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = muted;
+    if (!muted) {
+      vid.volume = 1;
+      void vid.play().catch(() => {});
+    }
+  }, [muted]);
 
   useEffect(() => {
     setProgress(0);
@@ -136,6 +153,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             playsInline
             autoPlay
             preload="auto"
+            onError={() => setFailedIds((ids) => (ids.includes(story.id) ? ids : [...ids, story.id]))}
           />
         ) : (
           <motion.img

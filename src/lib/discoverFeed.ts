@@ -198,9 +198,7 @@ async function fetchDiscoverData(
     onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
   };
 
-  // Keep 2 sockets free so a user-initiated clone is never queued behind the
-  // 20 background scrapes (that was the main cause of slow account cloning).
-  await mapLimit(DISCOVER_USERNAMES, 3, async (u, i) => {
+  const scrape = async (u: string, i: number) => {
     try {
       const d = await fetchInstagramData(u, "all", {
         pages: 1,
@@ -215,7 +213,15 @@ async function fetchDiscoverData(
     } catch (e: any) {
       console.warn("[discover] fail", u, e?.message);
     }
-  });
+  };
+
+  // Two waves: the first few accounts fill the story bar + first screen of
+  // posts quickly, the rest trickle in slowly so a user-initiated clone always
+  // has free sockets (that was the main cause of slow account cloning).
+  const HEAD = 6;
+  await mapLimit(DISCOVER_USERNAMES.slice(0, HEAD), 4, (u, i) => scrape(u, i));
+  pushSnapshot(true);
+  await mapLimit(DISCOVER_USERNAMES.slice(HEAD), 2, (u, i) => scrape(u, i + HEAD));
 
   return { fetchedAt: Date.now(), posts, reels };
 }
@@ -440,7 +446,15 @@ export function useDiscoverStories() {
     if (all.length === 0) {
       try {
         const raw = localStorage.getItem(STORIES_CACHE_KEY);
-        if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoriesCache;
+          const stale = Date.now() - (parsed?.fetchedAt || 0) > CACHE_TTL_MS;
+          // Signed CDN clip URLs expire; keeping them makes the story viewer
+          // spin forever. Show the avatar-only story instead until refresh.
+          all = (parsed?.stories ?? []).map((s) =>
+            stale ? { ...s, videoUrl: undefined } : s,
+          );
+        }
       } catch {}
     } else {
       // Persist only when the story list actually changed — writing a JSON

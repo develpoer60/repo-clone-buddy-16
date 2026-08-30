@@ -239,7 +239,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
           {...({ "x-webkit-airplay": "deny", "webkit-playsinline": "true" } as Record<string, string>)}
           ref={setVideoRef}
           className={videoClassName}
-          crossOrigin={props.crossOrigin ?? "anonymous"}
+          // NOTE: never force crossOrigin here — CDN clips without CORS headers
+          // fail to load entirely (endless reload). If the canvas gets tainted we
+          // catch the draw error and fall back to the native <video>.
+          crossOrigin={props.crossOrigin}
           playsInline
           disablePictureInPicture
           disableRemotePlayback
