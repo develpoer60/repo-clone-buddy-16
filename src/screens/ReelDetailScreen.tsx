@@ -5,6 +5,7 @@ import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import RepostIcon from "@/components/icons/RepostIcon";
 import { mockAccounts, currentUser } from "@/data/mockData";
 import { getCurrentReelsScope, loadReelsData, saveReelsData } from "@/data/reelInsightsData";
+import { formatMetric } from "@/lib/formatMetric";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -20,11 +21,7 @@ const CameraIcon = () => (
   </svg>
 );
 
-const fmtK = (n: number) => {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K`;
-  return String(n);
-};
+const fmtK = (n: number) => formatMetric(n);
 
 // ─── Single Reel Card for Profile Reels Scroll ──────────────────────────
 interface ProfileReelData {
@@ -250,7 +247,7 @@ const ProfileReelCard = ({
             className={cn("flex flex-col items-center gap-0.5", likeAnimating && "ig-like-bounce")}
           >
             <Heart size={30} className={cn(liked ? "fill-[#FF3040] text-[#FF3040]" : "text-white")} />
-            <span className="text-[12px] text-white font-semibold">{likeCount.toLocaleString()}</span>
+            <span className="text-[12px] text-white font-semibold">{fmtK(likeCount)}</span>
           </button>
           {/* Comment */}
           <button

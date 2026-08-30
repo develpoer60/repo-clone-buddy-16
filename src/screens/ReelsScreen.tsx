@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { motion, AnimatePresence } from "framer-motion";
+import { formatMetric } from "@/lib/formatMetric";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -119,11 +120,7 @@ const saveCustomReels = (reels: Reel[]) => {
   } catch { }
 };
 
-const formatCount = (n: number) => {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
-  return String(n);
-};
+const formatCount = (n: number) => formatMetric(n);
 
 // ─── Single Reel Card (full-screen, video auto-play) ─────────────────────────
 const ReelCard = ({
@@ -307,7 +304,7 @@ const ReelCard = ({
               )}
             />
             <span className="text-[12px] text-white font-medium">
-              {(likeCount + (liked ? 1 : 0)).toLocaleString()}
+              {formatCount(likeCount + (liked ? 1 : 0))}
             </span>
           </motion.button>
 
