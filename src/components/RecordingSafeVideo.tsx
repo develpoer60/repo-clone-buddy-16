@@ -16,6 +16,12 @@ const needsCanvasMirror = (mode: RecordingSafeVideoProps["recorderMode"]) => {
   return isMobileRecorderTarget();
 };
 
+/** Cap the mirror surface so several reels on screen don't blow up GPU memory
+ *  (Android screen recorders get killed by the OS under memory pressure). */
+const MAX_MIRROR_EDGE = 720;
+/** ~30fps is plenty for a mirrored preview and halves the compositing cost. */
+const MIN_FRAME_MS = 1000 / 30;
+
 /**
  * Mobile screen recorders often cancel or capture black frames when the browser
  * puts <video> on a protected/hardware overlay plane. We keep the real video
@@ -24,10 +30,14 @@ const needsCanvasMirror = (mode: RecordingSafeVideoProps["recorderMode"]) => {
  */
 const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>(
   ({ className, style, recorderMode = "mobile", onCanPlay, onLoadedData, onPlay, onPause, onEnded, ...props }, forwardedRef) => {
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
     const rafRef = useRef<number | null>(null);
     const videoFrameRef = useRef<number | null>(null);
+    const lastDrawRef = useRef(0);
+    const visibleRef = useRef(true);
     const [canvasMirror, setCanvasMirror] = useState(() => needsCanvasMirror(recorderMode));
     const [hasFrame, setHasFrame] = useState(false);
 
@@ -73,19 +83,31 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       const canvas = canvasRef.current;
       if (!video || !canvas || !canvasMirror) return;
 
-      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const due = now - lastDrawRef.current >= MIN_FRAME_MS;
+      const active = visibleRef.current && (typeof document === "undefined" || !document.hidden);
+
+      if (due && active && video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        const scale = Math.min(1, MAX_MIRROR_EDGE / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.max(1, Math.round(video.videoWidth * scale));
+        const h = Math.max(1, Math.round(video.videoHeight * scale));
+
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          ctxRef.current = null;
         }
 
         try {
-          const ctx = canvas.getContext("2d", { alpha: false });
+          if (!ctxRef.current) {
+            ctxRef.current = canvas.getContext("2d", { alpha: false, desynchronized: true });
+            if (ctxRef.current) ctxRef.current.imageSmoothingQuality = "medium";
+          }
+          const ctx = ctxRef.current;
           if (ctx) {
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            setHasFrame(true);
+            ctx.drawImage(video, 0, 0, w, h);
+            lastDrawRef.current = now;
+            if (!hasFrame) setHasFrame(true);
           }
         } catch {
           // If a provider blocks canvas drawing, fall back to the native video.
@@ -97,7 +119,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       if (!video.paused && !video.ended) {
         scheduleFrame(drawFrame);
       }
-    }, [canvasMirror, scheduleFrame]);
+    }, [canvasMirror, hasFrame, scheduleFrame]);
 
     const startMirror = useCallback(() => {
       if (!canvasMirror) return;
@@ -105,9 +127,45 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       scheduleFrame(drawFrame);
     }, [canvasMirror, drawFrame, scheduleFrame, stopMirror]);
 
+    // Only mirror what's actually on screen — offscreen reels keep their canvas idle.
+    useEffect(() => {
+      if (!canvasMirror || typeof IntersectionObserver === "undefined") return;
+      const node = wrapperRef.current;
+      if (!node) return;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          visibleRef.current = !!entry?.isIntersecting;
+          if (visibleRef.current) startMirror();
+          else stopMirror();
+        },
+        { threshold: 0.01 }
+      );
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, [canvasMirror, startMirror, stopMirror]);
+
+    // Pause the mirror loop when the tab/app is backgrounded, resume on return.
+    useEffect(() => {
+      if (!canvasMirror || typeof document === "undefined") return;
+      const onVisibility = () => {
+        if (document.hidden) stopMirror();
+        else if (visibleRef.current) startMirror();
+      };
+      document.addEventListener("visibilitychange", onVisibility);
+      return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, [canvasMirror, startMirror, stopMirror]);
+
     useEffect(() => {
       return () => {
         stopMirror();
+        ctxRef.current = null;
+        const canvas = canvasRef.current;
+        if (canvas) {
+          // Release the backing surface so Android reclaims GPU memory immediately.
+          canvas.width = 1;
+          canvas.height = 1;
+        }
         const video = videoRef.current;
         if (video) {
           try {
@@ -125,6 +183,8 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
 
     useEffect(() => {
       stopMirror();
+      ctxRef.current = null;
+      lastDrawRef.current = 0;
       setHasFrame(false);
       if (canvasMirror) startMirror();
     }, [props.src, canvasMirror, startMirror, stopMirror]);
@@ -136,19 +196,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       ...style,
       ...(hasPositionClass ? {} : { position: "relative" }),
       overflow: style?.overflow || "hidden",
-    };
-
-    const baseCompositorStyle: React.CSSProperties = {
-      transform: "translateZ(0)",
-      WebkitTransform: "translateZ(0)",
-      backfaceVisibility: "hidden",
-      WebkitBackfaceVisibility: "hidden",
-      willChange: "transform",
-      contain: "paint",
+      backgroundColor: style?.backgroundColor || "#000",
     };
 
     const videoStyle: React.CSSProperties = {
-      ...baseCompositorStyle,
       opacity: canvasMirror ? 0 : style?.opacity,
       objectFit,
       pointerEvents: canvasMirror ? "none" : style?.pointerEvents,
@@ -159,7 +210,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       : "absolute inset-0 h-full w-full";
 
     return (
-      <div className={className} style={wrapperStyle}>
+      <div ref={wrapperRef} className={className} style={wrapperStyle}>
         {canvasMirror && props.poster && !hasFrame && (
           <img
             src={props.poster}
@@ -193,7 +244,8 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
             onPlay?.(event);
           }}
           onPause={(event) => {
-            stopMirror();
+            // Draw one last frame so the canvas doesn't go black while paused.
+            scheduleFrame(drawFrame);
             onPause?.(event);
           }}
           onEnded={(event) => {
@@ -206,7 +258,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
             ref={canvasRef}
             className="absolute inset-0 h-full w-full"
             aria-hidden="true"
-            style={{ ...baseCompositorStyle, pointerEvents: "none", objectFit }}
+            style={{ pointerEvents: "none", objectFit }}
           />
         )}
       </div>
