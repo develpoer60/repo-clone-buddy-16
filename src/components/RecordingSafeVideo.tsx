@@ -158,6 +158,18 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       return () => document.removeEventListener("visibilitychange", onVisibility);
     }, [canvasMirror, startMirror, stopMirror]);
 
+    // Watchdog: some Android WebViews silently drop the rAF loop after the
+    // recorder attaches. Restart it whenever painting stalls while visible.
+    useEffect(() => {
+      if (!canvasMirror) return;
+      const id = window.setInterval(() => {
+        if (!visibleRef.current || document.hidden) return;
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (now - lastDrawRef.current > WATCHDOG_MS) startMirror();
+      }, WATCHDOG_MS);
+      return () => window.clearInterval(id);
+    }, [canvasMirror, startMirror]);
+
     useEffect(() => {
       return () => {
         stopMirror();
