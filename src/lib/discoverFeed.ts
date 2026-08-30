@@ -198,7 +198,9 @@ async function fetchDiscoverData(
     onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
   };
 
-  await mapLimit(DISCOVER_USERNAMES, 4, async (u, i) => {
+  // Keep 2 sockets free so a user-initiated clone is never queued behind the
+  // 20 background scrapes (that was the main cause of slow account cloning).
+  await mapLimit(DISCOVER_USERNAMES, 3, async (u, i) => {
     try {
       const d = await fetchInstagramData(u, "all", {
         pages: 1,
