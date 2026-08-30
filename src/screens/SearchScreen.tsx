@@ -1,6 +1,8 @@
 import { useState, useMemo, useRef, useEffect, useCallback, memo } from "react";
 import { Search, Loader2, AlertCircle, Clock, X } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { GridSkeleton, ProfileHeaderSkeleton } from "@/components/FeedSkeleton";
+
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import {
