@@ -446,7 +446,15 @@ export function useDiscoverStories() {
     if (all.length === 0) {
       try {
         const raw = localStorage.getItem(STORIES_CACHE_KEY);
-        if (raw) all = (JSON.parse(raw) as StoriesCache)?.stories ?? [];
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoriesCache;
+          const stale = Date.now() - (parsed?.fetchedAt || 0) > CACHE_TTL_MS;
+          // Signed CDN clip URLs expire; keeping them makes the story viewer
+          // spin forever. Show the avatar-only story instead until refresh.
+          all = (parsed?.stories ?? []).map((s) =>
+            stale ? { ...s, videoUrl: undefined } : s,
+          );
+        }
       } catch {}
     } else {
       // Persist only when the story list actually changed — writing a JSON
