@@ -129,9 +129,12 @@ const formatCount = (n: number) => {
 const ReelCard = ({
   reel,
   isActive,
+  isNear = false,
 }: {
   reel: Reel;
   isActive: boolean;
+  /** Neighbouring reel — buffer it so swiping starts playback instantly. */
+  isNear?: boolean;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
