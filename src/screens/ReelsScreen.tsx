@@ -127,11 +127,15 @@ const ReelCard = ({
   reel,
   isActive,
   isNear = false,
+  muted,
+  onToggleMute,
 }: {
   reel: Reel;
   isActive: boolean;
   /** Neighbouring reel — buffer it so swiping starts playback instantly. */
   isNear?: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
@@ -158,7 +162,7 @@ const ReelCard = ({
     const vid = videoRef.current;
     if (!vid) return;
     if (isActive) {
-      const cancel = startPlayback(vid, { muted: true, restart: true });
+      const cancel = startPlayback(vid, { muted, restart: true });
       return cancel;
     }
     stopPlayback(vid);
@@ -171,7 +175,18 @@ const ReelCard = ({
         /* ignore */
       }
     }
-  }, [isActive, isNear]);
+  }, [isActive, isNear, muted]);
+
+  // Keep the live element in sync when the user toggles sound.
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || !isActive) return;
+    vid.muted = muted;
+    if (!muted) {
+      vid.volume = 1;
+      void vid.play().catch(() => {});
+    }
+  }, [muted, isActive]);
 
   const handleTap = () => {
     const now = Date.now();
@@ -239,10 +254,10 @@ const ReelCard = ({
             ref={videoRef}
             src={reel.videoUrl}
             className="absolute inset-0 w-full h-full object-cover"
-            muted
+            muted={muted}
             loop
             playsInline
-            preload="auto"
+            preload={isActive || isNear ? "auto" : "none"}
             poster={reel.image}
           />
         ) : (
@@ -255,6 +270,17 @@ const ReelCard = ({
 
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10 pointer-events-none" />
+
+        {/* Sound toggle */}
+        {reel.videoUrl && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleMute(); }}
+            aria-label={muted ? "Unmute" : "Mute"}
+            className="absolute top-14 right-4 z-[6] w-9 h-9 rounded-full bg-black/50 flex items-center justify-center active:scale-90 transition-transform"
+          >
+            {muted ? <VolumeX size={18} className="text-white" /> : <Volume2 size={18} className="text-white" />}
+          </button>
+        )}
 
         {/* Double tap heart overlay */}
         <AnimatePresence>
@@ -519,6 +545,9 @@ const ReelsScreen = () => {
   ];
 
   const [activeIndex, setActiveIndex] = useState(0);
+  // Audio ON by default; browsers that block it fall back to muted autoplay
+  // and unmute automatically on the first tap (handled in startPlayback).
+  const [muted, setMuted] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -629,7 +658,9 @@ const ReelsScreen = () => {
             <ReelCard
               reel={reel}
               isActive={index === activeIndex}
-              isNear={Math.abs(index - activeIndex) === 1}
+              isNear={Math.abs(index - activeIndex) <= 2}
+              muted={muted}
+              onToggleMute={() => setMuted((m) => !m)}
             />
           </div>
         ))}
