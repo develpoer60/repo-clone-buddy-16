@@ -439,7 +439,9 @@ export function useDiscoverStories() {
         } catch {}
       }
     }
-    return seededShuffle(all, dailySeed() + 13);
+    // Stable, curated order — stories must not re-shuffle into random people
+    // every render/refresh.
+    return all;
   }, [cache]);
 
   return { stories, loading: loading && stories.length === 0 };
