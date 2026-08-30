@@ -336,54 +336,50 @@ const HomeScreen = () => {
 
       {/* Stories */}
       <div>
-        <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-4 pb-3">
-          {stories.map((story, i) => {
-            const displayStory = story.isOwn
-              ? {
-                ...story,
-                avatar:
-                  mockAccounts["just4abhii"]?.profile?.avatar ||
-                  currentUser.avatar ||
-                  story.avatar,
-                storyNote: mockAccounts["just4abhii"]?.storyNote || story.storyNote,
-              }
-              : story;
-            return (
-              <div key={story.id}>
-                <StoryCircle
-                  story={displayStory}
-                  onClick={() => openStory(i)}
-                />
-              </div>
-            );
-          })}
-        </div>
+        {discoverLoading && discoverStories.length === 0 ? (
+          <StoriesSkeleton />
+        ) : (
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-4 pb-3 animate-fade-in">
+            {stories.map((story, i) => {
+              const displayStory = story.isOwn
+                ? {
+                  ...story,
+                  avatar:
+                    mockAccounts["just4abhii"]?.profile?.avatar ||
+                    currentUser.avatar ||
+                    story.avatar,
+                  storyNote: mockAccounts["just4abhii"]?.storyNote || story.storyNote,
+                }
+                : story;
+              return (
+                <div key={story.id}>
+                  <StoryCircle
+                    story={displayStory}
+                    onClick={() => openStory(i)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Feed - videos + posts */}
       <div>
         {discoverLoading && mappedPosts.length === 0 && feedVideos.length === 0 && (
-          <div className="flex flex-col gap-6 px-3 py-6">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-full shimmer" />
-                  <div className="h-3 w-32 rounded shimmer" />
-                </div>
-                <div className="aspect-square w-full shimmer rounded" />
-                <div className="h-3 w-2/3 rounded shimmer" />
-              </div>
-            ))}
-          </div>
+          <FeedSkeleton count={3} />
         )}
-        {feedItems.map((item, i) =>
-          item.type === "video" ? (
-            <VideoFeedCard key={item.key} video={item.data as FeedVideo} />
-          ) : (
-            <PostCard key={item.key} post={item.data as Post} priority={i < 3} />
-          )
-        )}
+        <div className={cn(feedItems.length > 0 && "animate-fade-in")}>
+          {feedItems.map((item, i) =>
+            item.type === "video" ? (
+              <VideoFeedCard key={item.key} video={item.data as FeedVideo} />
+            ) : (
+              <PostCard key={item.key} post={item.data as Post} priority={i < 3} />
+            )
+          )}
+        </div>
       </div>
+
 
       {/* Story Viewer */}
       {storyViewerOpen && (
