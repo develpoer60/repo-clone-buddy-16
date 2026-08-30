@@ -8,6 +8,9 @@ export interface Story {
   hasStory?: boolean;
   isLive?: boolean;
   storyNote?: string;
+  /** Optional real clip played inside the story viewer. */
+  videoUrl?: string;
+  poster?: string;
 }
 
 export interface Post {
