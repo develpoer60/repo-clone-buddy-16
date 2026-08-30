@@ -18,9 +18,11 @@ const needsCanvasMirror = (mode: RecordingSafeVideoProps["recorderMode"]) => {
 
 /** Cap the mirror surface so several reels on screen don't blow up GPU memory
  *  (Android screen recorders get killed by the OS under memory pressure). */
-const MAX_MIRROR_EDGE = 720;
+const MAX_MIRROR_EDGE = 640;
 /** ~30fps is plenty for a mirrored preview and halves the compositing cost. */
 const MIN_FRAME_MS = 1000 / 30;
+/** Watchdog: if the canvas stops receiving frames the recorder captures black. */
+const WATCHDOG_MS = 700;
 
 /**
  * Mobile screen recorders often cancel or capture black frames when the browser
