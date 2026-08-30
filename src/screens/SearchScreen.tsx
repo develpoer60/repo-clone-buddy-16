@@ -1,6 +1,8 @@
 import { useState, useMemo, useRef, useEffect, useCallback, memo } from "react";
 import { Search, Loader2, AlertCircle, Clock, X } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { GridSkeleton, ProfileHeaderSkeleton } from "@/components/FeedSkeleton";
+
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import {
@@ -331,11 +333,16 @@ const SearchScreen = () => {
       {submitted && (
         <div className="px-4 py-3">
           {loading && (
-            <div className="flex items-center gap-2 text-muted-foreground text-[14px]">
-              <Loader2 size={16} className="animate-spin" />
-              Loading <span className="font-semibold">@{submitted}</span>…
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-muted-foreground text-[14px]">
+                <Loader2 size={16} className="animate-spin" />
+                Loading <span className="font-semibold">@{submitted}</span>…
+              </div>
+              <ProfileHeaderSkeleton />
+              <GridSkeleton count={9} />
             </div>
           )}
+
 
           {!loading && error && (
             <div className="flex items-center gap-2 text-destructive text-[14px]">
