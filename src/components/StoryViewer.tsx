@@ -153,6 +153,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             playsInline
             autoPlay
             preload="auto"
+            onError={() => setFailedIds((ids) => (ids.includes(story.id) ? ids : [...ids, story.id]))}
           />
         ) : (
           <motion.img
