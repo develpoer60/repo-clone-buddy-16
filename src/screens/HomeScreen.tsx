@@ -47,6 +47,46 @@ const HomeScreen = () => {
   const [connectValue, setConnectValue] = useState("");
   const [connectLoading, setConnectLoading] = useState(false);
 
+  // ── Pull to refresh ───────────────────────────────────────────────────
+  const [pullY, setPullY] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pullStartRef = useRef<number | null>(null);
+  const PULL_TRIGGER = 70;
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    if (window.scrollY <= 0 && !refreshing) pullStartRef.current = e.touches[0].clientY;
+    else pullStartRef.current = null;
+  }, [refreshing]);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    if (pullStartRef.current == null) return;
+    const delta = e.touches[0].clientY - pullStartRef.current;
+    if (delta <= 0) {
+      setPullY(0);
+      return;
+    }
+    setPullY(Math.min(100, delta * 0.5));
+  }, []);
+
+  const onTouchEnd = useCallback(async () => {
+    const shouldRefresh = pullY >= PULL_TRIGGER * 0.5;
+    pullStartRef.current = null;
+    if (!shouldRefresh || refreshing) {
+      setPullY(0);
+      return;
+    }
+    setRefreshing(true);
+    setPullY(48);
+    try {
+      await refreshDiscover();
+    } catch {
+      /* keep whatever is on screen */
+    } finally {
+      setRefreshing(false);
+      setPullY(0);
+    }
+  }, [pullY, refreshing]);
+
   // Pre-fill input with the last connected username when modal opens
   useEffect(() => {
     if (connectOpen) {
