@@ -492,9 +492,18 @@ const ProfileScreen = () => {
       {post.videoUrl ? (
         <VideoThumbnail videoUrl={post.videoUrl} fallbackThumbnail={post.image} className="h-full w-full object-cover pointer-events-none" />
       ) : post.image ? (
-        <img src={post.image} alt="Post" className="h-full w-full object-cover pointer-events-none" loading="lazy" draggable={false} />
+        <img
+          src={post.image}
+          alt="Post"
+          className="h-full w-full object-cover pointer-events-none opacity-0 transition-opacity duration-300"
+          loading="lazy"
+          draggable={false}
+          onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
+          onError={(e) => e.currentTarget.classList.remove("opacity-0")}
+        />
       ) : (
-        <div className="h-full w-full bg-secondary" />
+        <div className="h-full w-full bg-secondary shimmer" />
+
       )}
       {!clean && (
         <>
