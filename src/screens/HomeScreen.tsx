@@ -10,7 +10,7 @@ import StoryCircle from "@/components/StoryCircle";
 import StoryViewer from "@/components/StoryViewer";
 import PostCard from "@/components/PostCard";
 import VideoFeedCard from "@/components/VideoFeedCard";
-import { StoriesSkeleton, FeedSkeleton, GridSkeleton } from "@/components/FeedSkeleton";
+import { StoriesSkeleton, FeedSkeleton } from "@/components/FeedSkeleton";
 
 import {
   stories as mockStories,
