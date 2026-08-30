@@ -6,6 +6,8 @@ import {
   Music,
   Bookmark,
   Camera,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { motion, AnimatePresence } from "framer-motion";
