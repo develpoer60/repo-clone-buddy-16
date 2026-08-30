@@ -69,15 +69,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
     }, []);
 
     const scheduleFrame = useCallback((callback: () => void) => {
-      const video = videoRef.current as (HTMLVideoElement & {
-        requestVideoFrameCallback?: (cb: () => void) => number;
-      }) | null;
-
-      if (video?.requestVideoFrameCallback) {
-        videoFrameRef.current = video.requestVideoFrameCallback(callback);
-      } else {
-        rafRef.current = requestAnimationFrame(callback);
-      }
+      // Always rAF: `requestVideoFrameCallback` never fires while a video is
+      // paused or stalled, which left the mirror canvas unpainted (black in
+      // screen recordings). rAF keeps a steady heartbeat in every state.
+      rafRef.current = requestAnimationFrame(callback);
     }, []);
 
     const drawFrame = useCallback(() => {
