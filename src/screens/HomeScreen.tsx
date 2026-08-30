@@ -266,7 +266,13 @@ const HomeScreen = () => {
   }, [feedVideos, mappedPosts]);
 
   return (
-    <div className="pb-16">
+    <div
+      className="pb-16"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+    >
       {/* Header */}
       <header className="sticky top-0 z-40 grid h-[64px] grid-cols-[40px_1fr_40px] items-center bg-background px-4 border-none shadow-none">
         <button
