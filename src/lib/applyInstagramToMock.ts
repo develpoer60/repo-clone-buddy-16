@@ -59,7 +59,9 @@ export async function cloneInstagramAccount(
   const combined = merged.slice(0, MAX_REELS);
   const postItems: PostItem[] = combined.map((m) => ({
     thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
-    videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
+    // Keep video on its direct CDN URL. Sending every byte-range request through
+    // the image proxy adds a cold-start and makes opening a reel feel stuck.
+    videoUrl: m.videoUrl || undefined,
   }));
 
   const reelItems: ExtendedPostItem[] = combined.map((m) => {
@@ -77,7 +79,8 @@ export async function cloneInstagramAccount(
     const reposts = 0;
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
-      videoUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || m.videoUrl) : undefined,
+      videoUrl: m.videoUrl || undefined,
+      videoFallbackUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || undefined) : undefined,
       sourceUsername: p.username,
       caption: m.caption || "",
       duration: m.duration ? String(m.duration) : undefined,

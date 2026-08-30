@@ -213,9 +213,21 @@ interface PrimaryPost {
   views?: number; view_count?: number; video_view_count?: number;
 }
 
+const parseMetricNumber = (value: unknown): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value !== "string") return 0;
+  const compact = value.trim().replace(/,/g, "").toUpperCase();
+  const match = compact.match(/^(-?\d+(?:\.\d+)?)\s*([KMBT])?/);
+  if (!match) return 0;
+  const base = Number(match[1]);
+  const multiplier = ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 } as Record<string, number>)[match[2] || ""] || 1;
+  const parsed = base * multiplier;
+  return Number.isFinite(parsed) ? Math.round(parsed) : 0;
+};
+
 const firstNumber = (...values: unknown[]) => {
   for (const value of values) {
-    const n = Number(value);
+    const n = parseMetricNumber(value);
     if (Number.isFinite(n) && n > 0) return n;
   }
   return 0;
@@ -281,7 +293,7 @@ function normalizeItem(p: PrimaryPost) {
     views: rawViews,
     likes,
     comments: Number(p.comments || 0),
-    shares: 0,
+    shares: firstNumber((p as any).shares, (p as any).share_count),
     takenAt: Number(p.taken_at || 0),
     isVideo,
     width: Number(p.width || 0),
@@ -359,9 +371,14 @@ function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
   const videoVersions = Array.isArray(n.video_versions) ? n.video_versions : [];
   const imageCandidates = Array.isArray(n.image_versions2?.candidates) ? n.image_versions2.candidates : [];
   const mediaType = Number(n.media_type || n.mediaType || 0);
+  const videoCandidates = [
+    n.video_url, n.videoUrl,
+    ...videoVersions.map((v: any) => v?.url),
+    n.video_dash_manifest,
+  ].filter((url) => typeof url === "string" && url.trim());
   const videoUrl = firstString(
-    n.video_url, n.videoUrl, n.video_dash_manifest, n.video_versions?.[0]?.url,
-    videoVersions.map((v: any) => v?.url),
+    videoCandidates.find((url) => !/\.m3u8/i.test(url)),
+    videoCandidates[0],
   );
   const isVideo = forceVideo || !!videoUrl || mediaType === 2 || n.is_video === true || String(n.product_type || "").includes("clips");
   const thumb = firstString(
@@ -778,7 +795,7 @@ function clipsReelItem(r: any, idx: number) {
     views,
     likes,
     comments: firstNumber(r.commentCount, r.comment_count),
-    shares: 0,
+    shares: firstNumber(r.shareCount, r.share_count, r.shares),
     takenAt: firstNumber(r.createdAt, r.created_at, r.taken_at) * 1000,
     isVideo: true,
     width: Number(r.dimensions?.width || 0),
@@ -808,7 +825,7 @@ function clipsPostItem(node: any, idx: number) {
     views,
     likes,
     comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
-    shares: 0,
+    shares: firstNumber(n.share_count, n.shares),
     takenAt: firstNumber(n.taken_at_timestamp, n.taken_at) * 1000,
     isVideo,
     width: Number(n.dimensions?.width || 0),
@@ -987,7 +1004,7 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
     views,
     likes,
     comments: firstNumber(m.comments, m.comment_count),
-    shares: 0,
+    shares: firstNumber(p.statistics?.shareCount, p.shareCount, p.shares),
     takenAt: firstNumber(m.taken_at) * 1000,
     isVideo,
     width: Number(m.width || 0),
@@ -1092,7 +1109,7 @@ function zylaItem(p: any, idx: number) {
     views: firstNumber(p.statistics?.playCount, p.statistics?.viewCount, p.playCount),
     likes: firstNumber(p.statistics?.likeCount),
     comments: firstNumber(p.statistics?.commentCount),
-    shares: 0,
+    shares: firstNumber(m.shares, m.shareCount, m.share_count),
     takenAt: firstNumber(p.createdAt) * 1000,
     isVideo,
     width: Number(first.width || 0),
@@ -1271,10 +1288,15 @@ async function buildForUsername(username: string, pages = 4) {
   // Reconcile metrics across providers instead of blindly keeping the first
   // occurrence: same shortcode can come back with 0 likes from one provider
   // and the real value from another, which made counts look random.
+  const clipsData = successfulFallbacks.find((result) => result.source === "clipssaver")?.data;
+  const wigData = successfulFallbacks.find((result) => result.source === "wig")?.data;
   const allItems = mergeItemsByCode([
+    // ClipsSaver is authoritative for the cloned reel's public metrics and its
+    // directly playable MP4. Other providers only fill fields it omitted.
+    ...(clipsData?.items || []),
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
-    ...successfulFallbacks.flatMap((result) => result.data.items || []),
+    ...(wigData?.items || []),
   ]).slice(0, requestedItemCount);
 
   // Some providers omit playCount / like / comment counts, so items can come
@@ -1324,7 +1346,7 @@ async function buildForUsername(username: string, pages = 4) {
 
   if (allItems.length > 0) {
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
-    const profile = zylaData?.profile || alphaData?.profile || fallbackProfile || {
+    const profile = clipsData?.profile || zylaData?.profile || alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0, postsCount: allItems.length,
       category: "", externalUrl: "",
