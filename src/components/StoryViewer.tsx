@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, ChevronRight, Heart, Send } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Heart, Send, Volume2, VolumeX } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
+import { startPlayback, stopPlayback } from "@/lib/videoPlayback";
 import type { Story } from "@/data/mockData";
 
 interface StoryViewerProps {
@@ -14,7 +16,10 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [progress, setProgress] = useState(0);
   const [reply, setReply] = useState("");
+  const [muted, setMuted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const story = stories[currentIndex];
+  const hasVideo = !!story?.videoUrl;
 
   const goNext = useCallback(() => {
     if (currentIndex < stories.length - 1) setCurrentIndex((i) => i + 1);
@@ -25,20 +30,53 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
     if (currentIndex > 0) setCurrentIndex((i) => i - 1);
   }, [currentIndex]);
 
+  // Warm up the next story's clip so it starts instantly.
+  useEffect(() => {
+    const next = stories[currentIndex + 1]?.videoUrl;
+    if (!next) return;
+    const v = document.createElement("video");
+    v.preload = "auto";
+    v.muted = true;
+    v.src = next;
+    try {
+      v.load();
+    } catch { /* ignore */ }
+    return () => {
+      v.removeAttribute("src");
+      try { v.load(); } catch { /* ignore */ }
+    };
+  }, [currentIndex, stories]);
+
+  // Start playback (with audio) as soon as the clip is on screen.
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!hasVideo || !vid) return;
+    const cancel = startPlayback(vid, { muted, restart: true });
+    return () => {
+      cancel();
+      stopPlayback(vid, true);
+    };
+  }, [currentIndex, hasVideo, muted]);
+
   useEffect(() => {
     setProgress(0);
-    const duration = 5000;
     const interval = 30;
     let elapsed = 0;
     const timer = setInterval(() => {
-      elapsed += interval;
-      setProgress((elapsed / duration) * 100);
-      if (elapsed >= duration) {
-        goNext();
+      const vid = videoRef.current;
+      if (hasVideo && vid && vid.duration > 0 && !Number.isNaN(vid.duration)) {
+        const pct = (vid.currentTime / vid.duration) * 100;
+        setProgress(pct);
+        if (pct >= 99.5) goNext();
+        return;
       }
+      elapsed += interval;
+      setProgress((elapsed / 5000) * 100);
+      if (elapsed >= 5000) goNext();
     }, interval);
     return () => clearInterval(timer);
-  }, [currentIndex, goNext]);
+  }, [currentIndex, goNext, hasVideo]);
+
 
   return (
     <AnimatePresence>
@@ -71,21 +109,45 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             <span className="text-[13px] font-semibold text-white">{story.username}</span>
             <span className="text-[12px] text-white/50">just now</span>
           </div>
-          <button onClick={onClose} className="mt-2 text-white active:scale-90 transition-transform">
-            <X size={24} />
-          </button>
+          <div className="mt-2 flex items-center gap-3">
+            {hasVideo && (
+              <button
+                onClick={() => setMuted((m) => !m)}
+                className="text-white active:scale-90 transition-transform"
+                aria-label={muted ? "Unmute" : "Mute"}
+              >
+                {muted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+              </button>
+            )}
+            <button onClick={onClose} className="text-white active:scale-90 transition-transform">
+              <X size={24} />
+            </button>
+          </div>
         </div>
 
-        {/* Story image with transition */}
-        <motion.img
-          key={currentIndex}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          src={story.avatar.replace("150", "600")}
-          alt="Story"
-          className="h-full w-full object-cover"
-        />
+        {/* Story media */}
+        {hasVideo ? (
+          <RecordingSafeVideo
+            key={story.id}
+            ref={videoRef}
+            src={story.videoUrl}
+            poster={story.poster}
+            className="h-full w-full object-cover"
+            playsInline
+            autoPlay
+            preload="auto"
+          />
+        ) : (
+          <motion.img
+            key={currentIndex}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            src={story.avatar.replace("150", "600")}
+            alt="Story"
+            className="h-full w-full object-cover"
+          />
+        )}
 
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
