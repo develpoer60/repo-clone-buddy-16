@@ -80,6 +80,7 @@ export async function cloneInstagramAccount(
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl || undefined,
+      videoFallbackUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || undefined) : undefined,
       sourceUsername: p.username,
       caption: m.caption || "",
       duration: m.duration ? String(m.duration) : undefined,

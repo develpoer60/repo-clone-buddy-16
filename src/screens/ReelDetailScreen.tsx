@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Heart, MessageCircle, Bookmark, MoreVertical, ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
@@ -28,6 +28,7 @@ interface ProfileReelData {
   index: number;
   thumbnail: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   caption: string;
   musicTitle: string;
   musicIcon: string;
@@ -207,6 +208,7 @@ const ProfileReelCard = ({
           <RecordingSafeVideo
             ref={videoRef}
             src={data.videoUrl}
+            fallbackSrc={data.videoFallbackUrl}
             className="absolute inset-0 w-full h-full object-cover"
             loop
             playsInline
@@ -467,7 +469,7 @@ const ReelDetailScreen = () => {
 
   // Build all reels data for this profile
   const sourcePosts = isMainAccount && reelsData?.length ? reelsData : account.posts;
-  const allProfileReels: ProfileReelData[] = sourcePosts.map((post, index) => {
+  const allProfileReels: ProfileReelData[] = useMemo(() => sourcePosts.map((post, index) => {
     const reelData = isMainAccount && reelsData ? reelsData[index] : null;
     const ins = reelData?.insights;
     const thumb = reelData?.thumbnail || post.thumbnail;
@@ -480,6 +482,7 @@ const ReelDetailScreen = () => {
       index,
       thumbnail: thumb,
       videoUrl,
+      videoFallbackUrl: reelData?.videoFallbackUrl,
       caption: reelData?.caption || "",
       musicTitle: reelData?.musicTitle || (isMainAccount ? `Original audio · ${account.profile.username}` : ""),
       musicIcon: reelData?.musicIcon || "",
@@ -496,7 +499,7 @@ const ReelDetailScreen = () => {
       profileUsername: account.profile.username,
       isMainAccount,
     };
-  });
+  }), [account.profile.avatar, account.profile.username, isMainAccount, reelsAccountKey, sourcePosts]);
 
   // Scroll to the initial reel on mount
   useEffect(() => {
@@ -567,18 +570,20 @@ const ReelDetailScreen = () => {
               scrollSnapStop: "always",
             }}
           >
-            <ProfileReelCard
-              data={reel}
-              isActive={index === activeIndex}
-              isNear={Math.abs(index - activeIndex) === 1}
-              onNavigateInsights={() => {
-                // Keep the current reel position in history so "back" returns here
-                if (index !== startIndex) {
-                  navigate(`/reel/${index}?account=${accountUsername}`, { replace: true });
-                }
-                navigate(`/reel-insights/${index}?account=${accountUsername}`);
-              }}
-            />
+            {Math.abs(index - activeIndex) <= 2 && (
+              <ProfileReelCard
+                data={reel}
+                isActive={index === activeIndex}
+                isNear={Math.abs(index - activeIndex) === 1}
+                onNavigateInsights={() => {
+                  // Keep the current reel position in history so "back" returns here
+                  if (index !== startIndex) {
+                    navigate(`/reel/${index}?account=${accountUsername}`, { replace: true });
+                  }
+                  navigate(`/reel-insights/${index}?account=${accountUsername}`);
+                }}
+              />
+            )}
 
           </div>
         ))}

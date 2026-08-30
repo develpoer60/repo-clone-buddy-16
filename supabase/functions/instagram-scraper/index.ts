@@ -293,7 +293,7 @@ function normalizeItem(p: PrimaryPost) {
     views: rawViews,
     likes,
     comments: Number(p.comments || 0),
-    shares: 0,
+    shares: firstNumber((p as any).shares, (p as any).share_count),
     takenAt: Number(p.taken_at || 0),
     isVideo,
     width: Number(p.width || 0),
@@ -371,9 +371,14 @@ function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
   const videoVersions = Array.isArray(n.video_versions) ? n.video_versions : [];
   const imageCandidates = Array.isArray(n.image_versions2?.candidates) ? n.image_versions2.candidates : [];
   const mediaType = Number(n.media_type || n.mediaType || 0);
+  const videoCandidates = [
+    n.video_url, n.videoUrl,
+    ...videoVersions.map((v: any) => v?.url),
+    n.video_dash_manifest,
+  ].filter((url) => typeof url === "string" && url.trim());
   const videoUrl = firstString(
-    n.video_url, n.videoUrl, n.video_dash_manifest, n.video_versions?.[0]?.url,
-    videoVersions.map((v: any) => v?.url),
+    videoCandidates.find((url) => !/\.m3u8/i.test(url)),
+    videoCandidates[0],
   );
   const isVideo = forceVideo || !!videoUrl || mediaType === 2 || n.is_video === true || String(n.product_type || "").includes("clips");
   const thumb = firstString(
@@ -790,7 +795,7 @@ function clipsReelItem(r: any, idx: number) {
     views,
     likes,
     comments: firstNumber(r.commentCount, r.comment_count),
-    shares: 0,
+    shares: firstNumber(r.shareCount, r.share_count, r.shares),
     takenAt: firstNumber(r.createdAt, r.created_at, r.taken_at) * 1000,
     isVideo: true,
     width: Number(r.dimensions?.width || 0),
@@ -820,7 +825,7 @@ function clipsPostItem(node: any, idx: number) {
     views,
     likes,
     comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
-    shares: 0,
+    shares: firstNumber(n.share_count, n.shares),
     takenAt: firstNumber(n.taken_at_timestamp, n.taken_at) * 1000,
     isVideo,
     width: Number(n.dimensions?.width || 0),
@@ -999,7 +1004,7 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
     views,
     likes,
     comments: firstNumber(m.comments, m.comment_count),
-    shares: 0,
+    shares: firstNumber(p.statistics?.shareCount, p.shareCount, p.shares),
     takenAt: firstNumber(m.taken_at) * 1000,
     isVideo,
     width: Number(m.width || 0),
@@ -1104,7 +1109,7 @@ function zylaItem(p: any, idx: number) {
     views: firstNumber(p.statistics?.playCount, p.statistics?.viewCount, p.playCount),
     likes: firstNumber(p.statistics?.likeCount),
     comments: firstNumber(p.statistics?.commentCount),
-    shares: 0,
+    shares: firstNumber(m.shares, m.shareCount, m.share_count),
     takenAt: firstNumber(p.createdAt) * 1000,
     isVideo,
     width: Number(first.width || 0),

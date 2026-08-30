@@ -31,6 +31,7 @@ export interface ReelInsights {
 export interface ExtendedPostItem {
   thumbnail: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   sourceUsername?: string;
   caption?: string;
   duration?: string;

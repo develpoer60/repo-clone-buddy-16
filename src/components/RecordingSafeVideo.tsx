@@ -3,6 +3,8 @@ import React, { forwardRef, useCallback, useEffect, useRef, useState } from "rea
 type RecordingSafeVideoProps = React.VideoHTMLAttributes<HTMLVideoElement> & {
   /** Keep direct <video> rendering on desktop, mirror through canvas on mobile recorders. */
   recorderMode?: "mobile" | "always" | "off";
+  /** Optional same-file fallback (for example the media proxy) if the direct CDN URL expires or rejects playback. */
+  fallbackSrc?: string;
 };
 
 const isMobileRecorderTarget = () => {
@@ -31,7 +33,7 @@ const WATCHDOG_MS = 700;
  * reliably as normal page pixels.
  */
 const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>(
-  ({ className, style, recorderMode = "mobile", onCanPlay, onLoadedData, onPlay, onPause, onEnded, ...props }, forwardedRef) => {
+  ({ className, style, recorderMode = "mobile", fallbackSrc, onCanPlay, onLoadedData, onPlay, onPause, onEnded, onError, ...props }, forwardedRef) => {
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -42,6 +44,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
     const visibleRef = useRef(true);
     const [canvasMirror, setCanvasMirror] = useState(() => needsCanvasMirror(recorderMode));
     const [hasFrame, setHasFrame] = useState(false);
+    const [activeSrc, setActiveSrc] = useState(props.src);
 
     useEffect(() => {
       setCanvasMirror(needsCanvasMirror(recorderMode));
@@ -196,6 +199,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
     }, [stopMirror]);
 
     useEffect(() => {
+      setActiveSrc(props.src);
       stopMirror();
       ctxRef.current = null;
       lastDrawRef.current = 0;
@@ -236,6 +240,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
         )}
         <video
           {...props}
+          src={activeSrc}
           {...({ "x-webkit-airplay": "deny", "webkit-playsinline": "true" } as Record<string, string>)}
           ref={setVideoRef}
           className={videoClassName}
@@ -268,6 +273,13 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
           onEnded={(event) => {
             stopMirror();
             onEnded?.(event);
+          }}
+          onError={(event) => {
+            if (fallbackSrc && fallbackSrc !== activeSrc) {
+              setActiveSrc(fallbackSrc);
+              return;
+            }
+            onError?.(event);
           }}
         />
         {canvasMirror && (
