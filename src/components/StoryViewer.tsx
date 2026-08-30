@@ -48,15 +48,29 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   }, [currentIndex, stories]);
 
   // Start playback (with audio) as soon as the clip is on screen.
+  // `muted` is intentionally NOT a dependency: toggling sound must not restart
+  // the clip (that was the reload-on-open / stuck-loading behaviour).
   useEffect(() => {
     const vid = videoRef.current;
     if (!hasVideo || !vid) return;
-    const cancel = startPlayback(vid, { muted, restart: true });
+    const cancel = startPlayback(vid, { muted: mutedRef.current, restart: true });
     return () => {
       cancel();
       stopPlayback(vid, true);
     };
-  }, [currentIndex, hasVideo, muted]);
+  }, [currentIndex, hasVideo]);
+
+  // Apply mute changes in place.
+  useEffect(() => {
+    mutedRef.current = muted;
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = muted;
+    if (!muted) {
+      vid.volume = 1;
+      void vid.play().catch(() => {});
+    }
+  }, [muted]);
 
   useEffect(() => {
     setProgress(0);
