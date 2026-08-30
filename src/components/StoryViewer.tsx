@@ -109,21 +109,45 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             <span className="text-[13px] font-semibold text-white">{story.username}</span>
             <span className="text-[12px] text-white/50">just now</span>
           </div>
-          <button onClick={onClose} className="mt-2 text-white active:scale-90 transition-transform">
-            <X size={24} />
-          </button>
+          <div className="mt-2 flex items-center gap-3">
+            {hasVideo && (
+              <button
+                onClick={() => setMuted((m) => !m)}
+                className="text-white active:scale-90 transition-transform"
+                aria-label={muted ? "Unmute" : "Mute"}
+              >
+                {muted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+              </button>
+            )}
+            <button onClick={onClose} className="text-white active:scale-90 transition-transform">
+              <X size={24} />
+            </button>
+          </div>
         </div>
 
-        {/* Story image with transition */}
-        <motion.img
-          key={currentIndex}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          src={story.avatar.replace("150", "600")}
-          alt="Story"
-          className="h-full w-full object-cover"
-        />
+        {/* Story media */}
+        {hasVideo ? (
+          <RecordingSafeVideo
+            key={story.id}
+            ref={videoRef}
+            src={story.videoUrl}
+            poster={story.poster}
+            className="h-full w-full object-cover"
+            playsInline
+            autoPlay
+            preload="auto"
+          />
+        ) : (
+          <motion.img
+            key={currentIndex}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            src={story.avatar.replace("150", "600")}
+            alt="Story"
+            className="h-full w-full object-cover"
+          />
+        )}
 
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
