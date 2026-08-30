@@ -339,10 +339,22 @@ function useDiscoverCache() {
   return { cache, loading, error };
 }
 
+/** Bumped by pull-to-refresh so the feed order actually changes. */
+let feedSeedOffset = 0;
+
+/** Force a fresh scrape + reshuffle (pull-to-refresh on Home). */
+export async function refreshDiscover(): Promise<void> {
+  feedSeedOffset += 1;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {}
+  await startRefresh();
+}
+
 export function useDiscoverFeed() {
   const { cache, loading, error } = useDiscoverCache();
   const posts = useMemo(
-    () => seededShuffle(cache?.posts ?? [], dailySeed()),
+    () => seededShuffle(cache?.posts ?? [], dailySeed() + feedSeedOffset * 977),
     [cache],
   );
   return { posts, loading: loading && posts.length === 0, error };
