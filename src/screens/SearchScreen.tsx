@@ -331,11 +331,16 @@ const SearchScreen = () => {
       {submitted && (
         <div className="px-4 py-3">
           {loading && (
-            <div className="flex items-center gap-2 text-muted-foreground text-[14px]">
-              <Loader2 size={16} className="animate-spin" />
-              Loading <span className="font-semibold">@{submitted}</span>…
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-muted-foreground text-[14px]">
+                <Loader2 size={16} className="animate-spin" />
+                Loading <span className="font-semibold">@{submitted}</span>…
+              </div>
+              <ProfileHeaderSkeleton />
+              <GridSkeleton count={9} />
             </div>
           )}
+
 
           {!loading && error && (
             <div className="flex items-center gap-2 text-destructive text-[14px]">
