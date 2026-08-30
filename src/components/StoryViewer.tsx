@@ -19,8 +19,10 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [failedIds, setFailedIds] = useState<string[]>([]);
   const story = stories[currentIndex];
-  const hasVideo = !!story?.videoUrl;
+  // A dead CDN clip must fall back to the image story instead of spinning.
+  const hasVideo = !!story?.videoUrl && !failedIds.includes(story.id);
 
   const goNext = useCallback(() => {
     if (currentIndex < stories.length - 1) setCurrentIndex((i) => i + 1);
