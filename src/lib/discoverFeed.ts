@@ -376,9 +376,12 @@ export interface DiscoverStory {
   avatar: string;
   hasStory: true;
   isVerified?: boolean;
+  /** A real reel clip from this account, played (with audio) in the story viewer. */
+  videoUrl?: string;
+  poster?: string;
 }
 
-const STORIES_CACHE_KEY = "discover_stories_v4_celebs";
+const STORIES_CACHE_KEY = "discover_stories_v5_celebs";
 
 interface StoriesCache {
   fetchedAt: number;
@@ -400,6 +403,19 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   };
   cache.posts.forEach((p) => collect(p.profile));
   cache.reels.forEach((r) => collect(r.profile));
+
+  // Attach a real video clip per account so stories actually play something.
+  const attach = (username: string, videoUrl?: string, poster?: string) => {
+    if (!videoUrl) return;
+    const entry = byUser.get(username.toLowerCase());
+    if (entry && !entry.videoUrl) {
+      entry.videoUrl = videoUrl;
+      entry.poster = poster;
+    }
+  };
+  cache.reels.forEach((r) => attach(r.profile.username, r.videoUrl, r.thumbnail));
+  cache.posts.forEach((p) => attach(p.profile.username, p.videoUrl, p.thumbnail));
+
   // Preserve curated order when possible
   const orderIdx = new Map(
     DISCOVER_USERNAMES.map((u, i) => [u.toLowerCase(), i] as const),
@@ -410,6 +426,7 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
       (orderIdx.get(b.username.toLowerCase()) ?? 99),
   );
 };
+
 
 let lastStoriesSignature = "";
 
