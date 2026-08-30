@@ -49,10 +49,13 @@ interface ProfileReelData {
 const ProfileReelCard = ({
   data,
   isActive,
+  isNear = false,
   onNavigateInsights,
 }: {
   data: ProfileReelData;
   isActive: boolean;
+  /** Neighbouring reel — buffer it so swiping starts playback instantly. */
+  isNear?: boolean;
   onNavigateInsights: () => void;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);

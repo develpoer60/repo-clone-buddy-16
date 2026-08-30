@@ -629,7 +629,11 @@ const ReelsScreen = () => {
               scrollSnapStop: "always",
             }}
           >
-            <ReelCard reel={reel} isActive={index === activeIndex} />
+            <ReelCard
+              reel={reel}
+              isActive={index === activeIndex}
+              isNear={Math.abs(index - activeIndex) === 1}
+            />
           </div>
         ))}
 
