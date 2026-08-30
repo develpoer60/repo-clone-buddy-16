@@ -129,9 +129,12 @@ const formatCount = (n: number) => {
 const ReelCard = ({
   reel,
   isActive,
+  isNear = false,
 }: {
   reel: Reel;
   isActive: boolean;
+  /** Neighbouring reel — buffer it so swiping starts playback instantly. */
+  isNear?: boolean;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = useState(false);
@@ -162,7 +165,16 @@ const ReelCard = ({
       return cancel;
     }
     stopPlayback(vid);
-  }, [isActive]);
+    // Warm the buffer of adjacent reels so the next swipe plays immediately.
+    if (isNear) {
+      try {
+        vid.preload = "auto";
+        if (vid.readyState === 0) vid.load();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [isActive, isNear]);
 
   const handleTap = () => {
     const now = Date.now();
@@ -295,7 +307,7 @@ const ReelCard = ({
               )}
             />
             <span className="text-[12px] text-white font-medium">
-              {formatCount(likeCount + (liked ? 1 : 0))}
+              {(likeCount + (liked ? 1 : 0)).toLocaleString()}
             </span>
           </motion.button>
 
@@ -617,7 +629,11 @@ const ReelsScreen = () => {
               scrollSnapStop: "always",
             }}
           >
-            <ReelCard reel={reel} isActive={index === activeIndex} />
+            <ReelCard
+              reel={reel}
+              isActive={index === activeIndex}
+              isNear={Math.abs(index - activeIndex) === 1}
+            />
           </div>
         ))}
 

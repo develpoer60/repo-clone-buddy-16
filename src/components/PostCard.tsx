@@ -200,7 +200,7 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
               )}
             />
             <span className="text-[13px] font-medium text-foreground">
-              {formatCount(likeCount)}
+              {likeCount.toLocaleString()}
             </span>
           </motion.button>
           <motion.button

@@ -198,7 +198,9 @@ async function fetchDiscoverData(
     onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
   };
 
-  await mapLimit(DISCOVER_USERNAMES, 4, async (u, i) => {
+  // Keep 2 sockets free so a user-initiated clone is never queued behind the
+  // 20 background scrapes (that was the main cause of slow account cloning).
+  await mapLimit(DISCOVER_USERNAMES, 3, async (u, i) => {
     try {
       const d = await fetchInstagramData(u, "all", {
         pages: 1,
@@ -337,10 +339,22 @@ function useDiscoverCache() {
   return { cache, loading, error };
 }
 
+/** Bumped by pull-to-refresh so the feed order actually changes. */
+let feedSeedOffset = 0;
+
+/** Force a fresh scrape + reshuffle (pull-to-refresh on Home). */
+export async function refreshDiscover(): Promise<void> {
+  feedSeedOffset += 1;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {}
+  await startRefresh();
+}
+
 export function useDiscoverFeed() {
   const { cache, loading, error } = useDiscoverCache();
   const posts = useMemo(
-    () => seededShuffle(cache?.posts ?? [], dailySeed()),
+    () => seededShuffle(cache?.posts ?? [], dailySeed() + feedSeedOffset * 977),
     [cache],
   );
   return { posts, loading: loading && posts.length === 0, error };
@@ -425,7 +439,9 @@ export function useDiscoverStories() {
         } catch {}
       }
     }
-    return seededShuffle(all, dailySeed() + 13);
+    // Stable, curated order — stories must not re-shuffle into random people
+    // every render/refresh.
+    return all;
   }, [cache]);
 
   return { stories, loading: loading && stories.length === 0 };

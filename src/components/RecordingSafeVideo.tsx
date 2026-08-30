@@ -18,9 +18,11 @@ const needsCanvasMirror = (mode: RecordingSafeVideoProps["recorderMode"]) => {
 
 /** Cap the mirror surface so several reels on screen don't blow up GPU memory
  *  (Android screen recorders get killed by the OS under memory pressure). */
-const MAX_MIRROR_EDGE = 720;
+const MAX_MIRROR_EDGE = 640;
 /** ~30fps is plenty for a mirrored preview and halves the compositing cost. */
 const MIN_FRAME_MS = 1000 / 30;
+/** Watchdog: if the canvas stops receiving frames the recorder captures black. */
+const WATCHDOG_MS = 700;
 
 /**
  * Mobile screen recorders often cancel or capture black frames when the browser
@@ -67,15 +69,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
     }, []);
 
     const scheduleFrame = useCallback((callback: () => void) => {
-      const video = videoRef.current as (HTMLVideoElement & {
-        requestVideoFrameCallback?: (cb: () => void) => number;
-      }) | null;
-
-      if (video?.requestVideoFrameCallback) {
-        videoFrameRef.current = video.requestVideoFrameCallback(callback);
-      } else {
-        rafRef.current = requestAnimationFrame(callback);
-      }
+      // Always rAF: `requestVideoFrameCallback` never fires while a video is
+      // paused or stalled, which left the mirror canvas unpainted (black in
+      // screen recordings). rAF keeps a steady heartbeat in every state.
+      rafRef.current = requestAnimationFrame(callback);
     }, []);
 
     const drawFrame = useCallback(() => {
@@ -100,7 +97,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
 
         try {
           if (!ctxRef.current) {
-            ctxRef.current = canvas.getContext("2d", { alpha: false, desynchronized: true });
+            // NOTE: never use `desynchronized: true` here. A low-latency canvas
+            // is promoted to a hardware overlay plane, which Android screen
+            // recorders capture as solid black (the exact bug we mirror to fix).
+            ctxRef.current = canvas.getContext("2d", { alpha: false });
             if (ctxRef.current) ctxRef.current.imageSmoothingQuality = "medium";
           }
           const ctx = ctxRef.current;
@@ -116,7 +116,9 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
         }
       }
 
-      if (!video.paused && !video.ended) {
+      // Keep a heartbeat even while paused/stalled: a canvas that stops being
+      // painted can be dropped from the recorder's composition (black frames).
+      if (active) {
         scheduleFrame(drawFrame);
       }
     }, [canvasMirror, hasFrame, scheduleFrame]);
@@ -155,6 +157,18 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       document.addEventListener("visibilitychange", onVisibility);
       return () => document.removeEventListener("visibilitychange", onVisibility);
     }, [canvasMirror, startMirror, stopMirror]);
+
+    // Watchdog: some Android WebViews silently drop the rAF loop after the
+    // recorder attaches. Restart it whenever painting stalls while visible.
+    useEffect(() => {
+      if (!canvasMirror) return;
+      const id = window.setInterval(() => {
+        if (!visibleRef.current || document.hidden) return;
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (now - lastDrawRef.current > WATCHDOG_MS) startMirror();
+      }, WATCHDOG_MS);
+      return () => window.clearInterval(id);
+    }, [canvasMirror, startMirror]);
 
     useEffect(() => {
       return () => {

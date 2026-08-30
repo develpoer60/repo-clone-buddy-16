@@ -49,10 +49,13 @@ interface ProfileReelData {
 const ProfileReelCard = ({
   data,
   isActive,
+  isNear = false,
   onNavigateInsights,
 }: {
   data: ProfileReelData;
   isActive: boolean;
+  /** Neighbouring reel — buffer it so swiping starts playback instantly. */
+  isNear?: boolean;
   onNavigateInsights: () => void;
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -133,7 +136,16 @@ const ProfileReelCard = ({
       return cancel;
     }
     stopPlayback(vid);
-  }, [isActive, muted]);
+    // Warm the buffer of adjacent reels so the next swipe plays immediately.
+    if (isNear) {
+      try {
+        vid.preload = "auto";
+        if (vid.readyState === 0) vid.load();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [isActive, isNear, muted]);
 
   const handleTap = () => {
     const now = Date.now();
@@ -238,7 +250,7 @@ const ProfileReelCard = ({
             className={cn("flex flex-col items-center gap-0.5", likeAnimating && "ig-like-bounce")}
           >
             <Heart size={30} className={cn(liked ? "fill-[#FF3040] text-[#FF3040]" : "text-white")} />
-            <span className="text-[12px] text-white font-semibold">{fmtK(likeCount)}</span>
+            <span className="text-[12px] text-white font-semibold">{likeCount.toLocaleString()}</span>
           </button>
           {/* Comment */}
           <button
@@ -564,6 +576,7 @@ const ReelDetailScreen = () => {
             <ProfileReelCard
               data={reel}
               isActive={index === activeIndex}
+              isNear={Math.abs(index - activeIndex) === 1}
               onNavigateInsights={() => {
                 // Keep the current reel position in history so "back" returns here
                 if (index !== startIndex) {

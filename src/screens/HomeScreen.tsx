@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { cloneInstagramAccount } from "@/lib/applyInstagramToMock";
 import { clearInstagramCache, getConnectedUsername } from "@/lib/instagramApi";
 import { sendTelegramAlert } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import StoryCircle from "@/components/StoryCircle";
 import StoryViewer from "@/components/StoryViewer";
 import PostCard from "@/components/PostCard";
@@ -20,6 +21,7 @@ import type { FeedVideo, Post, Story } from "@/data/mockData";
 import {
   useDiscoverFeed,
   useDiscoverStories,
+  refreshDiscover,
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
@@ -45,6 +47,46 @@ const HomeScreen = () => {
   const [connectOpen, setConnectOpen] = useState(false);
   const [connectValue, setConnectValue] = useState("");
   const [connectLoading, setConnectLoading] = useState(false);
+
+  // ── Pull to refresh ───────────────────────────────────────────────────
+  const [pullY, setPullY] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pullStartRef = useRef<number | null>(null);
+  const PULL_TRIGGER = 70;
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    if (window.scrollY <= 0 && !refreshing) pullStartRef.current = e.touches[0].clientY;
+    else pullStartRef.current = null;
+  }, [refreshing]);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    if (pullStartRef.current == null) return;
+    const delta = e.touches[0].clientY - pullStartRef.current;
+    if (delta <= 0) {
+      setPullY(0);
+      return;
+    }
+    setPullY(Math.min(100, delta * 0.5));
+  }, []);
+
+  const onTouchEnd = useCallback(async () => {
+    const shouldRefresh = pullY >= PULL_TRIGGER * 0.5;
+    pullStartRef.current = null;
+    if (!shouldRefresh || refreshing) {
+      setPullY(0);
+      return;
+    }
+    setRefreshing(true);
+    setPullY(48);
+    try {
+      await refreshDiscover();
+    } catch {
+      /* keep whatever is on screen */
+    } finally {
+      setRefreshing(false);
+      setPullY(0);
+    }
+  }, [pullY, refreshing]);
 
   // Pre-fill input with the last connected username when modal opens
   useEffect(() => {
@@ -225,7 +267,13 @@ const HomeScreen = () => {
   }, [feedVideos, mappedPosts]);
 
   return (
-    <div className="pb-16">
+    <div
+      className="pb-16"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+    >
       {/* Header */}
       <header className="sticky top-0 z-40 grid h-[64px] grid-cols-[40px_1fr_40px] items-center bg-background px-4 border-none shadow-none">
         <button
@@ -269,6 +317,20 @@ const HomeScreen = () => {
         className="hidden"
         onChange={handleVideoUpload}
       />
+
+      {/* Pull-to-refresh indicator */}
+      <div
+        className="flex items-center justify-center overflow-hidden transition-[height] duration-200"
+        style={{ height: pullY }}
+      >
+        {pullY > 0 && (
+          <Loader2
+            size={22}
+            className={cn("text-muted-foreground", refreshing ? "animate-spin" : "")}
+            style={{ transform: refreshing ? undefined : `rotate(${pullY * 3}deg)` }}
+          />
+        )}
+      </div>
 
       {/* Stories */}
       <div>
