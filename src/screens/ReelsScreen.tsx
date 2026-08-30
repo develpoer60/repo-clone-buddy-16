@@ -295,7 +295,7 @@ const ReelCard = ({
               )}
             />
             <span className="text-[12px] text-white font-medium">
-              {formatCount(likeCount + (liked ? 1 : 0))}
+              {(likeCount + (liked ? 1 : 0)).toLocaleString()}
             </span>
           </motion.button>
 

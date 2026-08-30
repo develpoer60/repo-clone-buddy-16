@@ -238,7 +238,7 @@ const ProfileReelCard = ({
             className={cn("flex flex-col items-center gap-0.5", likeAnimating && "ig-like-bounce")}
           >
             <Heart size={30} className={cn(liked ? "fill-[#FF3040] text-[#FF3040]" : "text-white")} />
-            <span className="text-[12px] text-white font-semibold">{fmtK(likeCount)}</span>
+            <span className="text-[12px] text-white font-semibold">{likeCount.toLocaleString()}</span>
           </button>
           {/* Comment */}
           <button
