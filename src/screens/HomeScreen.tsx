@@ -164,6 +164,8 @@ const HomeScreen = () => {
         username: s.username,
         avatar: s.avatar,
         hasStory: true,
+        videoUrl: s.videoUrl,
+        poster: s.poster,
       })),
     );
   }, [discoverStories]);
