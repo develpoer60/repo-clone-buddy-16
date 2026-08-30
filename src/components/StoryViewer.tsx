@@ -17,6 +17,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   const [progress, setProgress] = useState(0);
   const [reply, setReply] = useState("");
   const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const story = stories[currentIndex];
   const hasVideo = !!story?.videoUrl;
