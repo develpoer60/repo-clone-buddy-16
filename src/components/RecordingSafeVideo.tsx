@@ -102,7 +102,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
 
         try {
           if (!ctxRef.current) {
-            ctxRef.current = canvas.getContext("2d", { alpha: false, desynchronized: true });
+            // NOTE: never use `desynchronized: true` here. A low-latency canvas
+            // is promoted to a hardware overlay plane, which Android screen
+            // recorders capture as solid black (the exact bug we mirror to fix).
+            ctxRef.current = canvas.getContext("2d", { alpha: false });
             if (ctxRef.current) ctxRef.current.imageSmoothingQuality = "medium";
           }
           const ctx = ctxRef.current;
@@ -118,7 +121,9 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
         }
       }
 
-      if (!video.paused && !video.ended) {
+      // Keep a heartbeat even while paused/stalled: a canvas that stops being
+      // painted can be dropped from the recorder's composition (black frames).
+      if (active) {
         scheduleFrame(drawFrame);
       }
     }, [canvasMirror, hasFrame, scheduleFrame]);
