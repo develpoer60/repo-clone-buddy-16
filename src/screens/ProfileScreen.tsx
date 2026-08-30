@@ -5,6 +5,7 @@ import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { currentUser, mockAccounts, findMockAccount, saveProfileOverrides, type MockAccount } from "@/data/mockData";
 import { loadReelsData, saveReelsData, defaultJust4abhiiReels, type ExtendedPostItem } from "@/data/reelInsightsData";
+import { formatMetric } from "@/lib/formatMetric";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import EditProfileModal from "@/components/EditProfileModal";
@@ -422,14 +423,7 @@ const ProfileScreen = () => {
     saveProfileOverrides();
   };
 
-  const formatCount = (n: number) => {
-    const trim = (s: string) => s.replace(/\.?0+$/, "");
-    if (n >= 1_000_000_000_000) return `${trim((n / 1_000_000_000_000).toFixed(1))}T`;
-    if (n >= 1_000_000_000) return `${trim((n / 1_000_000_000).toFixed(1))}B`;
-    if (n >= 1_000_000) return `${trim((n / 1_000_000).toFixed(1))}M`;
-    if (n >= 1_000) return `${trim((n / 1_000).toFixed(1))}K`;
-    return String(n);
-  };
+  const formatCount = (n: number) => formatMetric(n);
 
   const handleSearch = () => {
     const found = findMockAccount(searchQuery);

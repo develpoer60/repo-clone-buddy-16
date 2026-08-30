@@ -4,6 +4,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import { useNavigate } from "react-router-dom";
 import type { Post } from "@/data/mockData";
+import { formatMetric } from "@/lib/formatMetric";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -106,14 +107,7 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
 
   const isLongCaption = caption.length > 80;
 
-  const formatCount = (n: number) => {
-    const trim = (s: string) => s.replace(/\.?0+$/, "");
-    if (n >= 1_000_000_000_000) return `${trim((n / 1_000_000_000_000).toFixed(1))}T`;
-    if (n >= 1_000_000_000) return `${trim((n / 1_000_000_000).toFixed(1))}B`;
-    if (n >= 1_000_000) return `${trim((n / 1_000_000).toFixed(1))}M`;
-    if (n >= 1_000) return `${trim((n / 1_000).toFixed(1))}K`;
-    return n.toLocaleString();
-  };
+  const formatCount = (n: number) => formatMetric(n);
 
   return (
     <>
@@ -200,7 +194,7 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
               )}
             />
             <span className="text-[13px] font-medium text-foreground">
-              {likeCount.toLocaleString()}
+              {formatCount(likeCount)}
             </span>
           </motion.button>
           <motion.button

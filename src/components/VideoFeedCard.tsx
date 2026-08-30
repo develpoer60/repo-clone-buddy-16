@@ -4,6 +4,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
 import RepostIcon from "@/components/icons/RepostIcon";
 import { useNavigate } from "react-router-dom";
+import { formatMetric } from "@/lib/formatMetric";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -142,12 +143,7 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
     };
 
     const isLongCaption = caption.length > 80;
-    const formatCount = (n: number) =>
-        n >= 1000000
-            ? `${(n / 1000000).toFixed(1)}M`
-            : n >= 1000
-                ? `${(n / 1000).toFixed(1)}K`
-                : n.toLocaleString();
+    const formatCount = (n: number) => formatMetric(n);
 
     return (
         <>
