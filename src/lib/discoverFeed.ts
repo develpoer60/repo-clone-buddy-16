@@ -445,7 +445,7 @@ export function useDiscoverStories() {
     } else {
       // Persist only when the story list actually changed — writing a JSON
       // blob on every progressive snapshot blocked the main thread.
-      const signature = all.map((s) => s.username).join(",");
+      const signature = all.map((s) => `${s.username}:${s.videoUrl ? 1 : 0}`).join(",");
       if (signature !== lastStoriesSignature) {
         lastStoriesSignature = signature;
         try {
