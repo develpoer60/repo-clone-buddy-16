@@ -576,6 +576,7 @@ const ReelDetailScreen = () => {
             <ProfileReelCard
               data={reel}
               isActive={index === activeIndex}
+              isNear={Math.abs(index - activeIndex) === 1}
               onNavigateInsights={() => {
                 // Keep the current reel position in history so "back" returns here
                 if (index !== startIndex) {
