@@ -317,6 +317,20 @@ const HomeScreen = () => {
         onChange={handleVideoUpload}
       />
 
+      {/* Pull-to-refresh indicator */}
+      <div
+        className="flex items-center justify-center overflow-hidden transition-[height] duration-200"
+        style={{ height: pullY }}
+      >
+        {pullY > 0 && (
+          <Loader2
+            size={22}
+            className={cn("text-muted-foreground", refreshing ? "animate-spin" : "")}
+            style={{ transform: refreshing ? undefined : `rotate(${pullY * 3}deg)` }}
+          />
+        )}
+      </div>
+
       {/* Stories */}
       <div>
         <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-4 pb-3">
