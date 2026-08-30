@@ -213,9 +213,21 @@ interface PrimaryPost {
   views?: number; view_count?: number; video_view_count?: number;
 }
 
+const parseMetricNumber = (value: unknown): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value !== "string") return 0;
+  const compact = value.trim().replace(/,/g, "").toUpperCase();
+  const match = compact.match(/^(-?\d+(?:\.\d+)?)\s*([KMBT])?/);
+  if (!match) return 0;
+  const base = Number(match[1]);
+  const multiplier = ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 } as Record<string, number>)[match[2] || ""] || 1;
+  const parsed = base * multiplier;
+  return Number.isFinite(parsed) ? Math.round(parsed) : 0;
+};
+
 const firstNumber = (...values: unknown[]) => {
   for (const value of values) {
-    const n = Number(value);
+    const n = parseMetricNumber(value);
     if (Number.isFinite(n) && n > 0) return n;
   }
   return 0;
@@ -1271,10 +1283,15 @@ async function buildForUsername(username: string, pages = 4) {
   // Reconcile metrics across providers instead of blindly keeping the first
   // occurrence: same shortcode can come back with 0 likes from one provider
   // and the real value from another, which made counts look random.
+  const clipsData = successfulFallbacks.find((result) => result.source === "clipssaver")?.data;
+  const wigData = successfulFallbacks.find((result) => result.source === "wig")?.data;
   const allItems = mergeItemsByCode([
+    // ClipsSaver is authoritative for the cloned reel's public metrics and its
+    // directly playable MP4. Other providers only fill fields it omitted.
+    ...(clipsData?.items || []),
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
-    ...successfulFallbacks.flatMap((result) => result.data.items || []),
+    ...(wigData?.items || []),
   ]).slice(0, requestedItemCount);
 
   // Some providers omit playCount / like / comment counts, so items can come
@@ -1324,7 +1341,7 @@ async function buildForUsername(username: string, pages = 4) {
 
   if (allItems.length > 0) {
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
-    const profile = zylaData?.profile || alphaData?.profile || fallbackProfile || {
+    const profile = clipsData?.profile || zylaData?.profile || alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",
       isVerified: false, followers: 0, following: 0, postsCount: allItems.length,
       category: "", externalUrl: "",

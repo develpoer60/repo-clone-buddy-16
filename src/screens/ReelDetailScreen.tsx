@@ -210,7 +210,7 @@ const ProfileReelCard = ({
             className="absolute inset-0 w-full h-full object-cover"
             loop
             playsInline
-            preload="auto"
+            preload={isActive || isNear ? "auto" : "none"}
             muted={muted}
             poster={data.thumbnail}
           />
@@ -473,11 +473,6 @@ const ReelDetailScreen = () => {
     const thumb = reelData?.thumbnail || post.thumbnail;
     const videoUrl = reelData?.videoUrl || post.videoUrl || "";
 
-    // Same seeded fallback as ProfileScreen so detail matches thumbnail when views=0/missing
-    const seed = (index * 9301 + 49297) % 233280;
-    const rand = seed / 233280;
-    const fallbackViews = Math.floor(12000 + rand * 13000);
-    const fallbackLikes = Math.floor(800 + rand * 2200);
     const realViews = Number(ins?.views) || 0;
     const realLikes = Number(ins?.likes) || 0;
 
@@ -488,12 +483,14 @@ const ReelDetailScreen = () => {
       caption: reelData?.caption || "",
       musicTitle: reelData?.musicTitle || (isMainAccount ? `Original audio · ${account.profile.username}` : ""),
       musicIcon: reelData?.musicIcon || "",
-      likes: realLikes > 0 ? realLikes : (isMainAccount ? fallbackLikes : (ins?.likes ?? 725)),
-      comments: ins?.comments ?? 10,
-      sends: ins?.shares ?? 24,
-      saves: ins?.saves ?? 60,
+      // A public metric can legitimately be zero or unavailable. Never replace
+      // cloned values with invented engagement numbers.
+      likes: isMainAccount ? realLikes : (ins?.likes ?? 0),
+      comments: ins?.comments ?? 0,
+      sends: ins?.shares ?? 0,
+      saves: ins?.saves ?? 0,
       reposts: ins?.reposts ?? 0,
-      viewsNum: realViews > 0 ? realViews : (isMainAccount ? fallbackViews : (ins?.views ?? 7000)),
+      viewsNum: isMainAccount ? realViews : (ins?.views ?? 0),
       accountUsername: reelsAccountKey,
       profileAvatar: account.profile.avatar,
       profileUsername: account.profile.username,
