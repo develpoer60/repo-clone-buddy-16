@@ -165,7 +165,16 @@ const ReelCard = ({
       return cancel;
     }
     stopPlayback(vid);
-  }, [isActive]);
+    // Warm the buffer of adjacent reels so the next swipe plays immediately.
+    if (isNear) {
+      try {
+        vid.preload = "auto";
+        if (vid.readyState === 0) vid.load();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [isActive, isNear]);
 
   const handleTap = () => {
     const now = Date.now();
