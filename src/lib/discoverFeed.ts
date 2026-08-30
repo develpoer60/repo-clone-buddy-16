@@ -198,9 +198,7 @@ async function fetchDiscoverData(
     onPartial?.({ fetchedAt: now, posts: [...posts], reels: [...reels] });
   };
 
-  // Keep 2 sockets free so a user-initiated clone is never queued behind the
-  // 20 background scrapes (that was the main cause of slow account cloning).
-  await mapLimit(DISCOVER_USERNAMES, 3, async (u, i) => {
+  const scrape = async (u: string, i: number) => {
     try {
       const d = await fetchInstagramData(u, "all", {
         pages: 1,
@@ -215,7 +213,15 @@ async function fetchDiscoverData(
     } catch (e: any) {
       console.warn("[discover] fail", u, e?.message);
     }
-  });
+  };
+
+  // Two waves: the first few accounts fill the story bar + first screen of
+  // posts quickly, the rest trickle in slowly so a user-initiated clone always
+  // has free sockets (that was the main cause of slow account cloning).
+  const HEAD = 6;
+  await mapLimit(DISCOVER_USERNAMES.slice(0, HEAD), 4, (u, i) => scrape(u, i));
+  pushSnapshot(true);
+  await mapLimit(DISCOVER_USERNAMES.slice(HEAD), 2, (u, i) => scrape(u, i + HEAD));
 
   return { fetchedAt: Date.now(), posts, reels };
 }
