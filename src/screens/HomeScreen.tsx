@@ -20,6 +20,7 @@ import type { FeedVideo, Post, Story } from "@/data/mockData";
 import {
   useDiscoverFeed,
   useDiscoverStories,
+  refreshDiscover,
   type DiscoverPost,
 } from "@/lib/discoverFeed";
 import { motion } from "framer-motion";
