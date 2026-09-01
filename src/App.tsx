@@ -82,10 +82,12 @@ const App = () => {
       }
     });
     if (isAuthenticated()) {
+      loadProfileOverrides();
       void revalidateStoredSession().then((valid) => {
         if (mounted && !valid) setAuthed(false);
       });
     }
+
     return () => {
       mounted = false;
       unsubscribe();
