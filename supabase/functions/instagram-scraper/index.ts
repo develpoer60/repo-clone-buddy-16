@@ -1306,14 +1306,22 @@ async function buildForUsername(username: string, pages = 4) {
   // and the real value from another, which made counts look random.
   const clipsData = successfulFallbacks.find((result) => result.source === "clipssaver")?.data;
   const wigData = successfulFallbacks.find((result) => result.source === "wig")?.data;
-  const allItems = mergeItemsByCode([
+  const mergedItems = mergeItemsByCode([
     // ClipsSaver is authoritative for the cloned reel's public metrics and its
     // directly playable MP4. Other providers only fill fields it omitted.
     ...(clipsData?.items || []),
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...(wigData?.items || []),
-  ]).slice(0, requestedItemCount);
+  ]);
+  // Sort newest-first BEFORE trimming. Previously the list was cut in provider
+  // order, so a freshly uploaded post that only one provider returned (or that
+  // came back late in ClipsSaver's list) was dropped and never cloned.
+  if (mergedItems.length && mergedItems.every((x: any) => Number(x?.takenAt) > 0)) {
+    mergedItems.sort((a: any, b: any) => Number(b.takenAt) - Number(a.takenAt));
+  }
+  const allItems = mergedItems.slice(0, requestedItemCount);
+
 
   // Some providers omit playCount / like / comment counts, so items can come
   // back with 0. Backfill the REAL values by shortcode from any provider that
