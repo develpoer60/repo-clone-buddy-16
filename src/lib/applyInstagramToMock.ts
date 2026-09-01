@@ -55,8 +55,13 @@ export async function cloneInstagramAccount(
 
     merged.push(item);
   }
-  merged.sort((a, b) => (Number((b as any).takenAt) || 0) - (Number((a as any).takenAt) || 0));
+  // Only reorder when EVERY item has a real timestamp. Mixed/missing values
+  // pushed brand-new posts to the bottom, where the slice below removed them.
+  if (merged.length && merged.every((m: any) => Number(m?.takenAt) > 0)) {
+    merged.sort((a, b) => (Number((b as any).takenAt) || 0) - (Number((a as any).takenAt) || 0));
+  }
   const combined = merged.slice(0, MAX_REELS);
+
   const postItems: PostItem[] = combined.map((m) => ({
     thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
     // Keep video on its direct CDN URL. Sending every byte-range request through
