@@ -8,7 +8,7 @@ import AnalyticsTracker from "@/components/AnalyticsTracker";
 import SplashScreen from "@/components/SplashScreen";
 import LoginScreen from "@/screens/LoginScreen";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
-import { isAuthenticated, subscribeAuthChanges, validateStoredSession } from "@/lib/auth";
+import { isAuthenticated, subscribeAuthChanges, revalidateStoredSession } from "@/lib/auth";
 import { isInTelegram, initTelegramApp } from "@/lib/telegram";
 import KeyGuard from "@/components/KeyGuard";
 import LoadingRing from "@/components/LoadingRing";
