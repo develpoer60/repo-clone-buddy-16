@@ -193,12 +193,21 @@ const ReelInsightsScreen = () => {
   const [editShares, setEditShares] = useState(ins?.shares ?? 2);
   const [editSaves, setEditSaves] = useState(ins?.saves ?? 8);
   const [editReposts, setEditReposts] = useState(ins?.reposts ?? 0);
+  // A saved 0% is a legitimate edit (Non-followers = 100%), so only fall back
+  // to the default when no numeric value was ever stored.
   const [editFollowerPct, setEditFollowerPct] = useState(
-    ins?.followerViewsPct && ins.followerViewsPct > 0 ? ins.followerViewsPct : 36
+    Number.isFinite(savedOverride?.followerViewsPct as number)
+      ? Number(savedOverride!.followerViewsPct)
+      : Number.isFinite(ins?.followerViewsPct as number) && (ins!.followerViewsPct > 0 || savedOverride != null)
+        ? Number(ins!.followerViewsPct)
+        : 36
   );
   const [editGenderMale, setEditGenderMale] = useState(
-    ins?.genderMale && ins.genderMale > 0 ? ins.genderMale : 56
+    Number.isFinite(savedOverride?.genderMale as number)
+      ? Number(savedOverride!.genderMale)
+      : ins?.genderMale && ins.genderMale > 0 ? ins.genderMale : 56
   );
+
   const [editViewRate, setEditViewRate] = useState(ins?.viewRatePast3Sec ?? 42);
   const [editStartDate, setEditStartDate] = useState(post?.graphStartDate || ins?.viewsOverTime?.[0]?.day || "23 Jan");
   const [editDisplayDate, setEditDisplayDate] = useState((post as any)?.displayDate || post?.graphStartDate || "5 February");
