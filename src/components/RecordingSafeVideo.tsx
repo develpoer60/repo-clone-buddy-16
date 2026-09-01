@@ -42,6 +42,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
     const videoFrameRef = useRef<number | null>(null);
     const lastDrawRef = useRef(0);
     const visibleRef = useRef(true);
+    const hasFrameRef = useRef(false);
     const [canvasMirror, setCanvasMirror] = useState(() => needsCanvasMirror(recorderMode));
     const [hasFrame, setHasFrame] = useState(false);
     const [activeSrc, setActiveSrc] = useState(props.src);
@@ -110,7 +111,10 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
           if (ctx) {
             ctx.drawImage(video, 0, 0, w, h);
             lastDrawRef.current = now;
-            if (!hasFrame) setHasFrame(true);
+            if (!hasFrameRef.current) {
+              hasFrameRef.current = true;
+              setHasFrame(true);
+            }
           }
         } catch {
           // If a provider blocks canvas drawing, fall back to the native video.
@@ -124,7 +128,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       if (active) {
         scheduleFrame(drawFrame);
       }
-    }, [canvasMirror, hasFrame, scheduleFrame]);
+    }, [canvasMirror, scheduleFrame]);
 
     const startMirror = useCallback(() => {
       if (!canvasMirror) return;
@@ -203,6 +207,7 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       stopMirror();
       ctxRef.current = null;
       lastDrawRef.current = 0;
+      hasFrameRef.current = false;
       setHasFrame(false);
       if (canvasMirror) startMirror();
     }, [props.src, canvasMirror, startMirror, stopMirror]);

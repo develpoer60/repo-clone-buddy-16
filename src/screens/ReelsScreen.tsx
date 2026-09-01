@@ -586,26 +586,28 @@ const ReelsScreen = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // Snap scroll handler - detect which reel is currently visible
+  // Track the reel that actually occupies the viewport. Using scrollTop divided
+  // by the container height drifted because reel cards are shorter than the
+  // viewport (bottom navigation), causing the wrong video to play while swiping.
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    let ticking = false;
-    const handleScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const scrollTop = container.scrollTop;
-        const height = container.clientHeight;
-        const newIndex = Math.round(scrollTop / height);
-        setActiveIndex(newIndex);
-        ticking = false;
-      });
-    };
+    const cards = Array.from(container.querySelectorAll<HTMLElement>("[data-reel-index]"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const index = Number((visible.target as HTMLElement).dataset.reelIndex);
+        if (Number.isFinite(index)) setActiveIndex(index);
+      },
+      { root: container, threshold: [0.45, 0.6, 0.75] }
+    );
 
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
   }, [allReels.length]);
 
   return (
@@ -639,7 +641,6 @@ const ReelsScreen = () => {
         style={{
           scrollSnapType: "y mandatory",
           WebkitOverflowScrolling: "touch",
-          scrollBehavior: "smooth",
         }}
       >
         {discoverLoading && allReels.length === 0 && (
@@ -650,6 +651,7 @@ const ReelsScreen = () => {
         {allReels.map((reel, index) => (
           <div
             key={reel.id}
+            data-reel-index={index}
             className="w-full"
             style={{
               height: "calc(100vh - 56px)",
@@ -660,7 +662,7 @@ const ReelsScreen = () => {
             <ReelCard
               reel={reel}
               isActive={index === activeIndex}
-              isNear={Math.abs(index - activeIndex) <= 2}
+              isNear={Math.abs(index - activeIndex) <= 1}
               muted={muted}
               onToggleMute={() => setMuted((m) => !m)}
             />

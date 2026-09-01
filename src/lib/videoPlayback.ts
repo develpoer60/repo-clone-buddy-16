@@ -46,6 +46,7 @@ export function startPlayback(
   { muted = true, restart = false }: PlayOptions = {}
 ): () => void {
   let cancelled = false;
+  let attempting = false;
   let removeGesture: (() => void) | null = null;
 
   const cleanupListeners = () => {
@@ -55,7 +56,8 @@ export function startPlayback(
   };
 
   async function attempt() {
-    if (cancelled) return;
+    if (cancelled || attempting) return;
+    attempting = true;
     try {
       video.muted = muted;
       if (!muted) video.volume = 1;
@@ -83,6 +85,8 @@ export function startPlayback(
           /* retry on readiness events below */
         }
       }
+    } finally {
+      attempting = false;
     }
   }
 
