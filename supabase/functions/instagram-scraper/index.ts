@@ -233,6 +233,22 @@ const firstNumber = (...values: unknown[]) => {
   return 0;
 };
 
+/**
+ * Providers return `taken_at` in seconds, milliseconds or microseconds.
+ * Mixing units broke newest-first sorting after merging sources, so the newest
+ * posts of an account could be pushed out of the result window entirely.
+ * Always normalise to milliseconds.
+ */
+const toMs = (value: unknown): number => {
+  const n = parseMetricNumber(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (n > 1e14) return Math.round(n / 1000); // microseconds
+  if (n > 1e11) return Math.round(n); // already ms
+  return Math.round(n * 1000); // seconds
+};
+
+
+
 const asObj = (v: unknown): Record<string, any> =>
   v && typeof v === "object" ? v as Record<string, any> : {};
 
