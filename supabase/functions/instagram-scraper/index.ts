@@ -310,7 +310,7 @@ function normalizeItem(p: PrimaryPost) {
     likes,
     comments: Number(p.comments || 0),
     shares: firstNumber((p as any).shares, (p as any).share_count),
-    takenAt: Number(p.taken_at || 0),
+    takenAt: toMs(p.taken_at),
     isVideo,
     width: Number(p.width || 0),
     height: Number(p.height || 0),
@@ -405,7 +405,7 @@ function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
   const likes = firstNumber(n.like_count, n.likes, n.edge_media_preview_like?.count);
   const views = firstNumber(n.play_count, n.view_count, n.video_view_count, n.ig_play_count, n.plays, n.views);
   const code = firstString(n.code, n.shortcode, n.short_code, n.pk, n.id, `rapid_${idx}`);
-  const takenAt = firstNumber(n.taken_at, n.taken_at_timestamp, n.device_timestamp, n.created_at);
+  const takenAt = toMs(firstNumber(n.taken_at, n.taken_at_timestamp, n.device_timestamp, n.created_at));
   return {
     id: String(firstString(n.id, n.pk, code)),
     code: String(code),
@@ -711,7 +711,7 @@ async function legacyFallback(username: string) {
       likes,
       comments: Number(p.comments || 0),
       shares: 0,
-      takenAt: Number(p.taken_at || 0),
+      takenAt: toMs(p.taken_at),
       isVideo,
       width: 0,
       height: 0,
@@ -812,7 +812,7 @@ function clipsReelItem(r: any, idx: number) {
     likes,
     comments: firstNumber(r.commentCount, r.comment_count),
     shares: firstNumber(r.shareCount, r.share_count, r.shares),
-    takenAt: firstNumber(r.createdAt, r.created_at, r.taken_at) * 1000,
+    takenAt: toMs(firstNumber(r.createdAt, r.created_at, r.taken_at)),
     isVideo: true,
     width: Number(r.dimensions?.width || 0),
     height: Number(r.dimensions?.height || 0),
@@ -842,7 +842,7 @@ function clipsPostItem(node: any, idx: number) {
     likes,
     comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
     shares: firstNumber(n.share_count, n.shares),
-    takenAt: firstNumber(n.taken_at_timestamp, n.taken_at) * 1000,
+    takenAt: toMs(firstNumber(n.taken_at_timestamp, n.taken_at)),
     isVideo,
     width: Number(n.dimensions?.width || 0),
     height: Number(n.dimensions?.height || 0),
@@ -1021,7 +1021,7 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
     likes,
     comments: firstNumber(m.comments, m.comment_count),
     shares: firstNumber(p.statistics?.shareCount, p.shareCount, p.shares),
-    takenAt: firstNumber(m.taken_at) * 1000,
+    takenAt: toMs(firstNumber(m.taken_at)),
     isVideo,
     width: Number(m.width || 0),
     height: Number(m.height || 0),
@@ -1126,7 +1126,7 @@ function zylaItem(p: any, idx: number) {
     likes: firstNumber(p.statistics?.likeCount),
     comments: firstNumber(p.statistics?.commentCount),
     shares: firstNumber(m.shares, m.shareCount, m.share_count),
-    takenAt: firstNumber(p.createdAt) * 1000,
+    takenAt: toMs(firstNumber(p.createdAt)),
     isVideo,
     width: Number(first.width || 0),
     height: Number(first.height || 0),
@@ -1210,7 +1210,7 @@ function alphaItem(m: any, idx: number) {
     likes: firstNumber(m.likes),
     comments: firstNumber(m.comments),
     shares: 0,
-    takenAt: firstNumber(m.takenAt) * 1000,
+    takenAt: toMs(firstNumber(m.takenAt)),
     isVideo,
     width: Number(m.width || 0),
     height: Number(m.height || 0),
