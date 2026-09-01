@@ -190,6 +190,45 @@ export async function validateStoredSession(): Promise<boolean> {
     }
 }
 
+/**
+ * Background revalidation used at app startup.
+ * Network/timeout failures keep the user logged in (returns true);
+ * only an explicit server "invalid" response signs them out.
+ */
+export async function revalidateStoredSession(): Promise<boolean> {
+    const session = getAuthSession();
+    if (!session?.key || !session.deviceFingerprint) return false;
+    try {
+        const result = await fetch(getEdgeFunctionUrl("check-key-status"), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                apikey: SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({
+                key: session.key,
+                deviceFingerprint: session.deviceFingerprint,
+            }),
+            signal: AbortSignal.timeout(10000),
+        });
+        if (!result.ok) {
+            // Server/edge errors (5xx, 429) must not log the user out.
+            if (result.status >= 500 || result.status === 429) return true;
+        }
+        const data = await result.json().catch(() => ({}));
+        if (result.ok && data?.valid === true) return true;
+        if (result.ok || result.status === 401 || result.status === 403 || result.status === 404) {
+            clearAuthSession();
+            return false;
+        }
+        return true;
+    } catch {
+        // Offline / timeout — stay logged in.
+        return true;
+    }
+}
+
+
 // ==================== TELEGRAM ALERT ====================
 
 export async function sendTelegramAlert(opts: { action: string; username?: string }) {
