@@ -15,7 +15,7 @@ const SplashScreen = ({ onFinish }: { onFinish: () => void }) => {
     const timer = setTimeout(() => {
       setVisible(false);
       onFinishRef.current();
-    }, 1500);
+    }, 800);
     return () => clearTimeout(timer);
   }, []);
 
