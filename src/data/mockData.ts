@@ -10,6 +10,7 @@ export interface Story {
   storyNote?: string;
   /** Optional real clip played inside the story viewer. */
   videoUrl?: string;
+  videoFallbackUrl?: string;
   poster?: string;
 }
 

@@ -48,7 +48,10 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
     if (!post.videoUrl || !media || !video) return;
     let cancel: (() => void) | undefined;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) cancel = startPlayback(video, { muted: true });
+      if (entry?.isIntersecting) {
+        cancel?.();
+        cancel = startPlayback(video, { muted: true });
+      }
       else {
         cancel?.();
         cancel = undefined;
