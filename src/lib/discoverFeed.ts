@@ -143,7 +143,7 @@ function extractAccount(
       profile,
       caption: m.caption || "",
       thumbnail: thumb,
-      videoUrl: m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : undefined,
+      videoUrl: m.videoUrl || undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
       shares: Math.max(0, Number(m.shares) || 0),
@@ -155,7 +155,7 @@ function extractAccount(
   });
 
   (d.reels ?? []).forEach((m: any, idx: number) => {
-    const videoUrl = m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : "";
+    const videoUrl = m.videoUrl || "";
     if (!videoUrl) return;
     const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";
     const likes = Math.max(0, Number(m.likes) || 0);
