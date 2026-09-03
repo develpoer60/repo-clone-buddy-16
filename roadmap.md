@@ -3,4 +3,4 @@
 - [x] Reduce clone response latency and deploy scraper
 - [x] Optimize active/adjacent video playback and fallback behavior
 - [x] Render Home video posts correctly and improve story preloading
-- [ ] Validate build, runtime, and mobile playback flows
+- [x] Validate build, runtime, and mobile playback flows
