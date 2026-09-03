@@ -1,42 +1,41 @@
+# Fast media loading and accurate clone data
+
 ## Goal
-APK / website pe seedha popup aaye → user plan choose kare (1/7/30 day) → Razorpay payment kare → key auto-generate ho → app turant unlock ho. Telegram bot ki zarurat nahi.
+Make videos, posts, story avatars/clips, and cloned profiles appear quickly and play smoothly, while preserving the real public engagement numbers returned for each Instagram media item.
 
-## Current Flow (problem)
-- APK/website kholo → LoginScreen ("Enter key") dikhta hai
-- Key kaha se aaye? User confused — sirf Telegram `/buy` se aati hai
-- Telegram nahi use kar raha to stuck
+## Implementation
 
-## New Flow (target)
-1. LoginScreen pe ek bada button: **"🔑 Get New Access Key — ₹100"**
-2. Click → `PaymentModal` popup khulta hai (app ke upar hi, redirect nahi)
-3. Modal me 3 plan cards: 1 day ₹100 / 7 day ₹500 / 30 day ₹1000
-4. User phone number daalta hai (mandatory — matching ke liye)
-5. Plan select → Razorpay checkout open (same Razorpay Payment Button, ya `checkout.js`)
-6. Payment success ke baad modal automatic poll karta hai (har 3 sec) → key milte hi app me login ho jaata hai
-7. Manual "I already paid" button bhi rahega backup ke liye
+### 1. Repair scraper normalization and metric matching
+- Fix provider normalizers that currently reference undefined variables when reading share counts.
+- Normalize views, plays, likes, comments, shares, and reposts from all known provider field variants, including nested statistics fields.
+- Match the same media across providers using normalized shortcode first, then stable ID fallback, so counts and playable URLs enrich the correct reel instead of another item.
+- Preserve legitimate zero values and never generate fake counts. If Instagram/public providers do not expose a private metric such as saves, shares, or reposts, show zero rather than inventing it.
+- Sort every mixed result newest-first even when some timestamps are missing, without dropping newly uploaded posts.
 
-## Technical Bits
-- **New component:** `src/components/PaymentModal.tsx` — Dialog/Sheet with plan cards + phone input + Razorpay button
-- **LoginScreen update:** "Buy key" button add karo jo modal khole
-- **Identifier:** Telegram chat_id ki jagah **phone number** use hoga. `payment_user_links` table me already `phone` column hai — wahi reuse karenge but `telegram_chat_id` nullable kar denge (ya dummy value "web_<fingerprint>")
-- **Webhook update:** `razorpay-webhook` me jab chat_id na ho but phone match ho jaaye → key generate karo aur `access_keys` row me `telegram_chat_id = null` rakh do (no Telegram message bheji jayegi, bas key DB me save)
-- **New edge function:** `claim-key-by-phone` — phone number leke uska latest active key return karta hai. Modal polls this.
-- **DB migration:** `access_keys.telegram_chat_id` already nullable hai (good). `payment_user_links.telegram_chat_id` ko nullable banayein.
-- **3 plans ke liye Razorpay Buttons:** abhi sirf 1-day ka button bana hai (`pl_Szngac4ikm4EcE`). 7-day aur 30-day ke liye user ko Razorpay dashboard pe naye Payment Buttons banane padenge.
+### 2. Reduce clone waiting time
+- Run usable providers concurrently and stop making a successful clone wait for slow optional enrichment.
+- Return the fastest complete media/profile result, enriched with already-resolved provider data; keep strict time limits on slow fallbacks.
+- Request enough media in one clone call and keep the short server cache so repeat clones open quickly.
+- Deploy and verify the updated backend function.
 
-## Files to Create/Edit
-1. `src/components/PaymentModal.tsx` (NEW) — popup with plans + phone + Razorpay
-2. `src/screens/LoginScreen.tsx` (EDIT) — add "Buy key" button → opens modal
-3. `supabase/functions/claim-key-by-phone/index.ts` (NEW) — polling endpoint
-4. `supabase/functions/razorpay-webhook/index.ts` (EDIT) — generate key even without chat_id (web flow)
-5. Migration — payment_user_links.telegram_chat_id nullable
+### 3. Make video playback responsive
+- Prevent video components from reloading merely because mute state changes.
+- Keep only the active video playing, preload one adjacent video, and release farther decoders to avoid mobile resource congestion.
+- Use direct playable video URLs first and switch to the proxy fallback only after a real media error.
+- Avoid expensive always-on canvas work for profile thumbnails and use image posters whenever available.
+- Correct active-reel detection and stable keys so scrolling does not restart the wrong video.
 
-## What user needs to do
-- Razorpay dashboard pe 7-day (₹500) aur 30-day (₹1000) ke 2 naye Payment Buttons banaye, button IDs share kare
-- (Optional) APK ko rebuild kare new website link se
+### 4. Improve Home stories and feed
+- Keep cached story avatars/posters visible immediately while signed video URLs refresh in the background.
+- Warm the selected story and next story without preloading the whole story bar.
+- Ensure video posts render as videos on Home instead of static post images, with a poster shown until the first frame is ready.
+- Remove synthetic Home/Reels engagement values and pass through actual scraped shares/reposts where available.
 
-## Out of Scope
-- Telegram bot flow chhedna nahi — `/buy` waise hi kaam karega
-- SMM cross-credit fix already lag chuka hai
+### 5. Validate
+- Run focused tests/build checks for metric normalization, merge ordering, and timestamp handling.
+- Exercise Home, stories, profile clone, profile reel scrolling, and reel detail playback in the mobile-sized preview.
+- Confirm no runtime/build errors and verify that failed direct media URLs correctly switch to fallback playback.
 
-Confirm karo to implementation start karu.
+## Technical notes
+- Changes will stay within the existing React app and Lovable Cloud scraper function.
+- Exact public views/likes/comments can only be as accurate as Instagram’s public/provider response. Private or unavailable metrics will not be fabricated.
