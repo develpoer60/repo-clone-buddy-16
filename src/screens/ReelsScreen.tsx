@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import {
   Heart,
   MessageCircle,
@@ -171,13 +171,12 @@ const ReelCard = ({
     // Warm the buffer of adjacent reels so the next swipe plays immediately.
     if (isNear) {
       try {
-        vid.preload = "auto";
-        if (vid.readyState === 0) vid.load();
+        vid.preload = "metadata";
       } catch {
         /* ignore */
       }
     }
-  }, [isActive, isNear, muted]);
+  }, [isActive, isNear]);
 
   // Keep the live element in sync when the user toggles sound.
   useEffect(() => {
@@ -512,39 +511,39 @@ const ReelsScreen = () => {
   const { reels: discoverReels, loading: discoverLoading } = useDiscoverReels();
 
   // Also load home feed videos and convert to reel format
-  const feedVideoReels: Reel[] = loadFeedVideos().map((v) => ({
+  const feedVideoReels: Reel[] = useMemo(() => loadFeedVideos().map((v) => ({
     id: `feed_${v.id}`,
     user: v.username,
     avatar: v.avatar,
     caption: v.caption,
     likes: v.likes,
     comments: v.comments,
-    shares: 0,
-    image: "",
+    shares: v.shares ?? 0,
+    image: v.poster ?? "",
     audio: `Original audio · ${v.username}`,
     videoUrl: v.videoUrl,
-  }));
+  })), []);
 
-  const discoverAsReels: Reel[] = discoverReels.map((r) => ({
+  const discoverAsReels: Reel[] = useMemo(() => discoverReels.map((r) => ({
     id: r.id,
     user: r.profile.username,
     avatar: r.profile.avatar,
     caption: r.caption,
     likes: r.likes,
     comments: r.comments,
-    shares: Math.max(0, Math.round(r.likes * 0.05)),
+    shares: r.shares,
     image: r.thumbnail,
     audio: `Original audio · ${r.profile.username}`,
     videoUrl: r.videoUrl,
     isVerified: r.profile.isVerified,
-  }));
+  })), [discoverReels]);
 
-  const allReels = [
+  const allReels = useMemo(() => [
     ...feedVideoReels,
     ...customReels,
     ...discoverAsReels,
     ...(discoverAsReels.length === 0 ? defaultReels : []),
-  ];
+  ], [feedVideoReels, customReels, discoverAsReels]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   // Audio ON by default; browsers that block it fall back to muted autoplay
@@ -662,7 +661,7 @@ const ReelsScreen = () => {
             <ReelCard
               reel={reel}
               isActive={index === activeIndex}
-              isNear={Math.abs(index - activeIndex) <= 1}
+              isNear={index === activeIndex + 1}
               muted={muted}
               onToggleMute={() => setMuted((m) => !m)}
             />

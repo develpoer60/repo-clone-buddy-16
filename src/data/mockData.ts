@@ -601,6 +601,9 @@ export interface FeedVideo {
   caption: string;
   likes: number;
   comments: number;
+  shares?: number;
+  reposts?: number;
+  poster?: string;
   timeAgo: string;
   isVerified?: boolean;
 }

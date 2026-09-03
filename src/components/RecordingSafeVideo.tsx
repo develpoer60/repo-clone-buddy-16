@@ -209,8 +209,12 @@ const RecordingSafeVideo = forwardRef<HTMLVideoElement, RecordingSafeVideoProps>
       lastDrawRef.current = 0;
       hasFrameRef.current = false;
       setHasFrame(false);
+    }, [props.src, stopMirror]);
+
+    useEffect(() => {
       if (canvasMirror) startMirror();
-    }, [props.src, canvasMirror, startMirror, stopMirror]);
+      else stopMirror();
+    }, [canvasMirror, startMirror, stopMirror]);
 
     const hasPositionClass = /\b(absolute|fixed|relative|sticky)\b/.test(className || "");
     const objectFit = style?.objectFit || (/(^|\s)object-contain(\s|$)/.test(className || "") ? "contain" : "cover");

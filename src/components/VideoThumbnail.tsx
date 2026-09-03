@@ -156,8 +156,7 @@ const VideoThumbnail = ({ videoUrl, fallbackThumbnail, altThumbnails, className 
           muted
           playsInline
           preload="metadata"
-          crossOrigin="anonymous"
-          recorderMode="always"
+          recorderMode="off"
           onLoadedData={() => {
             const v = videoRef.current;
             if (!v) return;

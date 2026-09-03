@@ -45,6 +45,8 @@ export interface DiscoverPost {
   videoUrl?: string;
   likes: number;
   comments: number;
+  shares: number;
+  reposts: number;
   views: number;
   takenAt: number;
   timeAgo: string;
@@ -91,12 +93,6 @@ const dailySeed = (): number => {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 };
 
-const synthViews = (likes: number, seed: number): number => {
-  if (likes <= 0) return 1200 + (seed % 800);
-  const mult = 8 + (seed % 7);
-  return Math.round(likes * mult);
-};
-
 // Run at most N background scrapes at once so user-initiated clones are never
 // starved by the browser's per-origin connection limit.
 async function mapLimit<T, R>(
@@ -141,7 +137,7 @@ function extractAccount(
     if (!thumb) return;
     const likes = Math.max(0, Number(m.likes) || 0);
     const rawViews = Math.max(0, Number(m.views) || 0);
-    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 31 + idx);
+    const views = rawViews;
     posts.push({
       id: `${profile.username}_p_${m.id || m.code || idx}`,
       profile,
@@ -150,6 +146,8 @@ function extractAccount(
       videoUrl: m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
+      shares: Math.max(0, Number(m.shares) || 0),
+      reposts: Math.max(0, Number(m.reposts) || 0),
       views,
       takenAt: Number(m.takenAt) || 0,
       timeAgo: timeAgo(Number(m.takenAt) || 0),
@@ -162,7 +160,7 @@ function extractAccount(
     const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";
     const likes = Math.max(0, Number(m.likes) || 0);
     const rawViews = Math.max(0, Number(m.views) || 0);
-    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 53 + idx);
+    const views = rawViews;
     reels.push({
       id: `${profile.username}_r_${m.id || m.code || idx}`,
       profile,
@@ -171,6 +169,8 @@ function extractAccount(
       videoUrl,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
+      shares: Math.max(0, Number(m.shares) || 0),
+      reposts: Math.max(0, Number(m.reposts) || 0),
       views,
       takenAt: Number(m.takenAt) || 0,
       timeAgo: timeAgo(Number(m.takenAt) || 0),

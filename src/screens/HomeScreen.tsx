@@ -183,6 +183,8 @@ const HomeScreen = () => {
         caption: p.caption,
         likes: p.likes,
         comments: p.comments,
+        shares: p.shares,
+        reposts: p.reposts,
         timeAgo: p.timeAgo,
         isVerified: p.profile.isVerified,
         videoUrl: p.videoUrl,
@@ -213,7 +215,7 @@ const HomeScreen = () => {
     if (stories[index].isOwn) return;
     setStoryIndex(index);
     setStoryViewerOpen(true);
-  }, []);
+  }, [stories]);
 
   // Handle video upload from device
   const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
