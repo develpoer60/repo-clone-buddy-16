@@ -27,6 +27,7 @@ export interface Post {
   isVerified?: boolean;
   location?: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   isVideo?: boolean;
   reposts?: number;
   shares?: number;
@@ -596,6 +597,7 @@ export const findMockAccount = (username: string): MockAccount | null => {
 export interface FeedVideo {
   id: string;
   videoUrl: string;
+  videoFallbackUrl?: string;
   username: string;
   avatar: string;
   caption: string;

@@ -179,6 +179,7 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
             <RecordingSafeVideo
               ref={videoRef}
               src={post.videoUrl}
+              fallbackSrc={post.videoFallbackUrl}
               poster={post.image}
               className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
               muted

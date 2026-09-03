@@ -43,6 +43,7 @@ export interface DiscoverPost {
   caption: string;
   thumbnail: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   likes: number;
   comments: number;
   shares: number;
@@ -144,6 +145,7 @@ function extractAccount(
       caption: m.caption || "",
       thumbnail: thumb,
       videoUrl: m.videoUrl || undefined,
+      videoFallbackUrl: m.videoUrl ? proxyIgImage(m.videoUrl) : undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
       shares: Math.max(0, Number(m.shares) || 0),
@@ -167,6 +169,7 @@ function extractAccount(
       caption: m.caption || "",
       thumbnail: thumb,
       videoUrl,
+      videoFallbackUrl: proxyIgImage(videoUrl) || undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
       shares: Math.max(0, Number(m.shares) || 0),
@@ -384,6 +387,7 @@ export interface DiscoverStory {
   isVerified?: boolean;
   /** A real reel clip from this account, played (with audio) in the story viewer. */
   videoUrl?: string;
+  videoFallbackUrl?: string;
   poster?: string;
 }
 
@@ -411,16 +415,17 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   cache.reels.forEach((r) => collect(r.profile));
 
   // Attach a real video clip per account so stories actually play something.
-  const attach = (username: string, videoUrl?: string, poster?: string) => {
+  const attach = (username: string, videoUrl?: string, poster?: string, videoFallbackUrl?: string) => {
     if (!videoUrl) return;
     const entry = byUser.get(username.toLowerCase());
     if (entry && !entry.videoUrl) {
       entry.videoUrl = videoUrl;
+      entry.videoFallbackUrl = videoFallbackUrl;
       entry.poster = poster;
     }
   };
-  cache.reels.forEach((r) => attach(r.profile.username, r.videoUrl, r.thumbnail));
-  cache.posts.forEach((p) => attach(p.profile.username, p.videoUrl, p.thumbnail));
+  cache.reels.forEach((r) => attach(r.profile.username, r.videoUrl, r.thumbnail, r.videoFallbackUrl));
+  cache.posts.forEach((p) => attach(p.profile.username, p.videoUrl, p.thumbnail, p.videoFallbackUrl));
 
   // Preserve curated order when possible
   const orderIdx = new Map(
@@ -452,7 +457,7 @@ export function useDiscoverStories() {
           // Signed CDN clip URLs expire; keeping them makes the story viewer
           // spin forever. Show the avatar-only story instead until refresh.
           all = (parsed?.stories ?? []).map((s) =>
-            stale ? { ...s, videoUrl: undefined } : s,
+            stale ? { ...s, videoUrl: undefined, videoFallbackUrl: undefined } : s,
           );
         }
       } catch {}

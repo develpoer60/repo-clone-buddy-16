@@ -156,6 +156,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             key={story.id}
             ref={videoRef}
             src={story.videoUrl}
+            fallbackSrc={story.videoFallbackUrl}
             poster={story.poster}
             className="h-full w-full object-cover"
             playsInline

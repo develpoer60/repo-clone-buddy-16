@@ -167,6 +167,7 @@ const HomeScreen = () => {
         avatar: s.avatar,
         hasStory: true,
         videoUrl: s.videoUrl,
+        videoFallbackUrl: s.videoFallbackUrl,
         poster: s.poster,
       })),
     );
@@ -188,6 +189,7 @@ const HomeScreen = () => {
         timeAgo: p.timeAgo,
         isVerified: p.profile.isVerified,
         videoUrl: p.videoUrl,
+        videoFallbackUrl: p.videoFallbackUrl,
         isVideo: !!p.videoUrl,
       })),
     [discoverPosts]
