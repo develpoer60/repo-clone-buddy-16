@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Heart, MessageCircle, Bookmark, MoreHorizontal } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import InstagramShareIcon from "@/components/icons/InstagramShareIcon";
@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import { trackEvent } from "@/lib/analytics";
+import RecordingSafeVideo from "@/components/RecordingSafeVideo";
+import { startPlayback, stopPlayback } from "@/lib/videoPlayback";
 
 interface PostCardProps {
   post: Post;
@@ -24,10 +26,10 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
   const [likeCount, setLikeCount] = useState(post.likes);
   const [commentCount, setCommentCount] = useState(post.comments);
   const [repostCount, setRepostCount] = useState(
-    post.reposts ?? Math.max(1, Math.round(post.likes * 0.006))
+    post.reposts ?? 0
   );
   const [shareCount, setShareCount] = useState(
-    post.shares ?? Math.max(1, Math.round(post.likes * 0.028))
+    post.shares ?? 0
   );
   const [username, setUsername] = useState(post.username);
   const [caption, setCaption] = useState(post.caption);
@@ -37,6 +39,31 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
   const [expanded, setExpanded] = useState(false);
   const [likeAnimating, setLikeAnimating] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const media = mediaRef.current;
+    const video = videoRef.current;
+    if (!post.videoUrl || !media || !video) return;
+    let cancel: (() => void) | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        cancel?.();
+        cancel = startPlayback(video, { muted: true });
+      }
+      else {
+        cancel?.();
+        cancel = undefined;
+        stopPlayback(video);
+      }
+    }, { rootMargin: "200px 0px", threshold: 0.35 });
+    observer.observe(media);
+    return () => {
+      cancel?.();
+      observer.disconnect();
+    };
+  }, [post.videoUrl]);
 
   // Long-press edit state
   const [editField, setEditField] = useState<string | null>(null);
@@ -149,18 +176,34 @@ const PostCard = ({ post, priority = false }: PostCardProps) => {
         </div>
 
         {/* Image with shimmer loading */}
-        <div className="relative select-none" onDoubleClick={handleDoubleTap}>
+        <div ref={mediaRef} className="relative select-none" onDoubleClick={handleDoubleTap}>
           {!imgLoaded && <div className="w-full aspect-square shimmer" />}
-          <img
-            src={post.image}
-            alt="Post"
-            className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "low"}
-            decoding="async"
-            onLoad={() => setImgLoaded(true)}
-            onError={() => setImgLoaded(true)}
-          />
+          {post.videoUrl ? (
+            <RecordingSafeVideo
+              ref={videoRef}
+              src={post.videoUrl}
+              fallbackSrc={post.videoFallbackUrl}
+              poster={post.image}
+              className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
+              muted
+              loop
+              playsInline
+              preload={priority ? "auto" : "metadata"}
+              onLoadedData={() => setImgLoaded(true)}
+              onError={() => setImgLoaded(true)}
+            />
+          ) : (
+            <img
+              src={post.image}
+              alt="Post"
+              className={cn("w-full aspect-square object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0 absolute inset-0")}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "low"}
+              decoding="async"
+              onLoad={() => setImgLoaded(true)}
+              onError={() => setImgLoaded(true)}
+            />
+          )}
           <AnimatePresence>
             {showHeart && (
               <motion.div

@@ -61,7 +61,7 @@ const VideoFeedCard = ({ video, onEdit }: VideoFeedCardProps) => {
                     } catch { /* ignore */ }
                 }
             },
-            { rootMargin: "600px 0px", threshold: 0 }
+            { rootMargin: "200px 0px", threshold: 0 }
         );
 
         const observer = new IntersectionObserver(

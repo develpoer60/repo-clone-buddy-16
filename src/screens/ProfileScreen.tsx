@@ -183,12 +183,12 @@ const ProfileScreen = () => {
           };
         });
     }
-    return account.posts.map((post, i) => ({
+    return account.posts.map((post) => ({
       image: getThumb(post),
       videoUrl: post.videoUrl,
       isReel: !!post.videoUrl,
-      views: [93, 37, 764, 1200, 458, 89, 234, 567, 123][i] || Math.floor(Math.random() * 500 + 50),
-      likes: Math.floor(Math.random() * 500 + 100),
+      views: 0,
+      likes: 0,
     }));
   }, [account.posts, isJust4abhii, reelsData]);
 

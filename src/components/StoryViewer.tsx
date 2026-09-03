@@ -19,6 +19,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const preloadRef = useRef<HTMLVideoElement | null>(null);
   const [failedIds, setFailedIds] = useState<string[]>([]);
   const story = stories[currentIndex];
   // A dead CDN clip must fall back to the image story instead of spinning.
@@ -37,7 +38,13 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
   useEffect(() => {
     const next = stories[currentIndex + 1]?.videoUrl;
     if (!next) return;
+    const previous = preloadRef.current;
+    if (previous) {
+      previous.removeAttribute("src");
+      try { previous.load(); } catch { /* ignore */ }
+    }
     const v = document.createElement("video");
+    preloadRef.current = v;
     v.preload = "auto";
     v.muted = true;
     v.src = next;
@@ -45,6 +52,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
       v.load();
     } catch { /* ignore */ }
     return () => {
+      if (preloadRef.current === v) preloadRef.current = null;
       v.removeAttribute("src");
       try { v.load(); } catch { /* ignore */ }
     };
@@ -148,6 +156,7 @@ const StoryViewer = ({ stories, initialIndex, onClose }: StoryViewerProps) => {
             key={story.id}
             ref={videoRef}
             src={story.videoUrl}
+            fallbackSrc={story.videoFallbackUrl}
             poster={story.poster}
             className="h-full w-full object-cover"
             playsInline

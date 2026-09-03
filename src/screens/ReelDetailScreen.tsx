@@ -137,13 +137,12 @@ const ProfileReelCard = ({
     // Warm the buffer of adjacent reels so the next swipe plays immediately.
     if (isNear) {
       try {
-        vid.preload = "auto";
-        if (vid.readyState === 0) vid.load();
+        vid.preload = "metadata";
       } catch {
         /* ignore */
       }
     }
-  }, [isActive, isNear, muted]);
+  }, [isActive, isNear]);
 
   const handleTap = () => {
     const now = Date.now();
@@ -166,13 +165,11 @@ const ProfileReelCard = ({
       try {
         video.pause();
         video.muted = true;
-        video.removeAttribute("src");
-        video.load();
       } catch {
         // Best-effort media teardown for Android WebView screen recorders.
       }
     }
-    window.setTimeout(() => onNavigateInsights(), 80);
+    onNavigateInsights();
   }, [onNavigateInsights]);
 
   const startPress = useCallback((field: string, value: string) => {
@@ -562,7 +559,7 @@ const ReelDetailScreen = () => {
       >
         {allProfileReels.map((reel, index) => (
           <div
-            key={`profile-reel-${index}`}
+            key={`${reel.videoUrl || reel.thumbnail || "profile-reel"}-${index}`}
             className="w-full"
             style={{
               height: "100vh",
@@ -570,7 +567,7 @@ const ReelDetailScreen = () => {
               scrollSnapStop: "always",
             }}
           >
-            {Math.abs(index - activeIndex) <= 2 && (
+            {Math.abs(index - activeIndex) <= 1 && (
               <ProfileReelCard
                 data={reel}
                 isActive={index === activeIndex}

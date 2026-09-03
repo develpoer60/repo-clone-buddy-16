@@ -10,6 +10,7 @@ export interface Story {
   storyNote?: string;
   /** Optional real clip played inside the story viewer. */
   videoUrl?: string;
+  videoFallbackUrl?: string;
   poster?: string;
 }
 
@@ -27,6 +28,7 @@ export interface Post {
   isVerified?: boolean;
   location?: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   isVideo?: boolean;
   reposts?: number;
   shares?: number;
@@ -596,11 +598,15 @@ export const findMockAccount = (username: string): MockAccount | null => {
 export interface FeedVideo {
   id: string;
   videoUrl: string;
+  videoFallbackUrl?: string;
   username: string;
   avatar: string;
   caption: string;
   likes: number;
   comments: number;
+  shares?: number;
+  reposts?: number;
+  poster?: string;
   timeAgo: string;
   isVerified?: boolean;
 }

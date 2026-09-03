@@ -25,6 +25,7 @@ export interface InstaReel {
   likes: number;
   comments: number;
   shares: number;
+  reposts?: number;
   takenAt: number;
 }
 

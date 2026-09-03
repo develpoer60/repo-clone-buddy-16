@@ -43,8 +43,11 @@ export interface DiscoverPost {
   caption: string;
   thumbnail: string;
   videoUrl?: string;
+  videoFallbackUrl?: string;
   likes: number;
   comments: number;
+  shares: number;
+  reposts: number;
   views: number;
   takenAt: number;
   timeAgo: string;
@@ -91,12 +94,6 @@ const dailySeed = (): number => {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 };
 
-const synthViews = (likes: number, seed: number): number => {
-  if (likes <= 0) return 1200 + (seed % 800);
-  const mult = 8 + (seed % 7);
-  return Math.round(likes * mult);
-};
-
 // Run at most N background scrapes at once so user-initiated clones are never
 // starved by the browser's per-origin connection limit.
 async function mapLimit<T, R>(
@@ -141,15 +138,18 @@ function extractAccount(
     if (!thumb) return;
     const likes = Math.max(0, Number(m.likes) || 0);
     const rawViews = Math.max(0, Number(m.views) || 0);
-    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 31 + idx);
+    const views = rawViews;
     posts.push({
       id: `${profile.username}_p_${m.id || m.code || idx}`,
       profile,
       caption: m.caption || "",
       thumbnail: thumb,
-      videoUrl: m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : undefined,
+      videoUrl: m.videoUrl || undefined,
+      videoFallbackUrl: m.videoUrl ? proxyIgImage(m.videoUrl) : undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
+      shares: Math.max(0, Number(m.shares) || 0),
+      reposts: Math.max(0, Number(m.reposts) || 0),
       views,
       takenAt: Number(m.takenAt) || 0,
       timeAgo: timeAgo(Number(m.takenAt) || 0),
@@ -157,20 +157,23 @@ function extractAccount(
   });
 
   (d.reels ?? []).forEach((m: any, idx: number) => {
-    const videoUrl = m.videoUrl ? proxyIgImage(m.videoUrl) || m.videoUrl : "";
+    const videoUrl = m.videoUrl || "";
     if (!videoUrl) return;
     const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";
     const likes = Math.max(0, Number(m.likes) || 0);
     const rawViews = Math.max(0, Number(m.views) || 0);
-    const views = rawViews > 0 ? rawViews : synthViews(likes, i * 53 + idx);
+    const views = rawViews;
     reels.push({
       id: `${profile.username}_r_${m.id || m.code || idx}`,
       profile,
       caption: m.caption || "",
       thumbnail: thumb,
       videoUrl,
+      videoFallbackUrl: proxyIgImage(videoUrl) || undefined,
       likes,
       comments: Math.max(0, Number(m.comments) || 0),
+      shares: Math.max(0, Number(m.shares) || 0),
+      reposts: Math.max(0, Number(m.reposts) || 0),
       views,
       takenAt: Number(m.takenAt) || 0,
       timeAgo: timeAgo(Number(m.takenAt) || 0),
@@ -384,6 +387,7 @@ export interface DiscoverStory {
   isVerified?: boolean;
   /** A real reel clip from this account, played (with audio) in the story viewer. */
   videoUrl?: string;
+  videoFallbackUrl?: string;
   poster?: string;
 }
 
@@ -411,16 +415,17 @@ const buildStoriesFromCache = (cache: DiscoverCache): DiscoverStory[] => {
   cache.reels.forEach((r) => collect(r.profile));
 
   // Attach a real video clip per account so stories actually play something.
-  const attach = (username: string, videoUrl?: string, poster?: string) => {
+  const attach = (username: string, videoUrl?: string, poster?: string, videoFallbackUrl?: string) => {
     if (!videoUrl) return;
     const entry = byUser.get(username.toLowerCase());
     if (entry && !entry.videoUrl) {
       entry.videoUrl = videoUrl;
+      entry.videoFallbackUrl = videoFallbackUrl;
       entry.poster = poster;
     }
   };
-  cache.reels.forEach((r) => attach(r.profile.username, r.videoUrl, r.thumbnail));
-  cache.posts.forEach((p) => attach(p.profile.username, p.videoUrl, p.thumbnail));
+  cache.reels.forEach((r) => attach(r.profile.username, r.videoUrl, r.thumbnail, r.videoFallbackUrl));
+  cache.posts.forEach((p) => attach(p.profile.username, p.videoUrl, p.thumbnail, p.videoFallbackUrl));
 
   // Preserve curated order when possible
   const orderIdx = new Map(
@@ -452,7 +457,7 @@ export function useDiscoverStories() {
           // Signed CDN clip URLs expire; keeping them makes the story viewer
           // spin forever. Show the avatar-only story instead until refresh.
           all = (parsed?.stories ?? []).map((s) =>
-            stale ? { ...s, videoUrl: undefined } : s,
+            stale ? { ...s, videoUrl: undefined, videoFallbackUrl: undefined } : s,
           );
         }
       } catch {}

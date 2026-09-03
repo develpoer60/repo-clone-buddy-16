@@ -812,6 +812,7 @@ function clipsReelItem(r: any, idx: number) {
     likes,
     comments: firstNumber(r.commentCount, r.comment_count),
     shares: firstNumber(r.shareCount, r.share_count, r.shares),
+    reposts: firstNumber(r.repostCount, r.repost_count, r.reposts),
     takenAt: toMs(firstNumber(r.createdAt, r.created_at, r.taken_at)),
     isVideo: true,
     width: Number(r.dimensions?.width || 0),
@@ -842,6 +843,7 @@ function clipsPostItem(node: any, idx: number) {
     likes,
     comments: firstNumber(n.edge_media_to_comment?.count, n.comment_count),
     shares: firstNumber(n.share_count, n.shares),
+    reposts: firstNumber(n.repost_count, n.reposts),
     takenAt: toMs(firstNumber(n.taken_at_timestamp, n.taken_at)),
     isVideo,
     width: Number(n.dimensions?.width || 0),
@@ -872,7 +874,7 @@ function dedupeByCode<T extends { code?: string; id?: string }>(list: T[]): T[] 
 function mergeItemsByCode<T extends Record<string, any>>(list: T[]): T[] {
   const byKey = new Map<string, any>();
   const order: string[] = [];
-  const NUMERIC = ["views", "likes", "comments", "shares", "duration", "takenAt", "width", "height"];
+  const NUMERIC = ["views", "likes", "comments", "shares", "reposts", "duration", "takenAt", "width", "height"];
   const TEXT = ["caption", "thumbnail", "videoUrl", "id"];
 
   for (const item of list) {
@@ -893,6 +895,7 @@ function mergeItemsByCode<T extends Record<string, any>>(list: T[]): T[] {
       if (!existing[field] && (item as any)[field]) existing[field] = (item as any)[field];
     }
     if (!existing.isVideo && (item as any).isVideo) existing.isVideo = true;
+    existing.src = existing.isVideo ? "reels" : "posts";
   }
   return order.map((k) => byKey.get(k));
 }
@@ -1020,7 +1023,8 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
     views,
     likes,
     comments: firstNumber(m.comments, m.comment_count),
-    shares: firstNumber(p.statistics?.shareCount, p.shareCount, p.shares),
+    shares: firstNumber(m.statistics?.shareCount, m.shareCount, m.share_count, m.shares),
+    reposts: firstNumber(m.statistics?.repostCount, m.repostCount, m.repost_count, m.reposts),
     takenAt: toMs(firstNumber(m.taken_at)),
     isVideo,
     width: Number(m.width || 0),
@@ -1125,7 +1129,8 @@ function zylaItem(p: any, idx: number) {
     views: firstNumber(p.statistics?.playCount, p.statistics?.viewCount, p.playCount),
     likes: firstNumber(p.statistics?.likeCount),
     comments: firstNumber(p.statistics?.commentCount),
-    shares: firstNumber(m.shares, m.shareCount, m.share_count),
+    shares: firstNumber(p.statistics?.shareCount, p.shareCount, p.share_count, p.shares),
+    reposts: firstNumber(p.statistics?.repostCount, p.repostCount, p.repost_count, p.reposts),
     takenAt: toMs(firstNumber(p.createdAt)),
     isVideo,
     width: Number(first.width || 0),
@@ -1209,7 +1214,8 @@ function alphaItem(m: any, idx: number) {
     views: firstNumber(m.views, m.playCount),
     likes: firstNumber(m.likes),
     comments: firstNumber(m.comments),
-    shares: 0,
+    shares: firstNumber(m.shareCount, m.share_count, m.shares),
+    reposts: firstNumber(m.repostCount, m.repost_count, m.reposts),
     takenAt: toMs(firstNumber(m.takenAt)),
     isVideo,
     width: Number(m.width || 0),
@@ -1274,30 +1280,25 @@ async function buildForUsername(username: string, pages = 4) {
       };
     }),
   ];
-  const fallbackResultsPromise = Promise.allSettled(fastFallbacks);
-
-  // ZylaLabs is the PRIMARY source (real profile + posts/reels).
-  let zylaData: Awaited<ReturnType<typeof zylaScrape>> = null;
-  try {
-    zylaData = await zylaScrape(username, 4);
-  } catch (e) {
+  // Start enrichers at the same time instead of waiting for Zyla and only then
+  // starting Alpha. This removes a full provider timeout from failed clones.
+  const zylaPromise = zylaScrape(username, 4).catch((e) => {
     console.warn(JSON.stringify({ event: "zyla_build_failed", username, err: (e as Error).message }));
-  }
-
-  // insta-scraper-api-alpha is a secondary source (real profile + posts/views).
-  let alphaData: Awaited<ReturnType<typeof alphaScrape>> = null;
-  if (!zylaData || zylaData.items.length === 0) {
-    try {
-      alphaData = await alphaScrape(username);
-    } catch (e) {
-      console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
-    }
-  }
+    return null;
+  });
+  const alphaPromise = alphaScrape(username).catch((e) => {
+    console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
+    return null;
+  });
+  const [fallbackResults, zylaData, alphaData] = await Promise.all([
+    Promise.allSettled(fastFallbacks),
+    zylaPromise,
+    alphaPromise,
+  ]);
 
   // A first-success race previously returned WIG's six-item preview and threw
   // away the remaining real posts. Merge all successful providers by shortcode
   // instead, preserving primary metrics first and returning at most 30 items.
-  const fallbackResults = await fallbackResultsPromise;
   const successfulFallbacks = fallbackResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : []
   );
@@ -1317,9 +1318,14 @@ async function buildForUsername(username: string, pages = 4) {
   // Sort newest-first BEFORE trimming. Previously the list was cut in provider
   // order, so a freshly uploaded post that only one provider returned (or that
   // came back late in ClipsSaver's list) was dropped and never cloned.
-  if (mergedItems.length && mergedItems.every((x: any) => Number(x?.takenAt) > 0)) {
-    mergedItems.sort((a: any, b: any) => Number(b.takenAt) - Number(a.takenAt));
-  }
+  mergedItems.sort((a: any, b: any) => {
+    const aTime = Number(a?.takenAt) || 0;
+    const bTime = Number(b?.takenAt) || 0;
+    if (aTime === bTime) return 0;
+    if (!aTime) return 1;
+    if (!bTime) return -1;
+    return bTime - aTime;
+  });
   const allItems = mergedItems.slice(0, requestedItemCount);
 
 
@@ -1330,19 +1336,22 @@ async function buildForUsername(username: string, pages = 4) {
     (x: any) => (x.isVideo && !x.views) || !x.likes || !x.comments,
   );
   if (missingStats.length > 0) {
-    const statMap = new Map<string, { views: number; likes: number; comments: number }>();
+    const statMap = new Map<string, { views: number; likes: number; comments: number; shares: number; reposts: number }>();
     const collect = (items: any[]) => {
       for (const it of items || []) {
         if (!it?.code) continue;
         const key = String(it.code);
-        const prev = statMap.get(key) || { views: 0, likes: 0, comments: 0 };
+        const prev = statMap.get(key) || { views: 0, likes: 0, comments: 0, shares: 0, reposts: 0 };
         statMap.set(key, {
           views: prev.views || Number(it.views || 0),
           likes: prev.likes || Number(it.likes || 0),
           comments: prev.comments || Number(it.comments || 0),
+          shares: prev.shares || Number(it.shares || 0),
+          reposts: prev.reposts || Number(it.reposts || 0),
         });
       }
     };
+    collect((zylaData?.items || []) as any[]);
     collect((alphaData?.items || []) as any[]);
     for (const result of successfulFallbacks) collect(result.data.items || []);
     const needsPublic = missingStats.some((x: any) => {
@@ -1360,6 +1369,8 @@ async function buildForUsername(username: string, pages = 4) {
       if (!it.views && s.views > 0) { it.views = s.views; filled++; }
       if (!it.likes && s.likes > 0) { it.likes = s.likes; filled++; }
       if (!it.comments && s.comments > 0) { it.comments = s.comments; filled++; }
+      if (!it.shares && s.shares > 0) { it.shares = s.shares; filled++; }
+      if (!it.reposts && s.reposts > 0) { it.reposts = s.reposts; filled++; }
     }
     console.log(JSON.stringify({
       event: "stats_backfill", username,
@@ -1387,8 +1398,8 @@ async function buildForUsername(username: string, pages = 4) {
     return {
       username,
       profile: { ...profile, postsCount: profile.postsCount || allItems.length },
-      reels: allItems.filter((x: any) => x.src === "reels"),
-      posts: allItems.filter((x: any) => x.src === "posts"),
+      reels: allItems.filter((x: any) => !!x.isVideo),
+      posts: allItems.filter((x: any) => !x.isVideo),
       highlights: successfulFallbacks.flatMap((result) => result.highlights || []),
       profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
       postsHasMore: false,

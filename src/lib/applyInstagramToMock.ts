@@ -55,11 +55,16 @@ export async function cloneInstagramAccount(
 
     merged.push(item);
   }
-  // Only reorder when EVERY item has a real timestamp. Mixed/missing values
-  // pushed brand-new posts to the bottom, where the slice below removed them.
-  if (merged.length && merged.every((m: any) => Number(m?.takenAt) > 0)) {
-    merged.sort((a, b) => (Number((b as any).takenAt) || 0) - (Number((a as any).takenAt) || 0));
-  }
+  // Keep newest media first even when one provider omitted a timestamp.
+  // Unknown dates are placed last instead of disabling sorting for everything.
+  merged.sort((a, b) => {
+    const aTime = Number((a as any).takenAt) || 0;
+    const bTime = Number((b as any).takenAt) || 0;
+    if (aTime === bTime) return 0;
+    if (!aTime) return 1;
+    if (!bTime) return -1;
+    return bTime - aTime;
+  });
   const combined = merged.slice(0, MAX_REELS);
 
   const postItems: PostItem[] = combined.map((m) => ({
@@ -81,7 +86,7 @@ export async function cloneInstagramAccount(
     // display zero unless the scraper explicitly returned a real value.
     const saves = 0;
     const shares = scrapedShares;
-    const reposts = 0;
+    const reposts = Math.max(0, Number((m as any).reposts) || 0);
     return {
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl || undefined,
