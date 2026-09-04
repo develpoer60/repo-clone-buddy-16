@@ -1190,10 +1190,19 @@ const ReelInsightsScreen = () => {
             </div>
 
             <div className="relative select-none -mx-2">
+              {isEditMode && (
+                <button
+                  onClick={() => { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
+                  className="mb-1 mr-2 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+                >
+                  <Pencil size={12} /> Edit graph
+                </button>
+              )}
               <div
-                className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80")}
+                className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80 [&_.recharts-wrapper]:pointer-events-none")}
                 onClick={() => { if (isEditMode) { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); } }}
               >
+
                 {(() => {
                   const topVal = Math.max(1, editEngagementYTop);
                   const midVal = Math.min(Math.max(0, editEngagementYCenter), topVal);
