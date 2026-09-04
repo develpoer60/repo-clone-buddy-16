@@ -650,6 +650,19 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
   }, [isMainAccount, postIndex, timeRangeMode]);
 
+  // Same idea for the retention / engagement curves: write them into the local
+  // reel snapshot right away so re-opening insights shows the saved curve.
+  const persistCurveSnapshot = useCallback((patch: Record<string, unknown>) => {
+    if (!isMainAccount) return;
+    const freshData = loadReelsData();
+    const reel = freshData[postIndex];
+    if (!reel) return;
+    reel.insights = { ...reel.insights, ...(patch as any) };
+    freshData[postIndex] = reel;
+    saveReelsData(freshData);
+  }, [isMainAccount, postIndex]);
+
+
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);
   useEffect(() => {
@@ -667,34 +680,52 @@ const ReelInsightsScreen = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const handleStart = (e: any) => {
-      if (e.target.closest('button') || e.target.closest('input')) return;
-      longPressTimerRef.current = setTimeout(() => {
-        setIsEditMode(prev => !prev);
-        toast.info(isEditMode ? "View mode" : "Edit mode active");
-      }, 2000);
-    };
-    const handleEnd = () => {
+    const cancel = () => {
       if (longPressTimerRef.current) {
         clearTimeout(longPressTimerRef.current);
         longPressTimerRef.current = null;
       }
     };
+    const handleStart = (e: any) => {
+      // Never toggle while an editor sheet is open — drawing a curve takes
+      // longer than the long-press threshold and used to silently flip the
+      // mode off mid-edit.
+      if (graphEditorOpen || retentionEditorOpen || editModal) return;
+      const t = e.target as HTMLElement;
+      if (!t?.closest) return;
+      if (t.closest('button') || t.closest('input') || t.closest('[data-no-longpress]')) return;
+      cancel();
+      longPressTimerRef.current = setTimeout(() => {
+        setIsEditMode((prev) => {
+          toast.info(prev ? "View mode" : "Edit mode active");
+          return !prev;
+        });
+      }, 900);
+    };
     const main = document.getElementById('insights-main');
     if (main) {
       main.addEventListener('mousedown', handleStart);
-      main.addEventListener('mouseup', handleEnd);
-      main.addEventListener('touchstart', handleStart);
-      main.addEventListener('touchend', handleEnd);
+      main.addEventListener('mouseup', cancel);
+      main.addEventListener('mouseleave', cancel);
+      main.addEventListener('touchstart', handleStart, { passive: true });
+      main.addEventListener('touchmove', cancel, { passive: true });
+      main.addEventListener('touchend', cancel);
+      main.addEventListener('touchcancel', cancel);
+      window.addEventListener('scroll', cancel, { passive: true });
       return () => {
         main.removeEventListener('mousedown', handleStart);
-        main.removeEventListener('mouseup', handleEnd);
+        main.removeEventListener('mouseup', cancel);
+        main.removeEventListener('mouseleave', cancel);
         main.removeEventListener('touchstart', handleStart);
-        main.removeEventListener('touchend', handleEnd);
-        if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+        main.removeEventListener('touchmove', cancel);
+        main.removeEventListener('touchend', cancel);
+        main.removeEventListener('touchcancel', cancel);
+        window.removeEventListener('scroll', cancel);
+        cancel();
       };
     }
-  }, [isEditMode]);
+  }, [graphEditorOpen, retentionEditorOpen, editModal]);
+
 
   if (loading) {
     return (
@@ -733,12 +764,19 @@ const ReelInsightsScreen = () => {
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          <TrendingUp size={22} className="text-foreground" />
+          <button
+            onClick={() => { setIsEditMode(true); toast.info("Edit mode active"); }}
+            className={cn("p-1 text-foreground active:opacity-60", isEditMode && "hidden")}
+            aria-label="Enable edit mode"
+          >
+            <TrendingUp size={22} className="text-foreground" />
+          </button>
           {!isEditMode ? (
             <button onClick={() => setIsActionMenuOpen(true)} className="p-1 text-foreground active:opacity-60">
               <MoreVertical size={21} />
             </button>
           ) : (
+
             <button 
               onClick={() => { setIsEditMode(false); saveToSupabase(); persistEdits(); toast.success("All changes saved"); }}
               className="text-[14px] font-bold text-[hsl(var(--ig-blue))] leading-none"
@@ -868,10 +906,19 @@ const ReelInsightsScreen = () => {
               </div>
 
               {/* Chart */}
+              {isEditMode && (
+                <button
+                  onClick={() => setGraphEditorOpen(true)}
+                  className="mb-1 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+                >
+                  <Pencil size={12} /> Edit graph
+                </button>
+              )}
               <div
-                className={cn("h-[180px] -ml-2 relative", isEditMode && "cursor-pointer active:opacity-80 transition-opacity")}
+                className={cn("h-[180px] -ml-2 relative", isEditMode && "cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none")}
                 onClick={() => isEditMode && setGraphEditorOpen(true)}
               >
+
                 {(() => {
                   // Remap data values onto a fixed visual scale [0..2] so the 3 gridlines
                   // (bottom=0, middle=1, top=2) are ALWAYS evenly spaced regardless of
@@ -1014,7 +1061,7 @@ const ReelInsightsScreen = () => {
               {retentionImageUrl ? (
                 <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg shadow-sm" />
               ) : (
-                <div className={cn("h-[150px]", isEditMode && "cursor-pointer active:opacity-80 transition-opacity")} onClick={() => { if (isEditMode) { setRetentionEditorMode("retention"); setRetentionEditorOpen(true); } }}>
+                <div className={cn("h-[150px]", isEditMode && "cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none")} onClick={() => { if (isEditMode) { setRetentionEditorMode("retention"); setRetentionEditorOpen(true); } }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={editRetentionCurve} margin={{ top: 5, right: 5, left: -5, bottom: 0 }}>
                       <CartesianGrid horizontal={true} vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.3} />
@@ -1156,10 +1203,19 @@ const ReelInsightsScreen = () => {
             </div>
 
             <div className="relative select-none -mx-2">
+              {isEditMode && (
+                <button
+                  onClick={() => { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
+                  className="mb-1 mr-2 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+                >
+                  <Pencil size={12} /> Edit graph
+                </button>
+              )}
               <div
-                className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80")}
+                className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80 [&_.recharts-wrapper]:pointer-events-none")}
                 onClick={() => { if (isEditMode) { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); } }}
               >
+
                 {(() => {
                   const topVal = Math.max(1, editEngagementYTop);
                   const midVal = Math.min(Math.max(0, editEngagementYCenter), topVal);
@@ -1381,7 +1437,7 @@ const ReelInsightsScreen = () => {
 
       {/* Edit Modal / Form */}
       {(editModal || graphEditorOpen || retentionEditorOpen) && (
-        <div className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => { setEditModal(null); setGraphEditorOpen(false); setRetentionEditorOpen(false); }}>
+        <div data-no-longpress className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => { setEditModal(null); setGraphEditorOpen(false); setRetentionEditorOpen(false); }}>
           <div className="w-full max-w-[420px] max-h-[85vh] overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 animate-in slide-in-from-bottom" onClick={(e) => e.stopPropagation()}>
             {editModal && !graphEditorOpen && (
               <>
@@ -1501,16 +1557,22 @@ const ReelInsightsScreen = () => {
                 key={`retention-${retentionEditorMode}-${postIndex}`}
                 open={retentionEditorOpen} onClose={() => setRetentionEditorOpen(false)}
                 initialData={retentionEditorMode === "engagement" ? editEngagementCurve : editRetentionCurve} initialTypical={typicalRetentionCurve}
-                onSave={(thisReel, typical) => {
+                onSave={async (thisReel, typical) => {
+                  let ok = false;
                   if (retentionEditorMode === "engagement") {
                     setEditEngagementCurve(thisReel);
-                    saveToSupabase({ engagementCurve: thisReel });
+                    persistCurveSnapshot({ engagementCurve: thisReel });
+                    ok = await saveToSupabase({ engagementCurve: thisReel });
                   } else {
                     setEditRetentionCurve(thisReel);
                     setTypicalRetentionCurve(typical);
-                    saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+                    persistCurveSnapshot({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+                    ok = await saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
                   }
+                  if (ok) toast.success("Graph saved");
+                  else toast.error("Graph could not be saved. Please try again.");
                 }}
+
                 threeLineScale={retentionEditorMode === "engagement"}
                 yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
                 yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
