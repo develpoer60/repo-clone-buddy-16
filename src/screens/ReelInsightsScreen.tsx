@@ -1544,16 +1544,22 @@ const ReelInsightsScreen = () => {
                 key={`retention-${retentionEditorMode}-${postIndex}`}
                 open={retentionEditorOpen} onClose={() => setRetentionEditorOpen(false)}
                 initialData={retentionEditorMode === "engagement" ? editEngagementCurve : editRetentionCurve} initialTypical={typicalRetentionCurve}
-                onSave={(thisReel, typical) => {
+                onSave={async (thisReel, typical) => {
+                  let ok = false;
                   if (retentionEditorMode === "engagement") {
                     setEditEngagementCurve(thisReel);
-                    saveToSupabase({ engagementCurve: thisReel });
+                    persistCurveSnapshot({ engagementCurve: thisReel });
+                    ok = await saveToSupabase({ engagementCurve: thisReel });
                   } else {
                     setEditRetentionCurve(thisReel);
                     setTypicalRetentionCurve(typical);
-                    saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+                    persistCurveSnapshot({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+                    ok = await saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
                   }
+                  if (ok) toast.success("Graph saved");
+                  else toast.error("Graph could not be saved. Please try again.");
                 }}
+
                 threeLineScale={retentionEditorMode === "engagement"}
                 yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
                 yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
