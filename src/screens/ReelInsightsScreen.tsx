@@ -893,10 +893,19 @@ const ReelInsightsScreen = () => {
               </div>
 
               {/* Chart */}
+              {isEditMode && (
+                <button
+                  onClick={() => setGraphEditorOpen(true)}
+                  className="mb-1 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+                >
+                  <Pencil size={12} /> Edit graph
+                </button>
+              )}
               <div
-                className={cn("h-[180px] -ml-2 relative", isEditMode && "cursor-pointer active:opacity-80 transition-opacity")}
+                className={cn("h-[180px] -ml-2 relative", isEditMode && "cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none")}
                 onClick={() => isEditMode && setGraphEditorOpen(true)}
               >
+
                 {(() => {
                   // Remap data values onto a fixed visual scale [0..2] so the 3 gridlines
                   // (bottom=0, middle=1, top=2) are ALWAYS evenly spaced regardless of
