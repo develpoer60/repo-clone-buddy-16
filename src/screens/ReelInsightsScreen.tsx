@@ -751,12 +751,19 @@ const ReelInsightsScreen = () => {
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          <TrendingUp size={22} className="text-foreground" />
+          <button
+            onClick={() => { setIsEditMode(true); toast.info("Edit mode active"); }}
+            className={cn("p-1 text-foreground active:opacity-60", isEditMode && "hidden")}
+            aria-label="Enable edit mode"
+          >
+            <TrendingUp size={22} className="text-foreground" />
+          </button>
           {!isEditMode ? (
             <button onClick={() => setIsActionMenuOpen(true)} className="p-1 text-foreground active:opacity-60">
               <MoreVertical size={21} />
             </button>
           ) : (
+
             <button 
               onClick={() => { setIsEditMode(false); saveToSupabase(); persistEdits(); toast.success("All changes saved"); }}
               className="text-[14px] font-bold text-[hsl(var(--ig-blue))] leading-none"
