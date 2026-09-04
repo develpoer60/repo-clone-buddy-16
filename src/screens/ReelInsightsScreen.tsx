@@ -1424,7 +1424,7 @@ const ReelInsightsScreen = () => {
 
       {/* Edit Modal / Form */}
       {(editModal || graphEditorOpen || retentionEditorOpen) && (
-        <div className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => { setEditModal(null); setGraphEditorOpen(false); setRetentionEditorOpen(false); }}>
+        <div data-no-longpress className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => { setEditModal(null); setGraphEditorOpen(false); setRetentionEditorOpen(false); }}>
           <div className="w-full max-w-[420px] max-h-[85vh] overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 animate-in slide-in-from-bottom" onClick={(e) => e.stopPropagation()}>
             {editModal && !graphEditorOpen && (
               <>
