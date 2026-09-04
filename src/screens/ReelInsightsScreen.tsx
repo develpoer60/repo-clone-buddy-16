@@ -667,34 +667,52 @@ const ReelInsightsScreen = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const handleStart = (e: any) => {
-      if (e.target.closest('button') || e.target.closest('input')) return;
-      longPressTimerRef.current = setTimeout(() => {
-        setIsEditMode(prev => !prev);
-        toast.info(isEditMode ? "View mode" : "Edit mode active");
-      }, 2000);
-    };
-    const handleEnd = () => {
+    const cancel = () => {
       if (longPressTimerRef.current) {
         clearTimeout(longPressTimerRef.current);
         longPressTimerRef.current = null;
       }
     };
+    const handleStart = (e: any) => {
+      // Never toggle while an editor sheet is open — drawing a curve takes
+      // longer than the long-press threshold and used to silently flip the
+      // mode off mid-edit.
+      if (graphEditorOpen || retentionEditorOpen || editModal) return;
+      const t = e.target as HTMLElement;
+      if (!t?.closest) return;
+      if (t.closest('button') || t.closest('input') || t.closest('[data-no-longpress]')) return;
+      cancel();
+      longPressTimerRef.current = setTimeout(() => {
+        setIsEditMode((prev) => {
+          toast.info(prev ? "View mode" : "Edit mode active");
+          return !prev;
+        });
+      }, 900);
+    };
     const main = document.getElementById('insights-main');
     if (main) {
       main.addEventListener('mousedown', handleStart);
-      main.addEventListener('mouseup', handleEnd);
-      main.addEventListener('touchstart', handleStart);
-      main.addEventListener('touchend', handleEnd);
+      main.addEventListener('mouseup', cancel);
+      main.addEventListener('mouseleave', cancel);
+      main.addEventListener('touchstart', handleStart, { passive: true });
+      main.addEventListener('touchmove', cancel, { passive: true });
+      main.addEventListener('touchend', cancel);
+      main.addEventListener('touchcancel', cancel);
+      window.addEventListener('scroll', cancel, { passive: true });
       return () => {
         main.removeEventListener('mousedown', handleStart);
-        main.removeEventListener('mouseup', handleEnd);
+        main.removeEventListener('mouseup', cancel);
+        main.removeEventListener('mouseleave', cancel);
         main.removeEventListener('touchstart', handleStart);
-        main.removeEventListener('touchend', handleEnd);
-        if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+        main.removeEventListener('touchmove', cancel);
+        main.removeEventListener('touchend', cancel);
+        main.removeEventListener('touchcancel', cancel);
+        window.removeEventListener('scroll', cancel);
+        cancel();
       };
     }
-  }, [isEditMode]);
+  }, [graphEditorOpen, retentionEditorOpen, editModal]);
+
 
   if (loading) {
     return (
