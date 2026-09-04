@@ -650,6 +650,19 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
   }, [isMainAccount, postIndex, timeRangeMode]);
 
+  // Same idea for the retention / engagement curves: write them into the local
+  // reel snapshot right away so re-opening insights shows the saved curve.
+  const persistCurveSnapshot = useCallback((patch: Record<string, unknown>) => {
+    if (!isMainAccount) return;
+    const freshData = loadReelsData();
+    const reel = freshData[postIndex];
+    if (!reel) return;
+    reel.insights = { ...reel.insights, ...(patch as any) };
+    freshData[postIndex] = reel;
+    saveReelsData(freshData);
+  }, [isMainAccount, postIndex]);
+
+
   // Auto-persist edits to localStorage (skip initial mount)
   const hasMounted = useRef(false);
   useEffect(() => {
