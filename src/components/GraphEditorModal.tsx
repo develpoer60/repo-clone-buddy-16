@@ -374,7 +374,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       </div>
 
       <p className="text-[10px] text-muted-foreground mb-2">
-        {drawingMode ? "Draw a curve freely • Tap to add • Drag to adjust • Double-tap to remove" : ""Auto-generated from views • Turn on Draw to edit manually"}
+        {drawingMode ? "Draw a curve freely • Tap to add • Drag to adjust • Double-tap to remove" : "Auto-generated from views • Turn on Draw to edit manually"}
       </p>
 
       {/* Date inputs */}
