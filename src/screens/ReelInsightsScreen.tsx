@@ -905,18 +905,21 @@ const ReelInsightsScreen = () => {
                 ))}
               </div>
 
-              {/* Chart */}
-              <button
-                data-no-longpress
-                onClick={() => { setIsEditMode(true); setGraphEditorOpen(true); }}
-                className="mb-1 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
-              >
-                <Pencil size={12} /> Edit graph
-              </button>
+              {/* Tap the chart itself to open its editor. */}
               <div
                 data-no-longpress
-                className="h-[180px] -ml-2 relative cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none"
+                role="button"
+                tabIndex={0}
+                aria-label="Customize views over time graph"
+                className="h-[180px] -ml-2 relative cursor-pointer active:opacity-80 transition-opacity touch-manipulation [&_.recharts-wrapper]:pointer-events-none"
                 onClick={() => { setIsEditMode(true); setGraphEditorOpen(true); }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setIsEditMode(true);
+                    setGraphEditorOpen(true);
+                  }
+                }}
               >
 
                 {(() => {

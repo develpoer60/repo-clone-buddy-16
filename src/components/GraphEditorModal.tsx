@@ -121,9 +121,8 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const [reelPoints, setReelPoints] = useState<DrawPoint[]>(() => initPoints("thisReel"));
   const [typicalPoints, setTypicalPoints] = useState<DrawPoint[]>(() => initPoints("typical"));
   const [activeGraph, setActiveGraph] = useState<"reel" | "typical">("reel");
-  // Opening the graph editor should make the graph editable immediately.
-  // Requiring a second "Draw" tap made editing look inactive on mobile.
-  const [drawingMode, setDrawingMode] = useState(true);
+  // Open in preview mode; the user explicitly enables freehand drawing.
+  const [drawingMode, setDrawingMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -189,19 +188,9 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     const isDoubleTap = now - lastTap.current < 350;
     lastTap.current = now;
 
-    const nearIdx = findNearestPoint(pt.x, pt.y, activePoints);
-
-    if (isDoubleTap && nearIdx !== null) {
-      setActivePoints(prev => prev.filter((_, i) => i !== nearIdx));
-      return;
-    }
-
-    if (nearIdx !== null) {
-      draggingIdx.current = nearIdx;
-      return;
-    }
-
-    // Start freehand drawing (a simple tap adds a single point on pointer up)
+    // Draw mode always starts a fresh freehand stroke, even when the finger
+    // lands near an existing point. This lets the whole curve be reshaped in
+    // one continuous gesture instead of accidentally dragging one old point.
     isDrawingFreehand.current = true;
     freehandPoints.current = [{ x: xToFrac(pt.x), y: yToVal(pt.y) }];
   }, [activePoints, drawingMode, getSvgCoords, setActivePoints]);
