@@ -905,22 +905,21 @@ const ReelInsightsScreen = () => {
                 ))}
               </div>
 
-              {/* Tap the chart itself to open its editor. */}
+              {/* Keep a dedicated tap target above Recharts. Its SVG touch
+                  handlers can otherwise swallow taps on some mobile WebViews. */}
               <div
                 data-no-longpress
-                role="button"
-                tabIndex={0}
-                aria-label="Customize views over time graph"
-                className="h-[180px] -ml-2 relative cursor-pointer active:opacity-80 transition-opacity touch-manipulation [&_.recharts-wrapper]:pointer-events-none"
-                onClick={() => { setIsEditMode(true); setGraphEditorOpen(true); }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
+                className="h-[180px] -ml-2 relative [&_.recharts-wrapper]:pointer-events-none"
+              >
+                <button
+                  type="button"
+                  aria-label="Customize views over time graph"
+                  className="absolute inset-0 z-10 cursor-pointer touch-manipulation bg-transparent active:bg-secondary/10"
+                  onClick={() => {
                     setIsEditMode(true);
                     setGraphEditorOpen(true);
-                  }
-                }}
-              >
+                  }}
+                />
 
                 {(() => {
                   // Remap data values onto a fixed visual scale [0..2] so the 3 gridlines
@@ -980,12 +979,12 @@ const ReelInsightsScreen = () => {
                   <>
                     <button
                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Top value", value: editYTopLabel || String(editYTop), onSave: (v, raw) => { setEditYTop(Math.max(1, v)); setEditYTopLabel(raw ?? ""); } }); }}
-                      className="absolute left-0 top-[6px] w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
+                      className="absolute z-20 left-0 top-[6px] w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
                       aria-label="Edit top Y value"
                     />
                     <button
                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Y-axis Middle value", value: editYCenterLabel || String(editYCenter), onSave: (v, raw) => { setEditYCenter(Math.max(0, v)); setEditYCenterLabel(raw ?? ""); } }); }}
-                      className="absolute left-0 top-1/2 -translate-y-1/2 w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
+                      className="absolute z-20 left-0 top-1/2 -translate-y-1/2 w-[42px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded"
                       aria-label="Edit middle Y value"
                     />
                   </>
