@@ -129,6 +129,8 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingIdx = useRef<number | null>(null);
   const lastTap = useRef<number>(0);
+  const isDrawingFreehand = useRef(false);
+  const freehandPoints = useRef<DrawPoint[]>([]);
   // Mobile browsers fire touchstart AND a synthetic mousedown for the same
   // tap. Without suppression, the second event either double-taps (deleting
   // the just-added point) or drops the drag. Ignore mouse events briefly
@@ -199,18 +201,24 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       return;
     }
 
-    // Add new point
-    const frac = xToFrac(pt.x);
-    const val = yToVal(pt.y);
-    setActivePoints(prev => {
-      const next = [...prev, { x: frac, y: val }];
-      next.sort((a, b) => a.x - b.x);
-      return next;
-    });
+    // Start freehand drawing (a simple tap adds a single point on pointer up)
+    isDrawingFreehand.current = true;
+    freehandPoints.current = [{ x: xToFrac(pt.x), y: yToVal(pt.y) }];
   }, [activePoints, drawingMode, getSvgCoords, setActivePoints]);
 
+  // Evenly sample a freehand stroke down to a manageable number of points
+  const simplifyFreehand = (raw: DrawPoint[], numPoints: number): DrawPoint[] => {
+    if (raw.length <= numPoints) return raw;
+    const out: DrawPoint[] = [];
+    for (let i = 0; i < numPoints; i++) {
+      out.push(raw[Math.round((i / (numPoints - 1)) * (raw.length - 1))]);
+    }
+    return out;
+  };
+
   const handlePointerMove = useCallback((e: React.TouchEvent | React.MouseEvent) => {
-    if (!drawingMode || draggingIdx.current === null) return;
+    if (!drawingMode) return;
+    if (draggingIdx.current === null && !isDrawingFreehand.current) return;
     if ("touches" in e) lastTouchAt.current = Date.now();
     else if (isSyntheticMouse(e)) return;
     e.preventDefault();
@@ -218,19 +226,41 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     if (!pt) return;
     const frac = xToFrac(pt.x);
     const val = yToVal(pt.y);
-    setActivePoints(prev => {
-      const dragIndex = draggingIdx.current;
-      if (dragIndex === null || !prev[dragIndex]) return prev;
-      const next = [...prev];
-      next[dragIndex] = { x: frac, y: Math.max(0, val) };
-      return next;
-    });
+    if (draggingIdx.current !== null) {
+      setActivePoints(prev => {
+        const dragIndex = draggingIdx.current;
+        if (dragIndex === null || !prev[dragIndex]) return prev;
+        const next = [...prev];
+        next[dragIndex] = { x: frac, y: Math.max(0, val) };
+        return next;
+      });
+      return;
+    }
+    // Freehand: collect and live-preview the drawn stroke
+    freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(1, val)) });
+    if (freehandPoints.current.length > 2) {
+      const sorted = [...freehandPoints.current].sort((a, b) => a.x - b.x);
+      setActivePoints(simplifyFreehand(sorted, 18));
+    }
   }, [drawingMode, getSvgCoords, setActivePoints]);
 
   const handlePointerUp = useCallback((e?: React.TouchEvent | React.MouseEvent) => {
     if (e && !("touches" in e) && isSyntheticMouse(e)) return;
+    if (isDrawingFreehand.current) {
+      const raw = freehandPoints.current;
+      if (raw.length > 2) {
+        const sorted = [...raw].sort((a, b) => a.x - b.x);
+        setActivePoints(simplifyFreehand(sorted, 16));
+      } else if (raw.length >= 1) {
+        // Simple tap: add a single point
+        const p = raw[0];
+        setActivePoints(prev => [...prev, p].sort((a, b) => a.x - b.x));
+      }
+    }
+    isDrawingFreehand.current = false;
+    freehandPoints.current = [];
     draggingIdx.current = null;
-  }, []);
+  }, [setActivePoints]);
 
   const handleSave = async () => {
     // Interpolate both lines to 5 evenly spaced points (still in 0..1 space).
@@ -344,7 +374,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       </div>
 
       <p className="text-[10px] text-muted-foreground mb-2">
-        {drawingMode ? "Tap to add • Drag to adjust • Double-tap to remove" : "Auto-generated from views • Turn on Draw to edit manually"}
+        {drawingMode ? "Draw a curve freely • Tap to add • Drag to adjust • Double-tap to remove" : ""Auto-generated from views • Turn on Draw to edit manually"}
       </p>
 
       {/* Date inputs */}
@@ -441,14 +471,22 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
         </svg>
       </div>
 
-      {/* Save */}
+      {/* Actions */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setActivePoints([])}
+          className="px-3 py-2 rounded-lg border border-border text-foreground text-[13px] font-semibold"
+        >
+          Clear
+        </button>
       <button
         onClick={handleSave}
         disabled={isSaving}
-        className="w-full py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold"
+        className="flex-1 py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold"
       >
         {isSaving ? "Saving…" : "Done"}
       </button>
+      </div>
     </>
   );
 
