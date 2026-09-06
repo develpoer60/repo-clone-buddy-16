@@ -906,17 +906,17 @@ const ReelInsightsScreen = () => {
               </div>
 
               {/* Chart */}
-              {isEditMode && (
-                <button
-                  onClick={() => setGraphEditorOpen(true)}
-                  className="mb-1 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
-                >
-                  <Pencil size={12} /> Edit graph
-                </button>
-              )}
+              <button
+                data-no-longpress
+                onClick={() => { setIsEditMode(true); setGraphEditorOpen(true); }}
+                className="mb-1 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+              >
+                <Pencil size={12} /> Edit graph
+              </button>
               <div
-                className={cn("h-[180px] -ml-2 relative", isEditMode && "cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none")}
-                onClick={() => isEditMode && setGraphEditorOpen(true)}
+                data-no-longpress
+                className="h-[180px] -ml-2 relative cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none"
+                onClick={() => { setIsEditMode(true); setGraphEditorOpen(true); }}
               >
 
                 {(() => {
@@ -1061,7 +1061,7 @@ const ReelInsightsScreen = () => {
               {retentionImageUrl ? (
                 <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg shadow-sm" />
               ) : (
-                <div className={cn("h-[150px]", isEditMode && "cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none")} onClick={() => { if (isEditMode) { setRetentionEditorMode("retention"); setRetentionEditorOpen(true); } }}>
+                <div data-no-longpress className="h-[150px] cursor-pointer active:opacity-80 transition-opacity [&_.recharts-wrapper]:pointer-events-none" onClick={() => { setIsEditMode(true); setRetentionEditorMode("retention"); setRetentionEditorOpen(true); }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={editRetentionCurve} margin={{ top: 5, right: 5, left: -5, bottom: 0 }}>
                       <CartesianGrid horizontal={true} vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.3} />
@@ -1073,8 +1073,14 @@ const ReelInsightsScreen = () => {
                 </div>
               )}
             </div>
-            {isEditMode && (
-              <div className="flex items-center gap-3 mt-2 justify-end">
+            <div className="flex items-center gap-3 mt-2 justify-end">
+              {!retentionImageUrl && (
+                <button data-no-longpress onClick={() => { setIsEditMode(true); setRetentionEditorMode("retention"); setRetentionEditorOpen(true); }} className="text-[11px] text-[hsl(var(--ig-blue))] font-bold flex items-center gap-1 active:opacity-60">
+                  <Pencil size={12} /> Edit graph
+                </button>
+              )}
+              {isEditMode && (
+                <>
                 {retentionImageUrl && (
                   <button onClick={() => { setRetentionImageUrl(''); saveToSupabase({ retentionImage: '' }); }} className="text-[11px] font-bold text-red-500">Remove Image</button>
                 )}
@@ -1092,8 +1098,9 @@ const ReelInsightsScreen = () => {
                     } catch (err) { toast.error("Upload failed", { id: tid }); }
                   }} />
                 </label>
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </div>
 
           <div className="h-[1px] bg-border mx-4" />
@@ -1203,17 +1210,17 @@ const ReelInsightsScreen = () => {
             </div>
 
             <div className="relative select-none -mx-2">
-              {isEditMode && (
-                <button
-                  onClick={() => { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
-                  className="mb-1 mr-2 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
-                >
-                  <Pencil size={12} /> Edit graph
-                </button>
-              )}
+              <button
+                data-no-longpress
+                onClick={() => { setIsEditMode(true); setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
+                className="mb-1 mr-2 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
+              >
+                <Pencil size={12} /> Edit graph
+              </button>
               <div
-                className={cn("h-[180px]", isEditMode && "cursor-pointer active:opacity-80 [&_.recharts-wrapper]:pointer-events-none")}
-                onClick={() => { if (isEditMode) { setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); } }}
+                data-no-longpress
+                className="h-[180px] cursor-pointer active:opacity-80 [&_.recharts-wrapper]:pointer-events-none"
+                onClick={() => { setIsEditMode(true); setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
               >
 
                 {(() => {
@@ -1571,6 +1578,7 @@ const ReelInsightsScreen = () => {
                   }
                   if (ok) toast.success("Graph saved");
                   else toast.error("Graph could not be saved. Please try again.");
+                  return ok;
                 }}
 
                 threeLineScale={retentionEditorMode === "engagement"}

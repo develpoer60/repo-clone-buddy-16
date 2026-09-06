@@ -10,7 +10,7 @@ interface RetentionPoint {
 interface RetentionEditorModalProps {
     open: boolean;
     onClose: () => void;
-    onSave: (thisReel: RetentionPoint[], typical: RetentionPoint[]) => void;
+    onSave: (thisReel: RetentionPoint[], typical: RetentionPoint[]) => void | boolean | Promise<void | boolean>;
     initialData: RetentionPoint[];
     initialTypical: RetentionPoint[];
     inline?: boolean;
@@ -31,7 +31,9 @@ const RetentionEditorModal = ({
         data.map((p, i) => ({ x: i / (data.length - 1), y: p.pct }));
 
     const [points, setPoints] = useState(() => toDrawPoints(initialData));
-    const [drawingMode, setDrawingMode] = useState(false);
+    // Start ready to draw so one tap on any insights graph activates editing.
+    const [drawingMode, setDrawingMode] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
     const [startTime, setStartTime] = useState(initialData[0]?.t || "0:00");
     const [endTime, setEndTime] = useState(initialData[initialData.length - 1]?.t || "0:19");
 
@@ -40,6 +42,10 @@ const RetentionEditorModal = ({
     const lastTap = useRef<number>(0);
     const isDrawingFreehand = useRef(false);
     const freehandPoints = useRef<{ x: number; y: number }[]>([]);
+    const lastTouchAt = useRef(0);
+
+    const isSyntheticMouse = (e: React.TouchEvent | React.MouseEvent) =>
+        !("touches" in e) && Date.now() - lastTouchAt.current < 600;
 
     // Mirror the parent chart's axis exactly. Retention chart is a plain
     // linear 0-100% axis; the engagement ("when people liked") chart uses a
@@ -103,6 +109,8 @@ const RetentionEditorModal = ({
 
     const handlePointerDown = useCallback((e: React.TouchEvent | React.MouseEvent) => {
         if (!drawingMode) return;
+        if ("touches" in e) lastTouchAt.current = Date.now();
+        else if (isSyntheticMouse(e)) return;
         e.preventDefault();
         const pt = getSvgCoords(e);
         if (!pt) return;
@@ -130,14 +138,18 @@ const RetentionEditorModal = ({
 
     const handlePointerMove = useCallback((e: React.TouchEvent | React.MouseEvent) => {
         if (!drawingMode) return;
+        if ("touches" in e) lastTouchAt.current = Date.now();
+        else if (isSyntheticMouse(e)) return;
         e.preventDefault();
         const pt = getSvgCoords(e);
         if (!pt) return;
 
         if (draggingIdx.current !== null) {
             setPoints(prev => {
+                const dragIndex = draggingIdx.current;
+                if (dragIndex === null || !prev[dragIndex]) return prev;
                 const next = [...prev];
-                next[draggingIdx.current!] = {
+                next[dragIndex] = {
                     x: xToFrac(pt.x),
                     y: Math.max(0, Math.min(maxVal, yToVal(pt.y))),
                 };
@@ -161,7 +173,8 @@ const RetentionEditorModal = ({
         }
     }, [drawingMode, getSvgCoords]);
 
-    const handlePointerUp = useCallback(() => {
+    const handlePointerUp = useCallback((e?: React.TouchEvent | React.MouseEvent) => {
+        if (e && !("touches" in e) && isSyntheticMouse(e)) return;
         if (isDrawingFreehand.current && freehandPoints.current.length > 2) {
             // Finalize freehand: sort by x, simplify to reasonable number of points
             const sorted = [...freehandPoints.current].sort((a, b) => a.x - b.x);
@@ -173,8 +186,9 @@ const RetentionEditorModal = ({
         freehandPoints.current = [];
     }, []);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const sorted = [...points].sort((a, b) => a.x - b.x);
+        if (sorted.length < 2 || isSaving) return;
         const numOut = Math.max(5, Math.min(sorted.length, 15));
         const result: RetentionPoint[] = [];
         for (let i = 0; i < numOut; i++) {
@@ -192,8 +206,13 @@ const RetentionEditorModal = ({
             }
             result.push({ t: i === 0 ? startTime : i === numOut - 1 ? endTime : "", pct: Math.round(val) });
         }
-        onSave(result, initialTypical);
-        onClose();
+        setIsSaving(true);
+        try {
+            const saved = await onSave(result, initialTypical);
+            if (saved !== false) onClose();
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     const sorted = [...points].sort((a, b) => a.x - b.x);
@@ -307,8 +326,8 @@ const RetentionEditorModal = ({
                 <button onClick={onClose} className="flex-1 py-2 rounded-lg border border-border text-foreground text-[13px] font-semibold">
                     Cancel
                 </button>
-                <button onClick={handleSave} className="flex-1 py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold">
-                    Save Changes
+                <button onClick={handleSave} disabled={isSaving || points.length < 2} className="flex-1 py-2 rounded-lg bg-[hsl(var(--ig-blue))] text-white text-[13px] font-semibold disabled:opacity-60">
+                    {isSaving ? "Saving…" : "Save Changes"}
                 </button>
             </div>
         </>

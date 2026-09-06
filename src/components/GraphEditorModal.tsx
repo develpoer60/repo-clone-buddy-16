@@ -121,7 +121,9 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const [reelPoints, setReelPoints] = useState<DrawPoint[]>(() => initPoints("thisReel"));
   const [typicalPoints, setTypicalPoints] = useState<DrawPoint[]>(() => initPoints("typical"));
   const [activeGraph, setActiveGraph] = useState<"reel" | "typical">("reel");
-  const [drawingMode, setDrawingMode] = useState(false);
+  // Opening the graph editor should make the graph editable immediately.
+  // Requiring a second "Draw" tap made editing look inactive on mobile.
+  const [drawingMode, setDrawingMode] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
