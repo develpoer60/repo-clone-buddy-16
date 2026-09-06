@@ -1214,18 +1214,17 @@ const ReelInsightsScreen = () => {
             </div>
 
             <div className="relative select-none -mx-2">
-              <button
-                data-no-longpress
-                onClick={() => { setIsEditMode(true); setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
-                className="mb-1 mr-2 ml-auto flex items-center gap-1 text-[11px] font-bold text-[hsl(var(--ig-blue))] active:opacity-60"
-              >
-                <Pencil size={12} /> Edit graph
-              </button>
               <div
                 data-no-longpress
-                className="h-[180px] cursor-pointer active:opacity-80 [&_.recharts-wrapper]:pointer-events-none"
-                onClick={() => { setIsEditMode(true); setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
+                className="h-[180px] relative [&_.recharts-wrapper]:pointer-events-none"
               >
+                <button
+                  type="button"
+                  aria-label="Customize engagement graph"
+                  className="absolute inset-0 z-10 cursor-pointer touch-manipulation bg-transparent active:bg-secondary/10"
+                  onClick={() => { setIsEditMode(true); setRetentionEditorMode("engagement"); setRetentionEditorOpen(true); }}
+                />
+
 
                 {(() => {
                   const topVal = Math.max(1, editEngagementYTop);
