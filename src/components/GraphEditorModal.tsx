@@ -159,7 +159,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     };
   }, []);
 
-  const activePoints = activeGraph === "reel" ? reelPoints : typicalPoints;
   const setActivePoints = activeGraph === "reel" ? setReelPoints : setTypicalPoints;
 
   const handlePointerDown = useCallback((e: React.TouchEvent | React.MouseEvent) => {
@@ -175,7 +174,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     // one continuous gesture instead of accidentally dragging one old point.
     isDrawingFreehand.current = true;
     freehandPoints.current = [{ x: xToFrac(pt.x), y: yToVal(pt.y) }];
-  }, [activePoints, drawingMode, getSvgCoords, setActivePoints]);
+  }, [drawingMode, getSvgCoords, setActivePoints]);
 
   // Evenly sample a freehand stroke down to a manageable number of points
   const simplifyFreehand = (raw: DrawPoint[], numPoints: number): DrawPoint[] => {
