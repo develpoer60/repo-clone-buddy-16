@@ -126,8 +126,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const [isSaving, setIsSaving] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
-  const draggingIdx = useRef<number | null>(null);
-  const lastTap = useRef<number>(0);
   const isDrawingFreehand = useRef(false);
   const freehandPoints = useRef<DrawPoint[]>([]);
   // Mobile browsers fire touchstart AND a synthetic mousedown for the same
@@ -164,18 +162,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   const activePoints = activeGraph === "reel" ? reelPoints : typicalPoints;
   const setActivePoints = activeGraph === "reel" ? setReelPoints : setTypicalPoints;
 
-  const findNearestPoint = (px: number, py: number, points: DrawPoint[]): number | null => {
-    let nearest = -1;
-    let minDist = 20; // pixel threshold
-    points.forEach((p, i) => {
-      const dx = fracToX(p.x) - px;
-      const dy = valToY(p.y) - py;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < minDist) { minDist = dist; nearest = i; }
-    });
-    return nearest >= 0 ? nearest : null;
-  };
-
   const handlePointerDown = useCallback((e: React.TouchEvent | React.MouseEvent) => {
     if (!drawingMode) return; // Don't allow interactions when draw is off
     if ("touches" in e) lastTouchAt.current = Date.now();
@@ -183,10 +169,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     e.preventDefault();
     const pt = getSvgCoords(e);
     if (!pt) return;
-
-    const now = Date.now();
-    const isDoubleTap = now - lastTap.current < 350;
-    lastTap.current = now;
 
     // Draw mode always starts a fresh freehand stroke, even when the finger
     // lands near an existing point. This lets the whole curve be reshaped in
@@ -207,7 +189,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
 
   const handlePointerMove = useCallback((e: React.TouchEvent | React.MouseEvent) => {
     if (!drawingMode) return;
-    if (draggingIdx.current === null && !isDrawingFreehand.current) return;
+    if (!isDrawingFreehand.current) return;
     if ("touches" in e) lastTouchAt.current = Date.now();
     else if (isSyntheticMouse(e)) return;
     e.preventDefault();
@@ -215,16 +197,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     if (!pt) return;
     const frac = xToFrac(pt.x);
     const val = yToVal(pt.y);
-    if (draggingIdx.current !== null) {
-      setActivePoints(prev => {
-        const dragIndex = draggingIdx.current;
-        if (dragIndex === null || !prev[dragIndex]) return prev;
-        const next = [...prev];
-        next[dragIndex] = { x: frac, y: Math.max(0, val) };
-        return next;
-      });
-      return;
-    }
     // Freehand: collect and live-preview the drawn stroke
     freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(1, val)) });
     if (freehandPoints.current.length > 2) {
@@ -248,7 +220,6 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     }
     isDrawingFreehand.current = false;
     freehandPoints.current = [];
-    draggingIdx.current = null;
   }, [setActivePoints]);
 
   const handleSave = async () => {
@@ -363,7 +334,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       </div>
 
       <p className="text-[10px] text-muted-foreground mb-2">
-        {drawingMode ? "Draw a curve freely • Tap to add • Drag to adjust • Double-tap to remove" : "Auto-generated from views • Turn on Draw to edit manually"}
+        {drawingMode ? "Draw the curve freely with one continuous swipe" : "Turn on Draw, then swipe across the graph to customize it"}
       </p>
 
       {/* Date inputs */}
