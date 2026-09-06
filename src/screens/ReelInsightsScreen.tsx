@@ -1442,11 +1442,11 @@ const ReelInsightsScreen = () => {
         </div>
       )}
 
-      {/* Edit Modal / Form */}
-      {(editModal || graphEditorOpen || retentionEditorOpen) && (
-        <div data-no-longpress className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => { setEditModal(null); setGraphEditorOpen(false); setRetentionEditorOpen(false); }}>
+      {/* Simple value editor */}
+      {editModal && (
+        <div data-no-longpress className="fixed inset-0 z-[90] bg-black/50 flex items-end justify-center" onClick={() => setEditModal(null)}>
           <div className="w-full max-w-[420px] max-h-[85vh] overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 animate-in slide-in-from-bottom" onClick={(e) => e.stopPropagation()}>
-            {editModal && !graphEditorOpen && (
+            {editModal && (
               <>
                 <h3 className="text-base font-bold text-foreground text-center mb-4">{editModal.label}</h3>
                  <input
@@ -1485,111 +1485,82 @@ const ReelInsightsScreen = () => {
                 </button>
               </>
             )}
-            {graphEditorOpen && (
-              <>
-                <div className="flex items-center justify-between mb-4">
-                  <label className="text-[13px] text-foreground font-semibold">Show Graph</label>
-                  <button
-                    onClick={() => { const newVal = !showGraph; setShowGraph(newVal); setReelGraphVisibility(reelsAccountKey, postIndex, newVal); }}
-                    className={`w-[44px] h-[24px] rounded-full transition-colors ${showGraph ? 'bg-[hsl(var(--ig-blue))]' : 'bg-muted'}`}
-                  >
-                    <div className={`w-[20px] h-[20px] rounded-full bg-white shadow transition-transform mx-[2px] ${showGraph ? 'translate-x-[20px]' : 'translate-x-0'}`} />
-                  </button>
-                </div>
-                <p className="text-[10px] text-muted-foreground -mt-3 mb-3">Toggle off only on this device</p>
-                <div className="mb-3">
-                  <label className="text-[10px] text-muted-foreground mb-1 block">Time Range</label>
-                  <div className="flex gap-1.5">
-                    {(["custom", "12h", "24h"] as const).map((mode) => (
-                      <button key={mode} onClick={() => setTimeRangeMode(mode)}
-                        className={cn("flex-1 py-1.5 rounded-lg text-[12px] font-semibold border transition-all", timeRangeMode === mode ? "border-foreground bg-foreground/10 text-foreground" : "border-border bg-secondary/50 text-muted-foreground")}>
-                        {mode === "custom" ? "Custom" : mode}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {timeRangeMode === "custom" && (
-                  <div className="flex gap-1.5 mb-3">
-                    {[{ val: editXDate1, set: setEditXDate1, label: "Start" }, { val: editXDate2, set: setEditXDate2, label: "Mid" }, { val: editXDate3, set: setEditXDate3, label: "End" }].map(({ val, set, label }) => (
-                      <div key={label} className="flex-1">
-                        <label className="text-[10px] text-muted-foreground mb-0.5 block">{label}</label>
-                        <input value={val} onChange={(e) => { xDatesManuallyEdited.current = true; set(e.target.value); }} className="w-full bg-secondary rounded-lg px-2 py-1.5 text-[11px] text-foreground outline-none text-center" placeholder="23 Jan" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <GraphEditorModal
-                  key={`graph-${postIndex}`}
-                  open={graphEditorOpen} onClose={() => setGraphEditorOpen(false)}
-                   onSave={async (data) => {
-                    setCustomGraphData(data);
-                     let nextXDate1 = editXDate1;
-                     let nextXDate2 = editXDate2;
-                     let nextXDate3 = editXDate3;
-                    if (data.length >= 3) {
-                      const lastI = data.length - 1;
-                      const midI = Math.floor(lastI / 2);
-                      xDatesManuallyEdited.current = true;
-                       if (data[0].day) { nextXDate1 = data[0].day; setEditXDate1(nextXDate1); setEditStartDate(nextXDate1); }
-                       if (data[midI].day) { nextXDate2 = data[midI].day; setEditXDate2(nextXDate2); }
-                       if (data[lastI].day) { nextXDate3 = data[lastI].day; setEditXDate3(nextXDate3); }
-                    }
-                     persistGraphSnapshot(data, [nextXDate1, nextXDate2, nextXDate3]);
-                     const saved = await saveToSupabase({
-                       customGraphData: data,
-                       graphStartDate: nextXDate1,
-                       xDate1: nextXDate1,
-                       xDate2: nextXDate2,
-                       xDate3: nextXDate3,
-                       yCenter: editYCenter,
-                       yTop: editYTop,
-                       yCenterLabel: editYCenterLabel,
-                       yTopLabel: editYTopLabel,
-                     });
-                     if (!saved) {
-                       toast.error("Graph could not be saved. Please try again.");
-                       return false;
-                     }
-                     toast.success("Graph saved");
-                     return true;
-                  }}
-                  onDatesChange={(nd) => { xDatesManuallyEdited.current = true; setEditXDate1(nd[0]); setEditXDate2(nd[1]); setEditXDate3(nd[2]); }}
-                  controlledDates={[editXDate1, editXDate2, editXDate3] as [string, string, string]}
-                  initialData={viewsOverTimeAll} maxViews={editYTop} midViews={editYCenter} inline={true}
-                />
-              </>
-            )}
-            {retentionEditorOpen && (
-              <RetentionEditorModal
-                key={`retention-${retentionEditorMode}-${postIndex}`}
-                open={retentionEditorOpen} onClose={() => setRetentionEditorOpen(false)}
-                initialData={retentionEditorMode === "engagement" ? editEngagementCurve : editRetentionCurve} initialTypical={typicalRetentionCurve}
-                onSave={async (thisReel, typical) => {
-                  let ok = false;
-                  if (retentionEditorMode === "engagement") {
-                    setEditEngagementCurve(thisReel);
-                    persistCurveSnapshot({ engagementCurve: thisReel });
-                    ok = await saveToSupabase({ engagementCurve: thisReel });
-                  } else {
-                    setEditRetentionCurve(thisReel);
-                    setTypicalRetentionCurve(typical);
-                    persistCurveSnapshot({ retentionCurve: thisReel, typicalRetentionCurve: typical });
-                    ok = await saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
-                  }
-                  if (ok) toast.success("Graph saved");
-                  else toast.error("Graph could not be saved. Please try again.");
-                  return ok;
-                }}
-
-                threeLineScale={retentionEditorMode === "engagement"}
-                yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
-                yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
-                inline={true}
-              />
-            )}
           </div>
         </div>
       )}
+
+      {/* Graph editors are mounted directly at page level. Keeping them out of
+          the generic editor sheet prevents mobile touch events and fixed
+          positioning from being trapped by a nested scrolling panel. */}
+      <GraphEditorModal
+        key={`graph-${postIndex}-${graphEditorOpen ? "open" : "closed"}`}
+        open={graphEditorOpen}
+        onClose={() => setGraphEditorOpen(false)}
+        onSave={async (data) => {
+          setCustomGraphData(data);
+          let nextXDate1 = editXDate1;
+          let nextXDate2 = editXDate2;
+          let nextXDate3 = editXDate3;
+          if (data.length >= 3) {
+            const lastI = data.length - 1;
+            const midI = Math.floor(lastI / 2);
+            xDatesManuallyEdited.current = true;
+            if (data[0].day) { nextXDate1 = data[0].day; setEditXDate1(nextXDate1); setEditStartDate(nextXDate1); }
+            if (data[midI].day) { nextXDate2 = data[midI].day; setEditXDate2(nextXDate2); }
+            if (data[lastI].day) { nextXDate3 = data[lastI].day; setEditXDate3(nextXDate3); }
+          }
+          persistGraphSnapshot(data, [nextXDate1, nextXDate2, nextXDate3]);
+          const saved = await saveToSupabase({
+            customGraphData: data,
+            graphStartDate: nextXDate1,
+            xDate1: nextXDate1,
+            xDate2: nextXDate2,
+            xDate3: nextXDate3,
+            yCenter: editYCenter,
+            yTop: editYTop,
+            yCenterLabel: editYCenterLabel,
+            yTopLabel: editYTopLabel,
+          });
+          if (!saved) {
+            toast.error("Graph could not be saved. Please try again.");
+            return false;
+          }
+          toast.success("Graph saved");
+          return true;
+        }}
+        onDatesChange={(nd) => { xDatesManuallyEdited.current = true; setEditXDate1(nd[0]); setEditXDate2(nd[1]); setEditXDate3(nd[2]); }}
+        controlledDates={[editXDate1, editXDate2, editXDate3]}
+        initialData={viewsOverTimeAll}
+        maxViews={editYTop}
+        midViews={editYCenter}
+      />
+
+      <RetentionEditorModal
+        key={`retention-${retentionEditorMode}-${postIndex}-${retentionEditorOpen ? "open" : "closed"}`}
+        open={retentionEditorOpen}
+        onClose={() => setRetentionEditorOpen(false)}
+        initialData={retentionEditorMode === "engagement" ? editEngagementCurve : editRetentionCurve}
+        initialTypical={typicalRetentionCurve}
+        onSave={async (thisReel, typical) => {
+          let ok = false;
+          if (retentionEditorMode === "engagement") {
+            setEditEngagementCurve(thisReel);
+            persistCurveSnapshot({ engagementCurve: thisReel });
+            ok = await saveToSupabase({ engagementCurve: thisReel });
+          } else {
+            setEditRetentionCurve(thisReel);
+            setTypicalRetentionCurve(typical);
+            persistCurveSnapshot({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+            ok = await saveToSupabase({ retentionCurve: thisReel, typicalRetentionCurve: typical });
+          }
+          if (ok) toast.success("Graph saved");
+          else toast.error("Graph could not be saved. Please try again.");
+          return ok;
+        }}
+        threeLineScale={retentionEditorMode === "engagement"}
+        yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
+        yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
+      />
 
       {/* 3 Dot Action Menu */}
       {isActionMenuOpen && (
