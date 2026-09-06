@@ -4,3 +4,4 @@
 - [x] Optimize active/adjacent video playback and fallback behavior
 - [x] Render Home video posts correctly and improve story preloading
 - [x] Validate build, runtime, and mobile playback flows
+- [x] Make every Reel Insights graph directly editable and verify saved curves persist
