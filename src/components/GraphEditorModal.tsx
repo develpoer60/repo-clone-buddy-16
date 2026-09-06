@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Pencil } from "lucide-react";
 
 interface GraphPoint {
@@ -457,15 +458,16 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     );
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/70 flex items-end justify-center" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[10000] bg-black/70 flex items-end justify-center" onClick={onClose}>
       <div
-        className="w-full max-w-[420px] bg-background rounded-t-2xl pb-8 px-4 animate-in slide-in-from-bottom"
+        className="w-full max-w-[420px] bg-background rounded-t-2xl pb-[max(2rem,env(safe-area-inset-bottom))] px-4 animate-in slide-in-from-bottom"
         onClick={(e) => e.stopPropagation()}
       >
         {content}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
