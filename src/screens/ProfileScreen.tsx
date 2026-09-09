@@ -562,7 +562,9 @@ const ProfileScreen = () => {
         </div>
       )}
     </button>
-  );
+    );
+  };
+
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const shell = scrollContainerRef.current?.closest(".app-scroll-shell");
