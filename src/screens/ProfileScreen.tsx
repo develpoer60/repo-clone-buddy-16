@@ -481,20 +481,24 @@ const ProfileScreen = () => {
     { value: "tagged" },
   ];
 
-  const renderGridItem = (post: typeof userPosts[0], i: number, aspectClass: string, clean = false) => (
+  const renderGridItem = (post: typeof userPosts[0], i: number, aspectClass: string, clean = false) => {
+    // Always act on the item's real position in the data, not its grid position.
+    const srcIndex = typeof post.sourceIndex === "number" ? post.sourceIndex : i;
+    return (
     <button
-      key={i}
-      className={cn("relative overflow-hidden bg-secondary select-none", aspectClass, pressingIndex === i && "scale-95 transition-transform")}
+      key={`${srcIndex}-${i}`}
+      className={cn("relative overflow-hidden bg-secondary select-none", aspectClass, pressingIndex === srcIndex && "scale-95 transition-transform")}
       style={{ WebkitTouchCallout: "none" } as React.CSSProperties}
-      onClick={() => handleReelClick(i)}
+      onClick={() => handleReelClick(srcIndex)}
       onContextMenu={(e) => e.preventDefault()}
-      onTouchStart={() => startPress(i)}
+      onTouchStart={() => startPress(srcIndex)}
       onTouchEnd={endPress}
       onTouchCancel={endPress}
-      onMouseDown={() => startPress(i)}
+      onMouseDown={() => startPress(srcIndex)}
       onMouseUp={endPress}
       onMouseLeave={endPress}
     >
+
       {post.videoUrl ? (
         <VideoThumbnail videoUrl={post.videoUrl} fallbackThumbnail={post.image} className="h-full w-full object-cover pointer-events-none" />
       ) : post.image ? (
