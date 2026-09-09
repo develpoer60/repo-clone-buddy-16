@@ -168,8 +168,11 @@ const ProfileScreen = () => {
     // (they don't have separate mock posts — sab content unke reels hi hain).
     if (isJust4abhii) {
       return reelsData
-        .filter((reel): reel is NonNullable<typeof reel> => !!reel && (!!reel.thumbnail || !!reel.videoUrl))
-        .map((reel) => {
+        // Keep the ORIGINAL index so taps open the exact same item that is shown.
+        .map((reel, sourceIndex) => ({ reel, sourceIndex }))
+        .filter((entry): entry is { reel: NonNullable<typeof entry.reel>; sourceIndex: number } =>
+          !!entry.reel && (!!entry.reel.thumbnail || !!entry.reel.videoUrl))
+        .map(({ reel, sourceIndex }) => {
           // Show ONLY real public counts from the scraper. No synthetic fallback —
           // if Instagram didn't expose a number, render 0 instead of a fake one.
           const realViews = Math.max(0, Number(reel.insights?.views) || 0);
@@ -180,15 +183,17 @@ const ProfileScreen = () => {
             isReel: true,
             views: realViews,
             likes: realLikes,
+            sourceIndex,
           };
         });
     }
-    return account.posts.map((post) => ({
+    return account.posts.map((post, sourceIndex) => ({
       image: getThumb(post),
       videoUrl: post.videoUrl,
       isReel: !!post.videoUrl,
       views: 0,
       likes: 0,
+      sourceIndex,
     }));
   }, [account.posts, isJust4abhii, reelsData]);
 
@@ -196,6 +201,7 @@ const ProfileScreen = () => {
     // userPosts already returns reels for just4abhii; for other accounts filter by isReel.
     return userPosts.filter((post) => post.isReel);
   }, [userPosts]);
+
 
   // Long press handlers
   const startPress = useCallback((index: number) => {
@@ -475,20 +481,24 @@ const ProfileScreen = () => {
     { value: "tagged" },
   ];
 
-  const renderGridItem = (post: typeof userPosts[0], i: number, aspectClass: string, clean = false) => (
+  const renderGridItem = (post: typeof userPosts[0], i: number, aspectClass: string, clean = false) => {
+    // Always act on the item's real position in the data, not its grid position.
+    const srcIndex = typeof post.sourceIndex === "number" ? post.sourceIndex : i;
+    return (
     <button
-      key={i}
-      className={cn("relative overflow-hidden bg-secondary select-none", aspectClass, pressingIndex === i && "scale-95 transition-transform")}
+      key={`${srcIndex}-${i}`}
+      className={cn("relative overflow-hidden bg-secondary select-none", aspectClass, pressingIndex === srcIndex && "scale-95 transition-transform")}
       style={{ WebkitTouchCallout: "none" } as React.CSSProperties}
-      onClick={() => handleReelClick(i)}
+      onClick={() => handleReelClick(srcIndex)}
       onContextMenu={(e) => e.preventDefault()}
-      onTouchStart={() => startPress(i)}
+      onTouchStart={() => startPress(srcIndex)}
       onTouchEnd={endPress}
       onTouchCancel={endPress}
-      onMouseDown={() => startPress(i)}
+      onMouseDown={() => startPress(srcIndex)}
       onMouseUp={endPress}
       onMouseLeave={endPress}
     >
+
       {post.videoUrl ? (
         <VideoThumbnail videoUrl={post.videoUrl} fallbackThumbnail={post.image} className="h-full w-full object-cover pointer-events-none" />
       ) : post.image ? (
@@ -552,7 +562,9 @@ const ProfileScreen = () => {
         </div>
       )}
     </button>
-  );
+    );
+  };
+
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const shell = scrollContainerRef.current?.closest(".app-scroll-shell");
