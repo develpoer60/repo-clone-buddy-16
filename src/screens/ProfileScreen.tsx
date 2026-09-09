@@ -168,8 +168,11 @@ const ProfileScreen = () => {
     // (they don't have separate mock posts — sab content unke reels hi hain).
     if (isJust4abhii) {
       return reelsData
-        .filter((reel): reel is NonNullable<typeof reel> => !!reel && (!!reel.thumbnail || !!reel.videoUrl))
-        .map((reel) => {
+        // Keep the ORIGINAL index so taps open the exact same item that is shown.
+        .map((reel, sourceIndex) => ({ reel, sourceIndex }))
+        .filter((entry): entry is { reel: NonNullable<typeof entry.reel>; sourceIndex: number } =>
+          !!entry.reel && (!!entry.reel.thumbnail || !!entry.reel.videoUrl))
+        .map(({ reel, sourceIndex }) => {
           // Show ONLY real public counts from the scraper. No synthetic fallback —
           // if Instagram didn't expose a number, render 0 instead of a fake one.
           const realViews = Math.max(0, Number(reel.insights?.views) || 0);
@@ -180,15 +183,17 @@ const ProfileScreen = () => {
             isReel: true,
             views: realViews,
             likes: realLikes,
+            sourceIndex,
           };
         });
     }
-    return account.posts.map((post) => ({
+    return account.posts.map((post, sourceIndex) => ({
       image: getThumb(post),
       videoUrl: post.videoUrl,
       isReel: !!post.videoUrl,
       views: 0,
       likes: 0,
+      sourceIndex,
     }));
   }, [account.posts, isJust4abhii, reelsData]);
 
@@ -196,6 +201,7 @@ const ProfileScreen = () => {
     // userPosts already returns reels for just4abhii; for other accounts filter by isReel.
     return userPosts.filter((post) => post.isReel);
   }, [userPosts]);
+
 
   // Long press handlers
   const startPress = useCallback((index: number) => {
