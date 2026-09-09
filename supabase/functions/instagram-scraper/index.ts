@@ -797,7 +797,7 @@ function clipsProfile(data: any, username: string) {
 function clipsReelItem(r: any, idx: number) {
   const likes = firstNumber(r.likeCount, r.like_count);
   const views = firstNumber(r.playCount, r.videoViewCount, r.play_count);
-  const code = String(firstString(r.shortCode, r.short_code, r.code) || `reel_${idx}`);
+  const code = String(firstString(r.shortCode, r.short_code, r.code) || `clips_reel_${idx}`);
   // MP4 only — iOS refuses HLS in <video> without extra work.
   const rawVideo = firstString(r.videoUrl, r.downloadUrl, r.url);
   const videoUrl = /\.m3u8/i.test(rawVideo) ? "" : rawVideo;
@@ -825,7 +825,7 @@ function clipsPostItem(node: any, idx: number) {
   const isVideo = n.__typename === "GraphVideo" || !!n.is_video || !!n.video_url;
   const likes = firstNumber(n.edge_media_preview_like?.count, n.edge_liked_by?.count, n.like_count);
   const views = firstNumber(n.play_count, n.video_view_count, n.view_count);
-  const code = String(firstString(n.shortcode, n.short_code, n.code) || `post_${idx}`);
+  const code = String(firstString(n.shortcode, n.short_code, n.code) || `clips_post_${idx}`);
   const rawVideo = firstString(n.video_url, n.videoUrl);
   const videoUrl = isVideo && !/\.m3u8/i.test(rawVideo) ? rawVideo : "";
   return {
@@ -1012,7 +1012,7 @@ function wigItem(m: any, idx: number, forceVideo: boolean) {
   const isVideo = forceVideo || m.type === "video" || !!m.video_url_raw || !!m.video_url;
   const likes = firstNumber(m.likes, m.like_count);
   const views = firstNumber(m.plays, m.play_count, m.views);
-  const code = String(firstString(m.shortcode, m.code) || `${forceVideo ? "reel" : "post"}_${idx}`);
+  const code = String(firstString(m.shortcode, m.code) || `wig_${forceVideo ? "reel" : "post"}_${idx}`);
   return {
     id: String(firstString(String(m.id ?? ""), code)),
     code,
@@ -1118,7 +1118,7 @@ function zylaItem(p: any, idx: number) {
   const isVideo = String(first.mediaType || "").toUpperCase() === "VIDEO" ||
     !!p.isVideo || !!p.videoUrl;
   const dl = firstString(first.downloadUrl, p.videoUrl);
-  const code = String(firstString(p.code, String(p.id ?? "")) || `post_${idx}`);
+  const code = String(firstString(p.code, String(p.id ?? "")) || `zyla_post_${idx}`);
   return {
     id: String(firstString(String(p.id ?? ""), code)),
     code,
@@ -1202,7 +1202,7 @@ async function alphaGet(path: "profile" | "posts", username: string): Promise<an
 
 function alphaItem(m: any, idx: number) {
   const isVideo = !!m.isVideo || m.mediaType === "video";
-  const code = String(firstString(m.shortcode, String(m.id ?? "")) || `post_${idx}`);
+  const code = String(firstString(m.shortcode, String(m.id ?? "")) || `alpha_post_${idx}`);
   const dl = firstString(m.downloadUrl, m.videoUrl);
   return {
     id: String(firstString(String(m.id ?? ""), code)),
