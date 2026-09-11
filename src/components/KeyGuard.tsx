@@ -49,16 +49,19 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
                 if (!mounted) return;
 
                 if (!res.ok) {
-                    // Only definitive license failures may end a session.
-                    // Temporary backend/lookup errors must never log users out.
-                    if (res.status === 403 || res.status === 404) {
-                        console.log("[KeyGuard] Key rejected — logging out immediately");
+                    // A device mismatch, rate limit, lookup failure, or temporary
+                    // backend error must never destroy a paid user's session.
+                    // Logout only when the server explicitly identifies the key
+                    // itself as invalid, revoked, or past its stored expiry.
+                    const rejectionCode = String(data?.code || "");
+                    const definitiveFailure = ["invalid_key", "deactivated", "expired"].includes(rejectionCode);
+                    if (definitiveFailure) {
+                        console.log(`[KeyGuard] Key ${rejectionCode} — logging out`);
                         clearAuthSession();
                         window.location.href = "/";
                         return;
                     } else {
-                        // Server error — don't logout
-                        console.log("[KeyGuard] Server error, staying logged in.");
+                        console.log("[KeyGuard] Non-expiry validation error, staying logged in.");
                     }
                 }
             } catch (err) {

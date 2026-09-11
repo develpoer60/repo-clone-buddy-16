@@ -48,21 +48,21 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (error || !row) {
-      return new Response(JSON.stringify({ valid: false, error: "Invalid access key." }), {
+      return new Response(JSON.stringify({ valid: false, code: "invalid_key", error: "Invalid access key." }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     if (!row.active) {
-      return new Response(JSON.stringify({ valid: false, error: "This key has been deactivated." }), {
+      return new Response(JSON.stringify({ valid: false, code: "deactivated", error: "This key has been deactivated." }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     if (row.expires_at && new Date(row.expires_at) < new Date()) {
-      return new Response(JSON.stringify({ valid: false, error: "This key has expired." }), {
+      return new Response(JSON.stringify({ valid: false, code: "expired", error: "This key has expired." }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

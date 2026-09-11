@@ -211,8 +211,14 @@ export async function validateStoredSession(): Promise<boolean> {
         });
         const data = await result.json().catch(() => ({}));
         if (result.ok && data?.valid === true) return true;
-        clearAuthSession();
-        return false;
+        const rejectionCode = String(data?.code || "");
+        if (["invalid_key", "deactivated", "expired"].includes(rejectionCode)) {
+            clearAuthSession();
+            return false;
+        }
+        // Device verification and temporary service failures must not end a
+        // locally valid paid session before the key's actual expiry.
+        return true;
     } catch {
         return false;
     }
@@ -239,16 +245,15 @@ export async function revalidateStoredSession(): Promise<boolean> {
             }),
             signal: AbortSignal.timeout(10000),
         });
-        if (!result.ok) {
-            // Server/edge errors (5xx, 429) must not log the user out.
-            if (result.status >= 500 || result.status === 429) return true;
-        }
         const data = await result.json().catch(() => ({}));
         if (result.ok && data?.valid === true) return true;
-        if (result.ok || result.status === 401 || result.status === 403 || result.status === 404) {
+        const rejectionCode = String(data?.code || "");
+        if (["invalid_key", "deactivated", "expired"].includes(rejectionCode)) {
             clearAuthSession();
             return false;
         }
+        // Never infer expiry from an HTTP status alone. A 403 can mean a
+        // changed browser fingerprint/device-limit check, not an expired key.
         return true;
     } catch {
         // Offline / timeout — stay logged in.
