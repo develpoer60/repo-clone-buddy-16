@@ -220,7 +220,8 @@ export async function validateStoredSession(): Promise<boolean> {
         // locally valid paid session before the key's actual expiry.
         return true;
     } catch {
-        return false;
+        // Offline/timeout is not proof that the paid key expired.
+        return true;
     }
 }
 
