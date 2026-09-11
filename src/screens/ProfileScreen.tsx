@@ -189,6 +189,7 @@ const ProfileScreen = () => {
         });
     }
     return account.posts.map((post, sourceIndex) => ({
+      sourceId: undefined as string | undefined,
       image: getThumb(post),
       videoUrl: post.videoUrl,
       isReel: !!post.videoUrl,
