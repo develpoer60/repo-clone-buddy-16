@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
     const { data: row, error } = await supabase
       .from("access_keys")
-      .select("id, active, expires_at, device_fingerprints, max_devices, label")
+      .select("id, active, expires_at, device_fingerprints, max_devices, label, last_seen_at")
       .eq("key", normalizedKey)
       .maybeSingle();
 
