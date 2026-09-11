@@ -5,6 +5,23 @@ import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 const MAX_REELS = 60;
 let activeCloneToken = 0;
 
+const mediaIdentity = (item: InstaScrapeResult["posts"] extends (infer T)[] | undefined ? T : never, index: number) => {
+  const code = String((item as any)?.code || "").trim();
+  if (code) return code;
+  const stableParts = [
+    String((item as any)?.videoUrl || "").split("?")[0],
+    String((item as any)?.thumbnail || "").split("?")[0],
+    String((item as any)?.takenAt || ""),
+  ].filter(Boolean).join("|");
+  if (!stableParts) return `media-${index}`;
+  let hash = 2166136261;
+  for (let i = 0; i < stableParts.length; i += 1) {
+    hash ^= stableParts.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `media-${(hash >>> 0).toString(36)}`;
+};
+
 /**
  * Clone a real Instagram account's data into the local mock store
  * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
@@ -48,8 +65,8 @@ export async function cloneInstagramAccount(
   // Numeric IG ids lose precision through JSON parsing → never dedupe by id.
   const seen = new Set<string>();
   const merged: typeof posts = [];
-  for (const item of [...reels, ...posts]) {
-    const key = String((item as any).code || (item as any).id || "");
+  for (const [itemIndex, item] of [...reels, ...posts].entries()) {
+    const key = mediaIdentity(item, itemIndex);
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
 
@@ -74,7 +91,7 @@ export async function cloneInstagramAccount(
     videoUrl: m.videoUrl || undefined,
   }));
 
-  const reelItems: ExtendedPostItem[] = combined.map((m) => {
+  const reelItems: ExtendedPostItem[] = combined.map((m, index) => {
     // Use ONLY real scraped values — no random fallback. If a field is missing
     // from the scraper, keep it at 0 so the UI shows the truth.
     const views = Math.max(0, Number(m.views) || 0);
@@ -88,6 +105,7 @@ export async function cloneInstagramAccount(
     const shares = scrapedShares;
     const reposts = Math.max(0, Number((m as any).reposts) || 0);
     return {
+      sourceId: mediaIdentity(m, index),
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl || undefined,
       videoFallbackUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || undefined) : undefined,

@@ -121,6 +121,12 @@ const ProfileScreen = () => {
     return () => window.removeEventListener("ig-account-cloned", onCloned);
   }, []);
 
+  useEffect(() => {
+    const onInsightsUpdated = () => setReelsData(loadReelsData());
+    window.addEventListener("reel-insights-updated", onInsightsUpdated);
+    return () => window.removeEventListener("reel-insights-updated", onInsightsUpdated);
+  }, []);
+
   const account: MockAccount = useMemo(() => {
     return mockAccounts[activeUsername] || mockAccounts["b4by_4ngel_"];
   }, [activeUsername, highlightVersion, dashboardVersion, cloneVersion]);
@@ -178,6 +184,7 @@ const ProfileScreen = () => {
           const realViews = Math.max(0, Number(reel.insights?.views) || 0);
           const realLikes = Math.max(0, Number(reel.insights?.likes) || 0);
           return {
+            sourceId: reel.sourceId,
             image: getThumb(reel),
             videoUrl: reel.videoUrl,
             isReel: true,
@@ -188,6 +195,7 @@ const ProfileScreen = () => {
         });
     }
     return account.posts.map((post, sourceIndex) => ({
+      sourceId: undefined as string | undefined,
       image: getThumb(post),
       videoUrl: post.videoUrl,
       isReel: !!post.videoUrl,
@@ -231,8 +239,10 @@ const ProfileScreen = () => {
       longPressTriggered.current = false;
       return;
     }
-    navigate(`/reel/${index}?account=${profile.username}`);
-  }, [endPress, navigate, profile.username]);
+    const reel = isJust4abhii ? reelsData[index] : undefined;
+    const mediaParam = reel?.sourceId ? `&media=${encodeURIComponent(reel.sourceId)}` : "";
+    navigate(`/reel/${index}?account=${encodeURIComponent(profile.username)}${mediaParam}`);
+  }, [endPress, navigate, profile.username, reelsData, isJust4abhii]);
 
   const handleReelSave = useCallback((index: number, updated: ExtendedPostItem) => {
     console.log("[ProfileSave] Receiving reel", index, "musicTitle:", updated.musicTitle, "musicIcon:", updated.musicIcon?.slice(0, 50), "caption:", updated.caption?.slice(0, 30));
@@ -486,7 +496,7 @@ const ProfileScreen = () => {
     const srcIndex = typeof post.sourceIndex === "number" ? post.sourceIndex : i;
     return (
     <button
-      key={`${srcIndex}-${i}`}
+      key={post.sourceId || `${srcIndex}-${i}`}
       className={cn("relative overflow-hidden bg-secondary select-none", aspectClass, pressingIndex === srcIndex && "scale-95 transition-transform")}
       style={{ WebkitTouchCallout: "none" } as React.CSSProperties}
       onClick={() => handleReelClick(srcIndex)}

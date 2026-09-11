@@ -29,6 +29,8 @@ export interface ReelInsights {
 }
 
 export interface ExtendedPostItem {
+  /** Stable Instagram media identity used across grid, reel detail and insights. */
+  sourceId?: string;
   thumbnail: string;
   videoUrl?: string;
   videoFallbackUrl?: string;

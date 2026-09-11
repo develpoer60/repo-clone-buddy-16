@@ -128,8 +128,9 @@ const ReelInsightsScreen = () => {
   }, []);
   const searchParams = new URLSearchParams(window.location.search);
   const accountUsername = searchParams.get("account") || "just4abhii";
+  const requestedMediaId = searchParams.get("media") || "";
   const account = mockAccounts[accountUsername] || mockAccounts["just4abhii"] || Object.values(mockAccounts)[0];
-  const postIndex = parseInt(id || "0");
+  const routeIndex = Math.max(0, parseInt(id || "0") || 0);
 
   const isMainAccount =
     accountUsername === "just4abhii" ||
@@ -138,7 +139,13 @@ const ReelInsightsScreen = () => {
   const reelsAccountKey = getReelsAccountKey(accountUsername, isMainAccount);
   const reelsScope = getCurrentReelsScope(account?.profile?.username || accountUsername);
   const reelsData = isMainAccount ? loadReelsData() : null;
-  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex));
+  const postIndex = (() => {
+    if (!requestedMediaId || !reelsData) return routeIndex;
+    const matchedIndex = reelsData.findIndex((reel) => reel.sourceId === requestedMediaId);
+    return matchedIndex >= 0 ? matchedIndex : routeIndex;
+  })();
+  const sourceId = reelsData?.[postIndex]?.sourceId;
+  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex, sourceId));
   const fallbackPost = account?.posts?.[postIndex] || account?.posts?.[0];
   // Base reel: real data for the owned account, otherwise a light shell built
   // from the browsed account's grid item. Either way saved overrides (edits)
@@ -176,19 +183,15 @@ const ReelInsightsScreen = () => {
   // Get insights data
   const ins = post?.insights || null;
 
-  // Fallback random views/likes (same formula as ProfileScreen) so insights match grid
-  const fallbackSeed = ((postIndex ?? 0) * 9301 + 49297) % 233280;
-  const fallbackRand = fallbackSeed / 233280;
-  const fallbackViews = Math.floor(12000 + fallbackRand * 13000);
-  const fallbackLikes = Math.floor(800 + fallbackRand * 2200);
-
   const [viewsFilter, setViewsFilter] = useState("All");
   const filterOrder = ["All", "Followers", "Non-followers"];
   const [audienceTab, setAudienceTab] = useState("Age");
 
   // Editable state - all values can be long-pressed to edit
-  const [editViews, setEditViews] = useState(ins?.views && ins.views > 0 ? ins.views : fallbackViews);
-  const [editLikes, setEditLikes] = useState(ins?.likes && ins.likes > 0 ? ins.likes : fallbackLikes);
+  // Use the exact public values attached to this media. Zero means unavailable;
+  // inventing an index-based fallback made the grid, reel and insights disagree.
+  const [editViews, setEditViews] = useState(Math.max(0, Number(ins?.views) || 0));
+  const [editLikes, setEditLikes] = useState(Math.max(0, Number(ins?.likes) || 0));
   const [editComments, setEditComments] = useState(ins?.comments ?? 11);
   const [editShares, setEditShares] = useState(ins?.shares ?? 2);
   const [editSaves, setEditSaves] = useState(ins?.saves ?? 8);
@@ -363,7 +366,7 @@ const ReelInsightsScreen = () => {
       ...overrides,
     };
     try {
-      const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data);
+      const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data, sourceId);
       if (!saved) throw new Error("Unable to save reel override");
       setSavedOverride(prev => ({ ...(prev ?? {}), ...data }));
       try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights", scope: reelsScope } })); } catch {}
@@ -382,7 +385,7 @@ const ReelInsightsScreen = () => {
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
-    account.profile.username, reelsAccountKey, reelsScope, postIndex,
+    account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
   // Remote Supabase load disabled: user's local edits should persist and
