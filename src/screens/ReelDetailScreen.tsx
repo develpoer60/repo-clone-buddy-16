@@ -119,7 +119,7 @@ const ProfileReelCard = ({
     // Mirror to Lovable Cloud so other devices/screens reading from DB stay in sync
     (async () => {
       try {
-        await mergeAndSaveOverride(data.accountUsername, data.index, { sourceUsername: data.profileUsername, ...updates });
+        await mergeAndSaveOverride(data.accountUsername, data.index, { sourceUsername: data.profileUsername, ...updates }, data.sourceId);
       } catch (e) { console.warn("[ReelDetail] Supabase persist failed", e); }
     })();
   }, [data.index, data.accountUsername, data.isMainAccount, data.profileUsername]);
@@ -453,7 +453,9 @@ const ReelDetailScreen = () => {
         return sourceUsername === profileUsername;
       });
       Object.entries(overrides).forEach(([idxKey, override]) => {
-        const idx = Number(idxKey);
+        const savedSourceId = typeof override.sourceId === "string" ? override.sourceId : "";
+        const matchedIndex = savedSourceId ? fresh.findIndex((reel) => reel.sourceId === savedSourceId) : -1;
+        const idx = matchedIndex >= 0 ? matchedIndex : Number(idxKey);
         const sourceUsername = typeof override.sourceUsername === "string" ? override.sourceUsername.toLowerCase() : "";
         if (hasProfileScopedOverrides && sourceUsername !== profileUsername) return;
         if (idx >= 0 && idx < fresh.length) fresh[idx] = applyOverrideToReel(fresh[idx], override);

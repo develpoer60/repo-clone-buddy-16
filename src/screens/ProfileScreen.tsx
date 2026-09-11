@@ -121,6 +121,12 @@ const ProfileScreen = () => {
     return () => window.removeEventListener("ig-account-cloned", onCloned);
   }, []);
 
+  useEffect(() => {
+    const onInsightsUpdated = () => setReelsData(loadReelsData());
+    window.addEventListener("reel-insights-updated", onInsightsUpdated);
+    return () => window.removeEventListener("reel-insights-updated", onInsightsUpdated);
+  }, []);
+
   const account: MockAccount = useMemo(() => {
     return mockAccounts[activeUsername] || mockAccounts["b4by_4ngel_"];
   }, [activeUsername, highlightVersion, dashboardVersion, cloneVersion]);
@@ -233,10 +239,10 @@ const ProfileScreen = () => {
       longPressTriggered.current = false;
       return;
     }
-    const reel = reelsData[index];
+    const reel = isJust4abhii ? reelsData[index] : undefined;
     const mediaParam = reel?.sourceId ? `&media=${encodeURIComponent(reel.sourceId)}` : "";
     navigate(`/reel/${index}?account=${encodeURIComponent(profile.username)}${mediaParam}`);
-  }, [endPress, navigate, profile.username, reelsData]);
+  }, [endPress, navigate, profile.username, reelsData, isJust4abhii]);
 
   const handleReelSave = useCallback((index: number, updated: ExtendedPostItem) => {
     console.log("[ProfileSave] Receiving reel", index, "musicTitle:", updated.musicTitle, "musicIcon:", updated.musicIcon?.slice(0, 50), "caption:", updated.caption?.slice(0, 30));

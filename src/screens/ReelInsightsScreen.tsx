@@ -144,7 +144,8 @@ const ReelInsightsScreen = () => {
     const matchedIndex = reelsData.findIndex((reel) => reel.sourceId === requestedMediaId);
     return matchedIndex >= 0 ? matchedIndex : routeIndex;
   })();
-  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex));
+  const sourceId = reelsData?.[postIndex]?.sourceId;
+  const [savedOverride, setSavedOverride] = useState<Record<string, unknown> | null>(() => getOverrideSync(reelsAccountKey, postIndex, sourceId));
   const fallbackPost = account?.posts?.[postIndex] || account?.posts?.[0];
   // Base reel: real data for the owned account, otherwise a light shell built
   // from the browsed account's grid item. Either way saved overrides (edits)
@@ -365,7 +366,7 @@ const ReelInsightsScreen = () => {
       ...overrides,
     };
     try {
-      const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data);
+      const saved = await mergeAndSaveOverride(reelsAccountKey, postIndex, data, sourceId);
       if (!saved) throw new Error("Unable to save reel override");
       setSavedOverride(prev => ({ ...(prev ?? {}), ...data }));
       try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, data, source: "self-insights", scope: reelsScope } })); } catch {}
@@ -384,7 +385,7 @@ const ReelInsightsScreen = () => {
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl,
-    account.profile.username, reelsAccountKey, reelsScope, postIndex,
+    account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
   // Remote Supabase load disabled: user's local edits should persist and

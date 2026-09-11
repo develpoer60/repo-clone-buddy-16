@@ -80,13 +80,18 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   return next;
 }
 
-export function getOverrideSync(account: string, postIndex: number): OverrideData | null {
+export function getOverrideSync(account: string, postIndex: number, sourceId?: string): OverrideData | null {
   const store = readStore();
-  return store[normalizeAccountKey(account)]?.[String(postIndex)] ?? null;
+  const scoped = store[normalizeAccountKey(account)] ?? {};
+  if (sourceId) {
+    const matched = Object.values(scoped).find((override) => override.sourceId === sourceId);
+    if (matched) return matched;
+  }
+  return scoped[String(postIndex)] ?? null;
 }
 
-export async function getOverride(account: string, postIndex: number): Promise<OverrideData | null> {
-  return getOverrideSync(account, postIndex);
+export async function getOverride(account: string, postIndex: number, sourceId?: string): Promise<OverrideData | null> {
+  return getOverrideSync(account, postIndex, sourceId);
 }
 
 export async function getAllOverrides(account: string): Promise<Record<number, OverrideData>> {
@@ -126,8 +131,9 @@ export async function saveOverride(
 export async function mergeAndSaveOverride(
   account: string,
   postIndex: number,
-  data: OverrideData
+  data: OverrideData,
+  sourceId?: string,
 ): Promise<boolean> {
-  const existing = await getOverride(account, postIndex);
-  return saveOverride(account, postIndex, { ...(existing ?? {}), ...data });
+  const existing = await getOverride(account, postIndex, sourceId);
+  return saveOverride(account, postIndex, { ...(existing ?? {}), ...data, ...(sourceId ? { sourceId } : {}) });
 }
