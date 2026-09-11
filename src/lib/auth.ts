@@ -79,7 +79,7 @@ export function getDeviceFingerprint(): string {
         hash |= 0;
     }
     const newId = "DX-" + Math.abs(hash).toString(36).toUpperCase().padStart(8, "0");
-    localStorage.setItem(DEVICE_ID_KEY, newId);
+    persistDeviceId(newId);
     return newId;
 }
 
