@@ -26,6 +26,7 @@ const fmtK = (n: number) => formatMetric(n);
 // ─── Single Reel Card for Profile Reels Scroll ──────────────────────────
 interface ProfileReelData {
   index: number;
+  sourceId?: string;
   thumbnail: string;
   videoUrl?: string;
   videoFallbackUrl?: string;
@@ -415,13 +416,20 @@ const ReelDetailScreen = () => {
   const { id } = useParams();
   const searchParams = new URLSearchParams(window.location.search);
   const accountUsername = searchParams.get("account") || "just4abhii";
+  const requestedMediaId = searchParams.get("media") || "";
   const account = mockAccounts[accountUsername] || mockAccounts["just4abhii"] || Object.values(mockAccounts)[0];
-  const startIndex = parseInt(id || "0");
+  const routeIndex = Math.max(0, parseInt(id || "0") || 0);
   const isMainAccount = accountUsername === "just4abhii" || account.profile === currentUser || account.profile.username.toLowerCase() === currentUser.username.toLowerCase();
+  const initialReelsData = useMemo(() => isMainAccount ? loadReelsData() : null, [isMainAccount]);
+  const startIndex = useMemo(() => {
+    if (!requestedMediaId || !initialReelsData) return routeIndex;
+    const matchedIndex = initialReelsData.findIndex((reel) => reel.sourceId === requestedMediaId);
+    return matchedIndex >= 0 ? matchedIndex : routeIndex;
+  }, [initialReelsData, requestedMediaId, routeIndex]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(startIndex);
-  const [syncedReelsData, setSyncedReelsData] = useState(() => isMainAccount ? loadReelsData() : null);
+  const [syncedReelsData, setSyncedReelsData] = useState(() => initialReelsData);
 
   if (!account) {
     navigate('/profile');
@@ -477,6 +485,7 @@ const ReelDetailScreen = () => {
 
     return {
       index,
+      sourceId: reelData?.sourceId,
       thumbnail: thumb,
       videoUrl,
       videoFallbackUrl: reelData?.videoFallbackUrl,
@@ -559,7 +568,7 @@ const ReelDetailScreen = () => {
       >
         {allProfileReels.map((reel, index) => (
           <div
-            key={`${reel.videoUrl || reel.thumbnail || "profile-reel"}-${index}`}
+            key={reel.sourceId || `${reel.videoUrl || reel.thumbnail || "profile-reel"}-${index}`}
             className="w-full"
             style={{
               height: "100vh",
@@ -573,11 +582,12 @@ const ReelDetailScreen = () => {
                 isActive={index === activeIndex}
                 isNear={Math.abs(index - activeIndex) === 1}
                 onNavigateInsights={() => {
+                  const mediaParam = reel.sourceId ? `&media=${encodeURIComponent(reel.sourceId)}` : "";
                   // Keep the current reel position in history so "back" returns here
                   if (index !== startIndex) {
-                    navigate(`/reel/${index}?account=${accountUsername}`, { replace: true });
+                    navigate(`/reel/${index}?account=${encodeURIComponent(accountUsername)}${mediaParam}`, { replace: true });
                   }
-                  navigate(`/reel-insights/${index}?account=${accountUsername}`);
+                  navigate(`/reel-insights/${index}?account=${encodeURIComponent(accountUsername)}${mediaParam}`);
                 }}
               />
             )}

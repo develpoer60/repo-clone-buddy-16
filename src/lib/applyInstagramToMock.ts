@@ -88,6 +88,7 @@ export async function cloneInstagramAccount(
     const shares = scrapedShares;
     const reposts = Math.max(0, Number((m as any).reposts) || 0);
     return {
+      sourceId: String(m.code || m.id || ""),
       thumbnail: proxyIgImage(m.thumbnail) || m.thumbnail,
       videoUrl: m.videoUrl || undefined,
       videoFallbackUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || undefined) : undefined,
