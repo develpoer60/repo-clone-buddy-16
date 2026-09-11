@@ -18,9 +18,37 @@ function getEdgeFunctionUrl(name: string): string {
 
 // ==================== DEVICE FINGERPRINT ====================
 
+function readDeviceCookie(): string | null {
+    try {
+        const match = document.cookie.match(/(?:^|;\s*)darksidex_device_id=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : null;
+    } catch {
+        return null;
+    }
+}
+
+function persistDeviceId(id: string) {
+    try {
+        localStorage.setItem(DEVICE_ID_KEY, id);
+    } catch {}
+    try {
+        // Cookie survives some storage clears / PWA reinstalls, keeping the
+        // same licensed device recognisable for the full key duration.
+        document.cookie = `${DEVICE_ID_KEY}=${encodeURIComponent(id)};path=/;max-age=${60 * 60 * 24 * 3650};SameSite=Lax`;
+    } catch {}
+}
+
 export function getDeviceFingerprint(): string {
     const existingId = localStorage.getItem(DEVICE_ID_KEY);
-    if (existingId) return existingId;
+    if (existingId) {
+        persistDeviceId(existingId);
+        return existingId;
+    }
+    const cookieId = readDeviceCookie();
+    if (cookieId) {
+        persistDeviceId(cookieId);
+        return cookieId;
+    }
 
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
@@ -51,7 +79,7 @@ export function getDeviceFingerprint(): string {
         hash |= 0;
     }
     const newId = "DX-" + Math.abs(hash).toString(36).toUpperCase().padStart(8, "0");
-    localStorage.setItem(DEVICE_ID_KEY, newId);
+    persistDeviceId(newId);
     return newId;
 }
 

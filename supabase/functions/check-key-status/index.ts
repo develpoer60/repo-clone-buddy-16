@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
     const { data: row, error } = await supabase
       .from("access_keys")
-      .select("id, active, expires_at, device_fingerprints, max_devices, label")
+      .select("id, active, expires_at, device_fingerprints, max_devices, label, last_seen_at")
       .eq("key", normalizedKey)
       .maybeSingle();
 
@@ -69,25 +69,53 @@ Deno.serve(async (req) => {
     }
 
     // Device fingerprint check
-    const fingerprints: string[] = row.device_fingerprints || [];
-    
+    const fingerprints: string[] = Array.isArray(row.device_fingerprints) ? row.device_fingerprints : [];
+    const nowIso = new Date().toISOString();
+    const maxDevices = row.max_devices || 1;
+
     if (!fingerprints.includes(normalizedFp)) {
-      if (fingerprints.length >= (row.max_devices || 1)) {
-        return new Response(JSON.stringify({
-          valid: false,
-          error: `Device limit reached (${row.max_devices}). Contact support.`,
-        }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (fingerprints.length >= maxDevices) {
+        // A device fingerprint can change when the user clears browser data,
+        // updates the OS/browser, or reinstalls the PWA. If no device has used
+        // this key recently, treat the new fingerprint as the same user coming
+        // back and re-bind the slot instead of locking a paid key out.
+        const lastSeen = row.last_seen_at ? new Date(row.last_seen_at).getTime() : 0;
+        const staleMs = 6 * 60 * 60 * 1000;
+        const isStale = !lastSeen || Date.now() - lastSeen > staleMs;
+
+        if (!isStale) {
+          return new Response(JSON.stringify({
+            valid: false,
+            code: "device_limit",
+            error: `Device limit reached (${maxDevices}). Contact support.`,
+          }), {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // Rotate the oldest slot onto this device.
+        fingerprints.shift();
       }
 
-      // Register new device
       fingerprints.push(normalizedFp);
       await supabase
         .from("access_keys")
-        .update({ device_fingerprints: fingerprints, updated_at: new Date().toISOString() })
+        .update({
+          device_fingerprints: fingerprints.slice(-maxDevices),
+          last_seen_at: nowIso,
+          updated_at: nowIso,
+        })
         .eq("id", row.id);
+    } else {
+      // Throttled heartbeat so we know when the licensed device was last active.
+      const lastSeen = row.last_seen_at ? new Date(row.last_seen_at).getTime() : 0;
+      if (!lastSeen || Date.now() - lastSeen > 10 * 60 * 1000) {
+        await supabase
+          .from("access_keys")
+          .update({ last_seen_at: nowIso })
+          .eq("id", row.id);
+      }
     }
 
     return new Response(JSON.stringify({ valid: true, label: row.label }), {
