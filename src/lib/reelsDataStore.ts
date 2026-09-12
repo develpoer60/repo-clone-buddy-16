@@ -151,11 +151,12 @@ export async function saveOverride(
   const store = readStore();
   const accountKey = normalizeAccountKey(account);
   store[accountKey] = store[accountKey] ?? {};
-  const nextOverride: OverrideData = {
+  const nextOverride: OverrideData = stripHeavyMedia({
     ...(store[accountKey][String(postIndex)] ?? {}),
     ...data,
     updatedAt: Date.now(),
-  };
+  });
+
   // Keep labels inside the graph payload in sync as well as storing xDate1/2/3.
   // This prevents any editor/chart that reads customGraphData directly from
   // reopening with the old dates.
