@@ -708,8 +708,8 @@ const InsightsScreen = () => {
                 len > 18 ? "text-[12px]"
                 : len > 15 ? "text-[13px]"
                 : len > 12 ? "text-[15px]"
-                : len > 9 ? "text-[21px]"
-                : "text-[26px]";
+                : len > 9 ? "text-[18px]"
+                : "text-[22px]";
               return (
                 <button
                   key={card.key}
