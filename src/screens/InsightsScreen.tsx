@@ -9,6 +9,7 @@ import InsightDetailSkeleton from "@/components/InsightDetailSkeleton";
 import ContentListSkeleton from "@/components/ContentListSkeleton";
 import OverviewSkeleton from "@/components/OverviewSkeleton";
 import AudienceSkeleton from "@/components/AudienceSkeleton";
+import GraphEditorModal from "@/components/GraphEditorModal";
 
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
@@ -254,6 +255,7 @@ const LineChart = ({
   midLabel,
   bottomLabel,
   onLabelChange,
+  onChartClick,
 }: {
   points: number[];
   maxOverride?: number;
@@ -262,6 +264,7 @@ const LineChart = ({
   midLabel?: string;
   bottomLabel?: string;
   onLabelChange?: (key: "top" | "mid" | "bottom", value: string) => void;
+  onChartClick?: () => void;
 }) => {
   const w = 320;
   const h = 150;
@@ -306,12 +309,22 @@ const LineChart = ({
           )
         )}
       </div>
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-[150px]">
-        {[10, (h + 10) / 2, h].map((y, i) => (
-          <line key={i} x1="0" x2={w} y1={y} y2={y} stroke="hsl(var(--border))" strokeWidth="0.6" />
-        ))}
-        <path d={d} fill="none" stroke={PINK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <div className="relative w-full h-[150px]">
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-[150px]">
+          {[10, (h + 10) / 2, h].map((y, i) => (
+            <line key={i} x1="0" x2={w} y1={y} y2={y} stroke="hsl(var(--border))" strokeWidth="0.6" />
+          ))}
+          <path d={d} fill="none" stroke={PINK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {onChartClick && (
+          <button
+            type="button"
+            aria-label="Edit graph"
+            onClick={onChartClick}
+            className="absolute inset-0 z-10 touch-manipulation"
+          />
+        )}
+      </div>
     </div>
   );
 };
@@ -472,6 +485,7 @@ const InsightsScreen = () => {
   const [audienceLocationTab, setAudienceLocationTab] = useState<"Countries" | "Cities">("Countries");
   const [audienceDay, setAudienceDay] = useState("Su");
   const [isEditing, setIsEditing] = useState(false);
+  const [isOverviewGraphEditorOpen, setIsOverviewGraphEditorOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
@@ -512,6 +526,27 @@ const InsightsScreen = () => {
       setIsEditing(false);
     } catch (error) {
       console.warn("[Insights] Failed to save changes", error);
+    }
+  };
+
+  const saveOverviewGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
+    try {
+      const middleIndex = Math.floor((points.length - 1) / 2);
+      const current = latestDataRef.current;
+      const next: InsightsData = {
+        ...current,
+        graph: points.map((point) => point.thisReel ?? 0),
+        graphStart: points[0]?.day || current.graphStart,
+        graphMid: points[middleIndex]?.day || current.graphMid,
+        graphEnd: points[points.length - 1]?.day || current.graphEnd,
+      };
+      latestDataRef.current = next;
+      setData(next);
+      setPersistentJson("ig_insights_v1", next);
+      return true;
+    } catch (error) {
+      console.warn("[Insights] Failed to save overview graph", error);
+      return false;
     }
   };
 
@@ -743,6 +778,7 @@ const InsightsScreen = () => {
                   value
                 )
               }
+              onChartClick={() => setIsOverviewGraphEditorOpen(true)}
             />
             <div className="flex justify-between pl-12 pt-2 pb-5">
               {(["graphStart", "graphMid", "graphEnd"] as const).map((k) =>
@@ -768,14 +804,6 @@ const InsightsScreen = () => {
                     className="w-24 bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
                     value={String(data.graphMax ?? Math.max(1, ...data.graph))}
                     onChange={(e) => update("graphMax", Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
-                  />
-                </label>
-                <label className="block text-[12px] text-muted-foreground">
-                  Graph points (comma separated)
-                  <input
-                    className="mt-1 w-full bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
-                    value={data.graph.join(",")}
-                    onChange={(e) => update("graph", e.target.value.split(",").map((v) => Number(v.trim()) || 0))}
                   />
                 </label>
               </div>
@@ -1133,6 +1161,27 @@ const InsightsScreen = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <GraphEditorModal
+        key={`overview-graph-${isOverviewGraphEditorOpen ? "open" : "closed"}`}
+        open={isOverviewGraphEditorOpen}
+        onClose={() => setIsOverviewGraphEditorOpen(false)}
+        onSave={saveOverviewGraph}
+        initialData={data.graph.map((value, index) => ({
+          day:
+            index === 0
+              ? data.graphStart
+              : index === Math.floor((data.graph.length - 1) / 2)
+                ? data.graphMid
+                : index === data.graph.length - 1
+                  ? data.graphEnd
+                  : "",
+          thisReel: value,
+          typical: null,
+        }))}
+        maxViews={Math.max(1, data.graphMax ?? Math.max(1, ...data.graph))}
+        midViews={Math.max(0, (data.graphMax ?? Math.max(1, ...data.graph)) / 2)}
+      />
     </div>
   );
 };
