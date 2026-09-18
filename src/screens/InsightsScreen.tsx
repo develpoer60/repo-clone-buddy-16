@@ -298,12 +298,12 @@ const LineChart = ({
           editing ? (
             <input
               key={key}
-              className="w-10 bg-secondary rounded text-right text-[11px] outline-none text-foreground px-1"
+              className="w-10 bg-secondary rounded text-right text-[10px] outline-none text-foreground px-1"
               value={shown[key]}
               onChange={(e) => onLabelChange?.(key, e.target.value)}
             />
           ) : (
-            <span key={key} className="text-[11px] text-muted-foreground leading-none">
+            <span key={key} className="text-[10px] text-muted-foreground leading-none">
               {shown[key]}
             </span>
           )
@@ -364,13 +364,13 @@ const AudienceLineChart = ({
 
   return (
     <div className="flex gap-3">
-      <div className="h-[116px] w-10 shrink-0 flex flex-col justify-between py-[2px] text-right text-[12px] text-muted-foreground">
+      <div className="h-[116px] w-10 shrink-0 flex flex-col justify-between py-[2px] text-right text-[11px] text-muted-foreground">
         {(["top", "mid", "bottom"] as const).map((key) => {
           const value = key === "top" ? topLabel : key === "mid" ? midLabel : bottomLabel;
           return editing ? (
             <input
               key={key}
-              className="w-10 bg-secondary rounded text-right text-[12px] outline-none text-foreground px-1"
+              className="w-10 bg-secondary rounded text-right text-[11px] outline-none text-foreground px-1"
               value={value}
               onChange={(e) => onLabelChange?.(key, e.target.value)}
             />
@@ -391,7 +391,7 @@ const AudienceLineChart = ({
 
 const AudienceInfoTitle = ({ children }: { children: ReactNode }) => (
   <div className="flex items-center gap-2">
-    <h2 className="text-[19px] font-bold">{children}</h2>
+    <h2 className="text-[16px] font-bold">{children}</h2>
     <Info size={17} strokeWidth={2} className="text-foreground" />
   </div>
 );
@@ -410,12 +410,12 @@ const BarList = ({
       <div key={i}>
         {editing ? (
           <input
-            className="mb-1 bg-secondary rounded px-1 text-[13px] outline-none text-foreground"
+            className="mb-1 bg-secondary rounded px-1 text-[12px] outline-none text-foreground"
             value={row.name}
             onChange={(e) => onChange(rows.map((r, idx) => (idx === i ? { ...r, name: e.target.value } : r)))}
           />
         ) : (
-          <p className="text-[13px] text-foreground mb-1">{row.name}</p>
+          <p className="text-[12px] text-foreground mb-1">{row.name}</p>
         )}
         <div className="flex items-center gap-2">
           <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden flex">
@@ -424,7 +424,7 @@ const BarList = ({
           </div>
           {editing ? (
             <input
-              className="w-16 bg-secondary rounded text-right text-[13px] font-semibold outline-none text-foreground px-1"
+              className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none text-foreground px-1"
               value={row.label}
               onChange={(e) => {
                 const next = rows.map((r, idx) => (idx === i ? { ...r, label: e.target.value } : r));
@@ -432,7 +432,7 @@ const BarList = ({
               }}
             />
           ) : (
-            <span className="text-[13px] font-semibold text-foreground w-[42px] text-right">{row.label}</span>
+            <span className="text-[12px] font-semibold text-foreground w-[42px] text-right">{row.label}</span>
           )}
         </div>
         {editing && (
@@ -440,7 +440,7 @@ const BarList = ({
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full" style={{ background: PINK }} />
               <DecimalInput
-                className="w-14 bg-secondary rounded text-[12px] outline-none text-foreground px-1"
+                className="w-14 bg-secondary rounded text-[11px] outline-none text-foreground px-1"
                 value={row.followers}
                 onChange={(v) => onChange(rows.map((r, idx) => (idx === i ? { ...r, followers: v } : r)))}
               />
@@ -448,7 +448,7 @@ const BarList = ({
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full" style={{ background: PINK_LIGHT }} />
               <DecimalInput
-                className="w-14 bg-secondary rounded text-[12px] outline-none text-foreground px-1"
+                className="w-14 bg-secondary rounded text-[11px] outline-none text-foreground px-1"
                 value={row.nonFollowers}
                 onChange={(v) => onChange(rows.map((r, idx) => (idx === i ? { ...r, nonFollowers: v } : r)))}
               />
@@ -464,11 +464,11 @@ const Legend = () => (
   <div className="flex items-center gap-5 mb-4">
     <div className="flex items-center gap-2">
       <span className="h-[7px] w-[7px] rounded-full" style={{ background: PINK }} />
-      <span className="text-[14px] text-muted-foreground">Followers</span>
+      <span className="text-[12px] text-muted-foreground">Followers</span>
     </div>
     <div className="flex items-center gap-2">
       <span className="h-[7px] w-[7px] rounded-full" style={{ background: PINK_LIGHT }} />
-      <span className="text-[14px] text-muted-foreground">Non-followers</span>
+      <span className="text-[12px] text-muted-foreground">Non-followers</span>
     </div>
   </div>
 );
@@ -632,7 +632,7 @@ const InsightsScreen = () => {
             <button onClick={() => navigate("/analytics")} className="text-foreground">
               <ArrowLeft size={26} strokeWidth={2} />
             </button>
-            <h1 className="text-[22px] font-bold leading-none cursor-pointer select-none" onClick={toggleEdit}>
+            <h1 className="text-[20px] font-bold leading-none cursor-pointer select-none" onClick={toggleEdit}>
               Insights
             </h1>
           </div>
@@ -657,7 +657,7 @@ const InsightsScreen = () => {
               key={key}
               onClick={() => setTab(key)}
               className={cn(
-                "h-[46px] text-[17px] relative",
+                "h-[46px] text-[15px] relative",
                 tab === key ? "text-foreground font-semibold" : "text-muted-foreground"
               )}
             >
@@ -673,24 +673,24 @@ const InsightsScreen = () => {
         <button className="flex items-center gap-1.5">
           {isEditing ? (
             <input
-              className="bg-secondary rounded px-2 text-[20px] font-bold outline-none w-40 text-foreground"
+              className="bg-secondary rounded px-2 text-[17px] font-bold outline-none w-40 text-foreground"
               value={data.contentFilter}
               onChange={(e) => update("contentFilter", e.target.value)}
             />
           ) : (
-            <span className="text-[20px] font-bold">{data.contentFilter}</span>
+            <span className="text-[17px] font-bold">{data.contentFilter}</span>
           )}
           
         </button>
         <button className="flex items-center gap-1.5 text-muted-foreground">
           {isEditing ? (
             <input
-              className="bg-secondary rounded px-2 text-[16px] outline-none w-24 text-right text-foreground"
+              className="bg-secondary rounded px-2 text-[14px] outline-none w-24 text-right text-foreground"
               value={data.dateRangeLabel}
               onChange={(e) => update("dateRangeLabel", e.target.value)}
             />
           ) : (
-            <span className="text-[16px]">{data.dateRangeLabel}</span>
+            <span className="text-[14px]">{data.dateRangeLabel}</span>
           )}
           <ChevronDown size={16} strokeWidth={2.5} />
         </button>
@@ -705,11 +705,11 @@ const InsightsScreen = () => {
             {metricCards.map((card) => {
               const len = String(card.value || "").length;
               const valueSize =
-                len > 18 ? "text-[13px]"
-                : len > 15 ? "text-[15px]"
-                : len > 12 ? "text-[18px]"
-                : len > 9 ? "text-[21px]"
-                : "text-[26px]";
+                len > 18 ? "text-[12px]"
+                : len > 15 ? "text-[13px]"
+                : len > 12 ? "text-[15px]"
+                : len > 9 ? "text-[18px]"
+                : "text-[22px]";
               return (
                 <button
                   key={card.key}
@@ -719,10 +719,10 @@ const InsightsScreen = () => {
                     metricCard === card.key ? "border-foreground" : "border-transparent"
                   )}
                 >
-                  <span className="block text-[15px] text-muted-foreground mb-1.5 truncate">{card.label}</span>
+                  <span className="block text-[13px] text-muted-foreground mb-1.5 truncate">{card.label}</span>
                   {isEditing ? (
                     <input
-                      className="w-full min-w-0 bg-background/70 rounded text-[20px] font-bold outline-none text-foreground px-1"
+                      className="w-full min-w-0 bg-background/70 rounded text-[17px] font-bold outline-none text-foreground px-1"
                       value={card.value}
                       onChange={(e) => update(card.field, e.target.value)}
                     />
@@ -737,10 +737,10 @@ const InsightsScreen = () => {
 
           {/* Follower split */}
           <div className="px-4 pb-3">
-            <p className="text-[15px] text-foreground">
+            <p className="text-[13px] text-foreground">
               {isEditing ? (
                 <DecimalInput
-                  className="w-16 bg-secondary rounded text-[15px] font-bold outline-none text-foreground px-1"
+                  className="w-16 bg-secondary rounded text-[13px] font-bold outline-none text-foreground px-1"
                   value={data.followerPct}
                   onChange={(v) => setData((p) => ({ ...p, followerPct: v, nonFollowerPct: Math.round((100 - v) * 10) / 10 }))}
                 />
@@ -749,10 +749,10 @@ const InsightsScreen = () => {
               )}{" "}
               followers
             </p>
-            <p className="text-[15px] text-foreground">
+            <p className="text-[13px] text-foreground">
               {isEditing ? (
                 <DecimalInput
-                  className="w-16 bg-secondary rounded text-[15px] font-bold outline-none text-foreground px-1"
+                  className="w-16 bg-secondary rounded text-[13px] font-bold outline-none text-foreground px-1"
                   value={data.nonFollowerPct}
                   onChange={(v) => setData((p) => ({ ...p, nonFollowerPct: v, followerPct: Math.round((100 - v) * 10) / 10 }))}
                 />
@@ -785,12 +785,12 @@ const InsightsScreen = () => {
                 isEditing ? (
                   <input
                     key={k}
-                    className="w-16 bg-secondary rounded text-[13px] text-center outline-none text-foreground"
+                    className="w-16 bg-secondary rounded text-[12px] text-center outline-none text-foreground"
                     value={data[k]}
                     onChange={(e) => update(k, e.target.value)}
                   />
                 ) : (
-                  <span key={k} className="text-[14px] text-muted-foreground">
+                  <span key={k} className="text-[12px] text-muted-foreground">
                     {data[k]}
                   </span>
                 )
@@ -798,10 +798,10 @@ const InsightsScreen = () => {
             </div>
             {isEditing && (
               <div className="pb-5 space-y-2">
-                <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   Top value
                   <input
-                    className="w-24 bg-secondary rounded px-2 py-1 text-[13px] outline-none text-foreground"
+                    className="w-24 bg-secondary rounded px-2 py-1 text-[12px] outline-none text-foreground"
                     value={String(data.graphMax ?? Math.max(1, ...data.graph))}
                     onChange={(e) => update("graphMax", Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
                   />
@@ -816,19 +816,19 @@ const InsightsScreen = () => {
           {/* Views by content type */}
           <section className="px-4 py-6">
             <div className="flex items-center gap-2 mb-4">
-              <h2 className="text-[19px] font-bold">Views by content type</h2>
+              <h2 className="text-[16px] font-bold">Views by content type</h2>
               <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
             </div>
             <div className="flex items-center justify-between pb-3">
-              <span className="text-[16px]">Accounts reached</span>
+              <span className="text-[14px]">Accounts reached</span>
               {isEditing ? (
                 <input
-                  className="w-24 bg-secondary rounded text-right text-[16px] font-semibold outline-none text-foreground px-1"
+                  className="w-24 bg-secondary rounded text-right text-[14px] font-semibold outline-none text-foreground px-1"
                   value={data.accountsReached}
                   onChange={(e) => update("accountsReached", e.target.value)}
                 />
               ) : (
-                <span className="text-[16px] font-semibold">{data.accountsReached}</span>
+                <span className="text-[14px] font-semibold">{data.accountsReached}</span>
               )}
             </div>
             <div className="h-px bg-border mb-4" />
@@ -839,8 +839,8 @@ const InsightsScreen = () => {
           {/* Top content by views */}
           <section className="py-2">
             <div className="flex items-center justify-between px-4 mb-4">
-              <h2 className="text-[19px] font-bold">Top content by views</h2>
-              <button onClick={() => setTab("content")} className="text-[16px] text-[hsl(var(--ig-blue))] font-medium">
+              <h2 className="text-[16px] font-bold">Top content by views</h2>
+              <button onClick={() => setTab("content")} className="text-[14px] text-[hsl(var(--ig-blue))] font-medium">
                 See all
               </button>
             </div>
@@ -857,7 +857,7 @@ const InsightsScreen = () => {
                     </svg>
                     {isEditing ? (
                       <input
-                        className="w-full min-w-0 bg-black/50 rounded px-1 text-white text-[15px] font-bold outline-none"
+                        className="w-full min-w-0 bg-black/50 rounded px-1 text-white text-[13px] font-bold outline-none"
                         value={String(displayValue)}
                         onChange={(e) => {
                           const next = topContent.map((t, idx) => data.topContentValues?.[idx] ?? String(t.value));
@@ -866,7 +866,7 @@ const InsightsScreen = () => {
                         }}
                       />
                     ) : (
-                      <span className="text-white text-[15px] font-bold">{displayValue}</span>
+                      <span className="text-white text-[13px] font-bold">{displayValue}</span>
                     )}
                   </div>
                 </div>
@@ -878,7 +878,7 @@ const InsightsScreen = () => {
           {/* Interactions by content type */}
           <section className="px-4 py-6">
             <div className="flex items-center gap-2 mb-4">
-              <h2 className="text-[19px] font-bold">Interactions by content type</h2>
+              <h2 className="text-[16px] font-bold">Interactions by content type</h2>
               <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
             </div>
             <div className="flex gap-2.5 overflow-x-auto hide-scrollbar -mx-4 px-4 pb-5">
@@ -887,7 +887,7 @@ const InsightsScreen = () => {
                   key={chip}
                   onClick={() => setInteractionChip(chip)}
                   className={cn(
-                    "shrink-0 flex items-center gap-2 h-[44px] px-5 rounded-full text-[16px] border",
+                    "shrink-0 flex items-center gap-2 h-[44px] px-5 rounded-full text-[14px] border",
                     interactionChip === chip ? "bg-secondary border-transparent font-medium" : "border-border text-foreground"
                   )}
                 >
@@ -907,7 +907,7 @@ const InsightsScreen = () => {
           {/* Profile activity */}
           <section className="px-4 py-6">
             <div className="flex items-center gap-2 mb-5">
-              <h2 className="text-[19px] font-bold">Profile activity</h2>
+              <h2 className="text-[16px] font-bold">Profile activity</h2>
               <Info size={17} strokeWidth={1.8} className="text-muted-foreground" />
             </div>
             {[
@@ -920,15 +920,15 @@ const InsightsScreen = () => {
                   {row.icon}
                 </div>
                 <div className="flex-1 flex items-center justify-between">
-                  <span className="text-[16px]">{row.label}</span>
+                  <span className="text-[14px]">{row.label}</span>
                   {isEditing ? (
                     <input
-                      className="w-20 bg-secondary rounded text-right text-[16px] font-semibold outline-none text-foreground px-1"
+                      className="w-20 bg-secondary rounded text-right text-[14px] font-semibold outline-none text-foreground px-1"
                       value={data[row.field]}
                       onChange={(e) => update(row.field, e.target.value)}
                     />
                   ) : (
-                    <span className="text-[16px] font-semibold">{data[row.field]}</span>
+                    <span className="text-[14px] font-semibold">{data[row.field]}</span>
                   )}
                 </div>
               </div>
@@ -945,7 +945,7 @@ const InsightsScreen = () => {
                 key={chip}
                 onClick={() => setContentChip(chip)}
                 className={cn(
-                  "shrink-0 h-[44px] px-5 rounded-full text-[16px] border",
+                  "shrink-0 h-[44px] px-5 rounded-full text-[14px] border",
                   contentChip === chip ? "bg-secondary border-transparent font-medium" : "border-border text-foreground"
                 )}
               >
@@ -967,21 +967,21 @@ const InsightsScreen = () => {
                     <div className="flex items-baseline gap-2">
                       {isEditing ? (
                         <input
-                          className="flex-1 min-w-0 bg-secondary rounded px-1 text-[15px] sm:text-[16px] text-foreground outline-none"
+                          className="flex-1 min-w-0 bg-secondary rounded px-1 text-[13px] sm:text-[14px] text-foreground outline-none"
                           value={item.caption}
                           onChange={(e) => updateContentItem(item.index, { caption: e.target.value })}
                         />
                       ) : (
-                        <p className="text-[15px] sm:text-[16px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
+                        <p className="text-[13px] sm:text-[14px] text-foreground truncate flex-1 min-w-0">{item.caption}</p>
                       )}
                       {isEditing ? (
                         <input
-                          className="w-10 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-muted-foreground outline-none shrink-0"
+                          className="w-10 bg-secondary rounded px-1 text-[11px] sm:text-[12px] text-muted-foreground outline-none shrink-0"
                           value={item.age}
                           onChange={(e) => updateContentItem(item.index, { age: e.target.value })}
                         />
                       ) : (
-                        <span className="text-[12px] sm:text-[13px] text-muted-foreground shrink-0">{item.age}</span>
+                        <span className="text-[11px] sm:text-[12px] text-muted-foreground shrink-0">{item.age}</span>
                       )}
                     </div>
                     <div className="flex items-center flex-wrap gap-x-2.5 sm:gap-x-3.5 gap-y-1 mt-2 text-muted-foreground">
@@ -992,11 +992,11 @@ const InsightsScreen = () => {
                         ["shares", <InstagramShareIcon key="s" size={14} />],
                         ["saves", <Bookmark key="b" size={14} strokeWidth={1.8} />],
                       ] as [keyof ContentItemData, JSX.Element][]).map(([field, icon]) => (
-                        <span key={String(field)} className="flex items-center gap-1 text-[12px] sm:text-[13px]">
+                        <span key={String(field)} className="flex items-center gap-1 text-[11px] sm:text-[12px]">
                           {icon}
                           {isEditing ? (
                             <input
-                              className="w-12 bg-secondary rounded px-1 text-[12px] sm:text-[13px] text-foreground outline-none"
+                              className="w-12 bg-secondary rounded px-1 text-[11px] sm:text-[12px] text-foreground outline-none"
                               value={String(item[field])}
                               onChange={(e) =>
                                 updateContentItem(item.index, { [field]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
@@ -1012,16 +1012,16 @@ const InsightsScreen = () => {
                   <div className="text-right shrink-0 pl-1 sm:pl-2">
                     {isEditing ? (
                       <input
-                        className="w-16 bg-secondary rounded px-1 text-right text-[17px] sm:text-[19px] font-bold outline-none text-foreground"
+                        className="w-16 bg-secondary rounded px-1 text-right text-[15px] sm:text-[16px] font-bold outline-none text-foreground"
                         value={String(item[metricKey])}
                         onChange={(e) =>
                           updateContentItem(item.index, { [metricKey]: Number(e.target.value.replace(/\D/g, "")) || 0 } as Partial<ContentItemData>)
                         }
                       />
                     ) : (
-                      <p className="text-[17px] sm:text-[19px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
+                      <p className="text-[15px] sm:text-[16px] font-bold leading-none whitespace-nowrap">{formatCompactMetric(item.metric)}</p>
                     )}
-                    <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-1">{metricLabel}</p>
+                    <p className="text-[11px] sm:text-[12px] text-muted-foreground mt-1">{metricLabel}</p>
                   </div>
 
                 </div>
@@ -1037,22 +1037,22 @@ const InsightsScreen = () => {
         <div className="px-[27px] pb-10">
           <section className="pt-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] font-bold">Followers</h2>
-              <button className="flex items-center gap-1 text-[17px] text-muted-foreground">
+              <h2 className="text-[17px] font-bold">Followers</h2>
+              <button className="flex items-center gap-1 text-[15px] text-muted-foreground">
                 {isEditing ? <input className="w-20 bg-secondary rounded px-1 text-right outline-none text-foreground" value={data.dateRangeLabel} onChange={(e) => update("dateRangeLabel", e.target.value)} /> : data.dateRangeLabel}
                 <ChevronDown size={17} strokeWidth={2.5} />
               </button>
             </div>
-            {isEditing ? <input className="mt-8 w-36 bg-secondary rounded text-[30px] font-bold outline-none px-1" value={data.audienceFollowers} onChange={(e) => update("audienceFollowers", e.target.value)} /> : <p className="mt-8 text-[31px] font-bold leading-none">{data.audienceFollowers}</p>}
-            <div className="mt-2 flex gap-1 text-[14px] text-muted-foreground">
+            {isEditing ? <input className="mt-8 w-36 bg-secondary rounded text-[24px] font-bold outline-none px-1" value={data.audienceFollowers} onChange={(e) => update("audienceFollowers", e.target.value)} /> : <p className="mt-8 text-[25px] font-bold leading-none">{data.audienceFollowers}</p>}
+            <div className="mt-2 flex gap-1 text-[12px] text-muted-foreground">
               {isEditing ? <><input className="w-14 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthChange} onChange={(e) => update("audienceGrowthChange", e.target.value)} /><input className="w-24 bg-secondary rounded px-1 outline-none" value={data.audienceGrowthSince} onChange={(e) => update("audienceGrowthSince", e.target.value)} /></> : <><span className={data.audienceGrowthChange.trim().startsWith("+") ? "text-green-500" : ""}>{data.audienceGrowthChange}</span> <span>{data.audienceGrowthSince}</span></>}
             </div>
           </section>
 
           <section className="pt-12">
-            <h2 className="text-[19px] font-bold mb-5">Follower growth over time</h2>
+            <h2 className="text-[16px] font-bold mb-5">Follower growth over time</h2>
             <div className="flex gap-2.5 mb-12">
-              {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[14px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
+              {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[12px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
             </div>
             <AudienceLineChart
               points={data.followerGraph}
@@ -1067,10 +1067,10 @@ const InsightsScreen = () => {
                 )
               }
             />
-            <div className="flex justify-between pl-11 pt-2 text-[13px] text-muted-foreground">
+            <div className="flex justify-between pl-11 pt-2 text-[12px] text-muted-foreground">
               {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
             </div>
-            {isEditing && <input className="mt-3 w-full bg-secondary rounded px-2 py-1 text-[13px] outline-none" value={data.followerGraph.join(",")} onChange={(e) => update("followerGraph", e.target.value.split(",").map((value) => Number(value.trim()) || 0))} />}
+            {isEditing && <input className="mt-3 w-full bg-secondary rounded px-2 py-1 text-[12px] outline-none" value={data.followerGraph.join(",")} onChange={(e) => update("followerGraph", e.target.value.split(",").map((value) => Number(value.trim()) || 0))} />}
           </section>
 
           <section className="pt-12">
@@ -1078,10 +1078,10 @@ const InsightsScreen = () => {
             <div className="mt-6 space-y-6">
               {data.gender.map((row, index) => (
                 <div key={row.name}>
-                  <p className="text-[16px] mb-2.5">{row.name}</p>
+                  <p className="text-[14px] mb-2.5">{row.name}</p>
                   <div className="flex items-center gap-5">
                     <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className={cn("h-full rounded-[3px]", index === 0 ? "ig-bar-magenta" : "ig-bar-pink")} style={{ width: `${row.pct}%` }} /></div>
-                    {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update("gender", data.gender.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[17px] font-semibold">{fmtPct(row.pct)}%</span>}
+                    {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update("gender", data.gender.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}
                   </div>
                 </div>
               ))}
@@ -1090,13 +1090,13 @@ const InsightsScreen = () => {
 
           <section className="pt-12">
             <AudienceInfoTitle>Age range</AudienceInfoTitle>
-            <div className="flex items-center gap-8 mt-5 mb-7 text-[14px] text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-magenta" />Women</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-pink" />Men</span></div>
+            <div className="flex items-center gap-8 mt-5 mb-7 text-[12px] text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-magenta" />Women</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-pink" />Men</span></div>
             <div className="space-y-6">
               {data.ageRanges.map((row, index) => {
                 const womenShare = Math.max(0, Math.min(100, data.gender[0]?.pct ?? 30));
                 return (
                   <div key={row.name}>
-                    <p className="text-[16px] mb-2.5">{row.name}</p>
+                    <p className="text-[14px] mb-2.5">{row.name}</p>
                     <div className="flex items-center gap-5">
                       <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden">
                         <div className="h-full flex rounded-[3px] overflow-hidden" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }}>
@@ -1104,7 +1104,7 @@ const InsightsScreen = () => {
                           <span className="flex-1 ig-bar-pink" />
                         </div>
                       </div>
-                      {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update("ageRanges", data.ageRanges.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[17px] font-semibold">{fmtPct(row.pct)}%</span>}
+                      {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update("ageRanges", data.ageRanges.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}
                     </div>
                   </div>
                 );
@@ -1114,29 +1114,29 @@ const InsightsScreen = () => {
 
           <section className="pt-12">
             <AudienceInfoTitle>Top locations</AudienceInfoTitle>
-            <div className="flex gap-3 mt-5 mb-8">{(["Countries", "Cities"] as const).map((item) => <button key={item} onClick={() => setAudienceLocationTab(item)} className={cn("h-[42px] px-6 rounded-full border text-[14px] font-semibold", audienceLocationTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}</div>
+            <div className="flex gap-3 mt-5 mb-8">{(["Countries", "Cities"] as const).map((item) => <button key={item} onClick={() => setAudienceLocationTab(item)} className={cn("h-[42px] px-6 rounded-full border text-[12px] font-semibold", audienceLocationTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}</div>
             <div className="space-y-6">
               {(audienceLocationTab === "Countries" ? data.topCountries : data.topCities).map((row, index) => {
                 const field = audienceLocationTab === "Countries" ? "topCountries" : "topCities";
                 const rows = audienceLocationTab === "Countries" ? data.topCountries : data.topCities;
-                return <div key={`${field}-${index}`}>{isEditing ? <input className="mb-2 w-full bg-secondary rounded px-2 py-1 text-[16px] outline-none text-foreground" value={row.name} onChange={(e) => update(field, rows.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /> : <p className="text-[16px] mb-2.5">{row.name}</p>}<div className="flex items-center gap-5"><div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-magenta rounded-[3px]" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} /></div>{isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[14px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[17px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
+                return <div key={`${field}-${index}`}>{isEditing ? <input className="mb-2 w-full bg-secondary rounded px-2 py-1 text-[14px] outline-none text-foreground" value={row.name} onChange={(e) => update(field, rows.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /> : <p className="text-[14px] mb-2.5">{row.name}</p>}<div className="flex items-center gap-5"><div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-magenta rounded-[3px]" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} /></div>{isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
               })}
             </div>
           </section>
 
           <section className="pt-12">
             <AudienceInfoTitle>Follower active times</AudienceInfoTitle>
-            <p className="mt-1 text-[14px] text-muted-foreground">Based on your current time zone (IST)</p>
-            <div className="flex gap-3 mt-5 overflow-x-auto no-scrollbar -mx-[27px] px-[27px]">{["Su", "M", "Tu", "W", "Th", "F", "Sa"].map((day) => <button key={day} onClick={() => setAudienceDay(day)} className={cn("shrink-0 h-[54px] w-[54px] rounded-full border text-[15px] font-semibold", audienceDay === day ? "bg-secondary border-transparent" : "border-border")}>{day}</button>)}</div>
+            <p className="mt-1 text-[12px] text-muted-foreground">Based on your current time zone (IST)</p>
+            <div className="flex gap-3 mt-5 overflow-x-auto no-scrollbar -mx-[27px] px-[27px]">{["Su", "M", "Tu", "W", "Th", "F", "Sa"].map((day) => <button key={day} onClick={() => setAudienceDay(day)} className={cn("shrink-0 h-[54px] w-[54px] rounded-full border text-[13px] font-semibold", audienceDay === day ? "bg-secondary border-transparent" : "border-border")}>{day}</button>)}</div>
             <div className="h-[235px] flex items-end gap-2 mt-7">
-              {data.audienceActiveTimes.map((item, index) => <div key={item.time} className="h-full flex-1 flex flex-col justify-end items-center"><div className="w-full ig-bar-magenta rounded-[6px]" style={{ height: `${item.height}%` }} />{isEditing && <input type="number" className="mt-1 w-full bg-secondary text-center text-[10px] rounded outline-none" value={item.height} onChange={(e) => update("audienceActiveTimes", data.audienceActiveTimes.map((bar, i) => i === index ? { ...bar, height: Math.min(100, Math.max(0, Number(e.target.value))) } : bar))} />}</div>)}
+              {data.audienceActiveTimes.map((item, index) => <div key={item.time} className="h-full flex-1 flex flex-col justify-end items-center"><div className="w-full ig-bar-magenta rounded-[6px]" style={{ height: `${item.height}%` }} />{isEditing && <input type="number" className="mt-1 w-full bg-secondary text-center text-[9px] rounded outline-none" value={item.height} onChange={(e) => update("audienceActiveTimes", data.audienceActiveTimes.map((bar, i) => i === index ? { ...bar, height: Math.min(100, Math.max(0, Number(e.target.value))) } : bar))} />}</div>)}
             </div>
 
-            <div className="grid grid-cols-8 gap-2 mt-3 text-center text-[14px] text-muted-foreground">{data.audienceActiveTimes.map((item) => <span key={item.time}>{item.time}</span>)}</div>
+            <div className="grid grid-cols-8 gap-2 mt-3 text-center text-[12px] text-muted-foreground">{data.audienceActiveTimes.map((item) => <span key={item.time}>{item.time}</span>)}</div>
 
             <div className="pt-9 pb-5">
-              <h3 className="text-[17px] font-bold mb-6">When followers are most active</h3>
-              {["Sundays", "Fridays", "Saturdays"].map((day) => <div key={day} className="mb-5"><p className="text-[16px] font-semibold">{day}</p><p className="text-[16px] mt-1">9 PM - 11 PM</p></div>)}
+              <h3 className="text-[15px] font-bold mb-6">When followers are most active</h3>
+              {["Sundays", "Fridays", "Saturdays"].map((day) => <div key={day} className="mb-5"><p className="text-[14px] font-semibold">{day}</p><p className="text-[14px] mt-1">9 PM - 11 PM</p></div>)}
             </div>
           </section>
         </div>
@@ -1153,7 +1153,7 @@ const InsightsScreen = () => {
           >
             <button
               onClick={saveChanges}
-              className="bg-[hsl(var(--ig-blue))] text-primary-foreground font-bold py-3 px-10 rounded-full shadow-2xl flex items-center gap-2 text-[14px]"
+              className="bg-[hsl(var(--ig-blue))] text-primary-foreground font-bold py-3 px-10 rounded-full shadow-2xl flex items-center gap-2 text-[12px]"
             >
               <Check size={18} strokeWidth={3} />
               SAVE CHANGES
