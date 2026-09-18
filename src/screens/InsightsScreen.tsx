@@ -542,10 +542,10 @@ const InsightsScreen = () => {
     parseAxisLabel(data.graphTopLabel) ||
       (data.graphMax && data.graphMax > 0 ? data.graphMax : Math.max(1, ...data.graph))
   );
-  const overviewAxisMid = Math.min(
-    overviewAxisMax,
-    Math.max(0, parseAxisLabel(data.graphMidLabel) ?? overviewAxisMax / 2)
-  );
+  // The chart's vertical axis is linear, so the editor's middle gridline is
+  // simply half of the top value.
+  const overviewAxisMid = overviewAxisMax / 2;
+
 
   const saveOverviewGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
 
