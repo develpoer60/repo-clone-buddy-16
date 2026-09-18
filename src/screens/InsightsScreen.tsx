@@ -247,6 +247,19 @@ const chipIcon = (name: string) => {
   }
 };
 
+// Parses an axis label like "5K" / "1.2M" / "2500" into a number.
+// Shared so the chart and the graph editor always use the SAME vertical
+// scale — otherwise a drawn curve renders squashed or clipped after saving.
+const parseAxisLabel = (value?: string) => {
+  if (value === undefined || String(value).trim() === "") return undefined;
+  const raw = String(value).trim().toUpperCase();
+  const n = Number(raw.replace(/[^\d.-]/g, ""));
+  if (!Number.isFinite(n)) return undefined;
+  if (raw.endsWith("M")) return n * 1_000_000;
+  if (raw.endsWith("K")) return n * 1_000;
+  return n;
+};
+
 const LineChart = ({
   points,
   maxOverride,
@@ -268,20 +281,13 @@ const LineChart = ({
 }) => {
   const w = 320;
   const h = 150;
-  const parseLabel = (value?: string) => {
-    if (value === undefined || String(value).trim() === "") return undefined;
-    const raw = String(value).trim().toUpperCase();
-    const n = Number(raw.replace(/[^\d.-]/g, ""));
-    if (!Number.isFinite(n)) return undefined;
-    if (raw.endsWith("M")) return n * 1_000_000;
-    if (raw.endsWith("K")) return n * 1_000;
-    return n;
-  };
+  const parseLabel = parseAxisLabel;
   const labelMax = parseLabel(topLabel);
   const max = Math.max(
     1,
     labelMax && labelMax > 0 ? labelMax : maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points)
   );
+
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const d = points
     .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
@@ -529,13 +535,43 @@ const InsightsScreen = () => {
     }
   };
 
+  // Editor and chart must share one vertical scale. The chart prefers the
+  // custom top label, then graphMax, then the data peak — mirror that here.
+  const overviewAxisMax = Math.max(
+    1,
+    parseAxisLabel(data.graphTopLabel) ||
+      (data.graphMax && data.graphMax > 0 ? data.graphMax : Math.max(1, ...data.graph))
+  );
+  // The chart's vertical axis is linear, so the editor's middle gridline is
+  // simply half of the top value.
+  const overviewAxisMid = overviewAxisMax / 2;
+
+
   const saveOverviewGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
+
     try {
       const middleIndex = Math.floor((points.length - 1) / 2);
       const current = latestDataRef.current;
       const next: InsightsData = {
         ...current,
-        graph: points.map((point) => point.thisReel ?? 0),
+        // Points the user didn't draw over (null) must keep the shape of the
+        // nearest drawn point. Turning them into 0 made the saved curve dive
+        // to the baseline at the edges — the "it doesn't save what I drew" bug.
+        graph: (() => {
+          const vals = points.map((point) => point.thisReel);
+          const firstIdx = vals.findIndex((v) => v != null);
+          if (firstIdx === -1) return vals.map(() => 0);
+          const lastIdx = vals.length - 1 - [...vals].reverse().findIndex((v) => v != null);
+          return vals.map((v, i) => {
+            if (v != null) return Math.max(0, Math.round(v));
+            if (i < firstIdx) return Math.max(0, Math.round(vals[firstIdx] as number));
+            if (i > lastIdx) return Math.max(0, Math.round(vals[lastIdx] as number));
+            // interior gap: carry the previous drawn value forward
+            for (let j = i; j >= 0; j -= 1) if (vals[j] != null) return Math.max(0, Math.round(vals[j] as number));
+            return 0;
+          });
+        })(),
+
         graphStart: points[0]?.day || current.graphStart,
         graphMid: points[middleIndex]?.day || current.graphMid,
         graphEnd: points[points.length - 1]?.day || current.graphEnd,
@@ -1179,8 +1215,9 @@ const InsightsScreen = () => {
           thisReel: value,
           typical: null,
         }))}
-        maxViews={Math.max(1, data.graphMax ?? Math.max(1, ...data.graph))}
-        midViews={Math.max(0, (data.graphMax ?? Math.max(1, ...data.graph)) / 2)}
+        maxViews={overviewAxisMax}
+        midViews={overviewAxisMid}
+
       />
     </div>
   );
