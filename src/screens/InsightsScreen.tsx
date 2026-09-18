@@ -535,7 +535,20 @@ const InsightsScreen = () => {
     }
   };
 
+  // Editor and chart must share one vertical scale. The chart prefers the
+  // custom top label, then graphMax, then the data peak — mirror that here.
+  const overviewAxisMax = Math.max(
+    1,
+    parseAxisLabel(data.graphTopLabel) ||
+      (data.graphMax && data.graphMax > 0 ? data.graphMax : Math.max(1, ...data.graph))
+  );
+  const overviewAxisMid = Math.min(
+    overviewAxisMax,
+    Math.max(0, parseAxisLabel(data.graphMidLabel) ?? overviewAxisMax / 2)
+  );
+
   const saveOverviewGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
+
     try {
       const middleIndex = Math.floor((points.length - 1) / 2);
       const current = latestDataRef.current;
