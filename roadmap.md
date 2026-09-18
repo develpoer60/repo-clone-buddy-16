@@ -5,3 +5,4 @@
 - [x] Render Home video posts correctly and improve story preloading
 - [x] Validate build, runtime, and mobile playback flows
 - [x] Make every Reel Insights graph directly editable and verify saved curves persist
+- [x] Add tap-to-draw editing to the Professional Dashboard Overview graph
