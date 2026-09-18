@@ -247,6 +247,19 @@ const chipIcon = (name: string) => {
   }
 };
 
+// Parses an axis label like "5K" / "1.2M" / "2500" into a number.
+// Shared so the chart and the graph editor always use the SAME vertical
+// scale — otherwise a drawn curve renders squashed or clipped after saving.
+const parseAxisLabel = (value?: string) => {
+  if (value === undefined || String(value).trim() === "") return undefined;
+  const raw = String(value).trim().toUpperCase();
+  const n = Number(raw.replace(/[^\d.-]/g, ""));
+  if (!Number.isFinite(n)) return undefined;
+  if (raw.endsWith("M")) return n * 1_000_000;
+  if (raw.endsWith("K")) return n * 1_000;
+  return n;
+};
+
 const LineChart = ({
   points,
   maxOverride,
@@ -268,20 +281,13 @@ const LineChart = ({
 }) => {
   const w = 320;
   const h = 150;
-  const parseLabel = (value?: string) => {
-    if (value === undefined || String(value).trim() === "") return undefined;
-    const raw = String(value).trim().toUpperCase();
-    const n = Number(raw.replace(/[^\d.-]/g, ""));
-    if (!Number.isFinite(n)) return undefined;
-    if (raw.endsWith("M")) return n * 1_000_000;
-    if (raw.endsWith("K")) return n * 1_000;
-    return n;
-  };
+  const parseLabel = parseAxisLabel;
   const labelMax = parseLabel(topLabel);
   const max = Math.max(
     1,
     labelMax && labelMax > 0 ? labelMax : maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points)
   );
+
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const d = points
     .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
