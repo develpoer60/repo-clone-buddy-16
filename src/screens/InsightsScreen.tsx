@@ -21,6 +21,14 @@ import { toast } from "sonner";
 
 const PINK = "#D500F9";
 const PINK_LIGHT = "#F583F0";
+const OVERVIEW_GRAPH_KEY = "ig_insights_overview_graph_v1";
+
+interface SavedOverviewGraph {
+  graph: number[];
+  graphStart: string;
+  graphMid: string;
+  graphEnd: string;
+}
 
 type TabKey = "overview" | "content" | "audience";
 
@@ -205,6 +213,24 @@ const defaultData: InsightsData = {
     { time: "9p", height: 98 },
   ],
 };
+
+const loadInsightsData = (): InsightsData => {
+  const saved = getPersistentJson("ig_insights_v1", defaultData);
+  const savedGraph = getPersistentJson<SavedOverviewGraph | null>(OVERVIEW_GRAPH_KEY, null);
+  return { ...defaultData, ...saved, ...(savedGraph ?? {}) };
+};
+
+const prepareInsightsForStorage = (value: InsightsData): InsightsData => ({
+  ...value,
+  contentItems: value.contentItems?.map((item) => ({
+    ...item,
+    thumbnail:
+      item.thumbnail.startsWith("blob:") ||
+      (item.thumbnail.startsWith("data:") && item.thumbnail.length > 4000)
+        ? ""
+        : item.thumbnail,
+  })),
+});
 
 defaultData.ageRanges = [
   { name: "13-17", pct: 28.7 },
@@ -484,7 +510,7 @@ const Legend = () => (
 const InsightsScreen = () => {
   const navigate = useNavigate();
   const usernameVersion = useActiveUsernameVersion();
-  const [data, setData] = useState<InsightsData>(() => ({ ...defaultData, ...getPersistentJson("ig_insights_v1", defaultData) }));
+  const [data, setData] = useState<InsightsData>(loadInsightsData);
   const [tab, setTab] = useState<TabKey>("overview");
   const [metricCard, setMetricCard] = useState<"views" | "netFollowers" | "interactions">("views");
   const [interactionChip, setInteractionChip] = useState("All");
@@ -517,14 +543,14 @@ const InsightsScreen = () => {
     const next = getPersistentScope();
     if (scopeRef.current === next) return;
     scopeRef.current = next;
-    setData({ ...defaultData, ...getPersistentJson("ig_insights_v1", defaultData) });
+    setData(loadInsightsData());
   }, [usernameVersion]);
 
   const update = <K extends keyof InsightsData>(key: K, value: InsightsData[K]) =>
     setData((prev) => ({ ...prev, [key]: value }));
 
   const saveChanges = () => {
-    const snapshot = latestDataRef.current;
+    const snapshot = prepareInsightsForStorage(latestDataRef.current);
     if (!setPersistentJson("ig_insights_v1", snapshot)) {
       toast.error("Changes could not be saved. Please try again.");
       return;
@@ -566,9 +592,20 @@ const InsightsScreen = () => {
       };
       latestDataRef.current = next;
       setData(next);
-      if (!setPersistentJson("ig_insights_v1", next)) {
+      const graphSnapshot: SavedOverviewGraph = {
+        graph: next.graph,
+        graphStart: next.graphStart,
+        graphMid: next.graphMid,
+        graphEnd: next.graphEnd,
+      };
+      // Save the tiny graph payload first. It remains reliable on devices
+      // whose older feed/media caches have nearly exhausted browser storage.
+      if (!setPersistentJson(OVERVIEW_GRAPH_KEY, graphSnapshot)) {
         throw new Error("Overview graph storage is full");
       }
+      // Keep the full dashboard snapshot synchronized when space allows. The
+      // dedicated graph copy above is authoritative for this curve.
+      setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next));
       toast.success("Graph saved");
       return true;
     } catch (error) {
@@ -582,7 +619,7 @@ const InsightsScreen = () => {
     if (!isEditing) return;
     const t = setTimeout(() => {
       try {
-        if (!setPersistentJson("ig_insights_v1", latestDataRef.current)) {
+        if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(latestDataRef.current))) {
           console.warn("[Insights] Auto-save could not persist the latest changes");
         }
       } catch (error) {

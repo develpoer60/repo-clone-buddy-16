@@ -2,7 +2,24 @@ const AUTH_STORAGE_KEY = "darksidex_auth_session";
 const CONNECTED_USERNAME_KEY = "ig_connected_username";
 const ACTIVE_USERNAME_KEY = "ig_active_profile_username";
 
-const DISPOSABLE_CACHE_PREFIXES = ["ig_cache_", "discover_feed_", "discover_stories_"];
+const DISPOSABLE_CACHE_PREFIXES = ["ig_cache_", "discover_feed_", "discover_stories_", "ig_search_cache_"];
+
+const MAX_INLINE_MEDIA_CHARS = 4000;
+
+const stripTemporaryMedia = (value: unknown): unknown => {
+  if (typeof value === "string") {
+    if (value.startsWith("blob:")) return "";
+    if (value.startsWith("data:") && value.length > MAX_INLINE_MEDIA_CHARS) return "";
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(stripTemporaryMedia);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [key, stripTemporaryMedia(nested)])
+    );
+  }
+  return value;
+};
 
 const clearDisposableCaches = () => {
   const keys: string[] = [];
@@ -11,6 +28,26 @@ const clearDisposableCaches = () => {
     if (key && DISPOSABLE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) keys.push(key);
   }
   keys.forEach((key) => localStorage.removeItem(key));
+};
+
+/**
+ * Older app versions could place full data/blob media inside otherwise useful
+ * JSON records. Compact those records instead of deleting the user's edits.
+ */
+const compactStoredJson = (protectedKey: string) => {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && key !== protectedKey && key !== AUTH_STORAGE_KEY) keys.push(key);
+  }
+  keys.forEach((key) => {
+    const raw = localStorage.getItem(key);
+    if (!raw || (!raw.includes("data:") && !raw.includes("blob:"))) return;
+    try {
+      const compacted = JSON.stringify(stripTemporaryMedia(JSON.parse(raw)));
+      if (compacted.length < raw.length) localStorage.setItem(key, compacted);
+    } catch {}
+  });
 };
 
 const hashPart = (value: string) => {
@@ -80,6 +117,7 @@ export const setPersistentItem = (baseKey: string, value: string): boolean => {
     console.warn("[PersistentStorage] First save failed; clearing disposable caches", e);
     try {
       clearDisposableCaches();
+      compactStoredJson(storageKey);
       localStorage.setItem(storageKey, value);
       return true;
     } catch (retryError) {
