@@ -7,3 +7,4 @@
 - [x] Make every Reel Insights graph directly editable and verify saved curves persist
 - [x] Add tap-to-draw editing to the Professional Dashboard Overview graph
 - [x] Make reel edits persist by stable identity and recover missing thumbnails
+- [x] Make Professional Dashboard graph saves recover from full storage on affected phones
