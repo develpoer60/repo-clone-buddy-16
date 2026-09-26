@@ -17,6 +17,7 @@ import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getInsightTopReels, formatCompactMetric } from "@/lib/insightTopReels";
 import { loadReelsData } from "@/data/reelInsightsData";
+import { toast } from "sonner";
 
 const PINK = "#D500F9";
 const PINK_LIGHT = "#F583F0";
@@ -523,17 +524,19 @@ const InsightsScreen = () => {
     setData((prev) => ({ ...prev, [key]: value }));
 
   const saveChanges = () => {
-    try {
-      // Always persist the latest rendered edit snapshot. This avoids the last
-      // graph/input change being lost when Save is tapped immediately after it.
-      setPersistentJson("ig_insights_v1", latestDataRef.current);
-      const saved = getPersistentJson<InsightsData | null>("ig_insights_v1", null);
-      if (!saved) throw new Error("Insights data was not persisted");
-      setData({ ...defaultData, ...saved });
-      setIsEditing(false);
-    } catch (error) {
-      console.warn("[Insights] Failed to save changes", error);
+    const snapshot = latestDataRef.current;
+    if (!setPersistentJson("ig_insights_v1", snapshot)) {
+      toast.error("Changes could not be saved. Please try again.");
+      return;
     }
+    const saved = getPersistentJson<InsightsData | null>("ig_insights_v1", null);
+    if (!saved) {
+      toast.error("Changes could not be saved. Please try again.");
+      return;
+    }
+    setData({ ...defaultData, ...saved });
+    setIsEditing(false);
+    toast.success("Changes saved");
   };
 
   // Editor and chart must share one vertical scale. The chart prefers the
@@ -555,23 +558,7 @@ const InsightsScreen = () => {
       const current = latestDataRef.current;
       const next: InsightsData = {
         ...current,
-        // Points the user didn't draw over (null) must keep the shape of the
-        // nearest drawn point. Turning them into 0 made the saved curve dive
-        // to the baseline at the edges — the "it doesn't save what I drew" bug.
-        graph: (() => {
-          const vals = points.map((point) => point.thisReel);
-          const firstIdx = vals.findIndex((v) => v != null);
-          if (firstIdx === -1) return vals.map(() => 0);
-          const lastIdx = vals.length - 1 - [...vals].reverse().findIndex((v) => v != null);
-          return vals.map((v, i) => {
-            if (v != null) return Math.max(0, Math.round(v));
-            if (i < firstIdx) return Math.max(0, Math.round(vals[firstIdx] as number));
-            if (i > lastIdx) return Math.max(0, Math.round(vals[lastIdx] as number));
-            // interior gap: carry the previous drawn value forward
-            for (let j = i; j >= 0; j -= 1) if (vals[j] != null) return Math.max(0, Math.round(vals[j] as number));
-            return 0;
-          });
-        })(),
+        graph: points.map((point) => Math.max(0, Math.round(point.thisReel ?? 0))),
 
         graphStart: points[0]?.day || current.graphStart,
         graphMid: points[middleIndex]?.day || current.graphMid,
@@ -582,9 +569,11 @@ const InsightsScreen = () => {
       if (!setPersistentJson("ig_insights_v1", next)) {
         throw new Error("Overview graph storage is full");
       }
+      toast.success("Graph saved");
       return true;
     } catch (error) {
       console.warn("[Insights] Failed to save overview graph", error);
+      toast.error("Graph could not be saved. Please try again.");
       return false;
     }
   };
@@ -593,7 +582,9 @@ const InsightsScreen = () => {
     if (!isEditing) return;
     const t = setTimeout(() => {
       try {
-        setPersistentJson("ig_insights_v1", latestDataRef.current);
+        if (!setPersistentJson("ig_insights_v1", latestDataRef.current)) {
+          console.warn("[Insights] Auto-save could not persist the latest changes");
+        }
       } catch (error) {
         console.warn("[Insights] Failed to auto-save changes", error);
       }

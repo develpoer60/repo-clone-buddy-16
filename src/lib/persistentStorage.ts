@@ -2,6 +2,17 @@ const AUTH_STORAGE_KEY = "darksidex_auth_session";
 const CONNECTED_USERNAME_KEY = "ig_connected_username";
 const ACTIVE_USERNAME_KEY = "ig_active_profile_username";
 
+const DISPOSABLE_CACHE_PREFIXES = ["ig_cache_", "discover_feed_", "discover_stories_"];
+
+const clearDisposableCaches = () => {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && DISPOSABLE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) keys.push(key);
+  }
+  keys.forEach((key) => localStorage.removeItem(key));
+};
+
 const hashPart = (value: string) => {
   let hash = 2166136261;
   for (let i = 0; i < value.length; i += 1) {
@@ -61,12 +72,20 @@ export const getPersistentItem = (baseKey: string): string | null => {
 };
 
 export const setPersistentItem = (baseKey: string, value: string): boolean => {
+  const storageKey = getPersistentStorageKey(baseKey);
   try {
-    localStorage.setItem(getPersistentStorageKey(baseKey), value);
+    localStorage.setItem(storageKey, value);
     return true;
   } catch (e) {
-    console.warn("[PersistentStorage] Failed to set item (likely quota exceeded):", e);
-    return false;
+    console.warn("[PersistentStorage] First save failed; clearing disposable caches", e);
+    try {
+      clearDisposableCaches();
+      localStorage.setItem(storageKey, value);
+      return true;
+    } catch (retryError) {
+      console.warn("[PersistentStorage] Save retry failed:", retryError);
+      return false;
+    }
   }
 };
 
