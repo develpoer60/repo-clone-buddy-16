@@ -8,3 +8,4 @@
 - [x] Add tap-to-draw editing to the Professional Dashboard Overview graph
 - [x] Make reel edits persist by stable identity and recover missing thumbnails
 - [x] Make Professional Dashboard graph saves recover from full storage on affected phones
+- [x] Make the Professional Dashboard blue-tick save recover from duplicated legacy storage
