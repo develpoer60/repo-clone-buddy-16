@@ -112,15 +112,28 @@ export const setPersistentItem = (baseKey: string, value: string): boolean => {
   const storageKey = getPersistentStorageKey(baseKey);
   try {
     localStorage.setItem(storageKey, value);
+    // Once the scoped copy is safely written, the old unscoped copy is only
+    // duplicate storage left behind by earlier app versions.
+    if (storageKey !== baseKey) localStorage.removeItem(baseKey);
     return true;
   } catch (e) {
     console.warn("[PersistentStorage] First save failed; clearing disposable caches", e);
+    const legacyValue = storageKey !== baseKey ? localStorage.getItem(baseKey) : null;
     try {
       clearDisposableCaches();
       compactStoredJson(storageKey);
+      // A failed legacy migration can leave the same dashboard snapshot in
+      // both keys. Free that duplicate before retrying the authoritative save.
+      if (legacyValue !== null) localStorage.removeItem(baseKey);
       localStorage.setItem(storageKey, value);
       return true;
     } catch (retryError) {
+      // Preserve the previous data if even the compact retry cannot succeed.
+      if (legacyValue !== null && localStorage.getItem(baseKey) === null) {
+        try {
+          localStorage.setItem(baseKey, legacyValue);
+        } catch {}
+      }
       console.warn("[PersistentStorage] Save retry failed:", retryError);
       return false;
     }
@@ -137,5 +150,10 @@ export const getPersistentJson = <T,>(baseKey: string, fallback: T): T => {
 };
 
 export const setPersistentJson = (baseKey: string, value: unknown): boolean => {
-  return setPersistentItem(baseKey, JSON.stringify(value));
+  try {
+    return setPersistentItem(baseKey, JSON.stringify(value));
+  } catch (error) {
+    console.warn("[PersistentStorage] Value could not be serialized:", error);
+    return false;
+  }
 };
