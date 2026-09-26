@@ -6,9 +6,7 @@ import { ImagePlus, X, Video, Loader2 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { toast } from "sonner";
 import GraphEditorModal from "@/components/GraphEditorModal";
-import { getCurrentReelsScope, type ExtendedPostItem } from "@/data/reelInsightsData";
-import { getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
-import { currentUser } from "@/data/mockData";
+import { type ExtendedPostItem } from "@/data/reelInsightsData";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
 import RecordingSafeVideo from "@/components/RecordingSafeVideo";
 
@@ -89,7 +87,7 @@ interface ReelEditModalProps {
   onClose: () => void;
   reel: ExtendedPostItem | null;
   reelIndex: number;
-  onSave: (index: number, updated: ExtendedPostItem) => void;
+  onSave: (index: number, updated: ExtendedPostItem) => boolean | Promise<boolean>;
   onDelete?: (index: number) => void;
 }
 
@@ -99,6 +97,8 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
   const videoInputRef = useRef<HTMLInputElement>(null);
   const musicIconInputRef = useRef<HTMLInputElement>(null);
   const [videoUploading, setVideoUploading] = useState(false);
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const sheetContentRef = useRef<HTMLDivElement>(null);
   const showGraph = getReelGraphVisibility("just4abhii", reelIndex);
@@ -165,7 +165,7 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
 
   const handleSave = async (e?: React.MouseEvent) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    if (videoUploading) return; // Don't save while uploading
+    if (videoUploading || thumbnailUploading || isSaving) return;
     const fixedData = { ...data };
     fixedData.insights = { ...fixedData.insights, genderFemale: 100 - fixedData.insights.genderMale };
     // Explicitly preserve music fields - but only if they exist
@@ -179,64 +179,29 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
       fixedData.thumbnail = `https://cdn-cf-east.streamable.com/image/${videoId}.jpg`;
     }
     console.log("[ReelEdit] Saving reel", reelIndex, "musicTitle:", fixedData.musicTitle, "musicIcon:", fixedData.musicIcon?.slice(0, 50), "caption:", fixedData.caption?.slice(0, 30));
-    onSave(reelIndex, fixedData);
-
-    // Also persist ALL fields to Supabase for cross-device sync
+    setIsSaving(true);
     try {
-      const syncData: Record<string, unknown> = {};
-      syncData.sourceUsername = currentUser.username;
-      // Only save non-blob, non-base64 URLs to Supabase (they work cross-device)
-      if (fixedData.videoUrl && !fixedData.videoUrl.startsWith('blob:')) {
-        syncData.videoUrl = fixedData.videoUrl;
-      }
-      if (fixedData.thumbnail && !fixedData.thumbnail.startsWith('data:')) {
-        syncData.thumbnail = fixedData.thumbnail;
-      }
-      if (fixedData.musicIcon && !fixedData.musicIcon.startsWith('data:')) {
-        syncData.musicIcon = fixedData.musicIcon;
-      }
-      syncData.musicTitle = fixedData.musicTitle;
-      syncData.caption = fixedData.caption;
-      syncData.duration = fixedData.duration;
-      // Save all insights stats too
-      syncData.views = fixedData.insights.views;
-      syncData.likes = fixedData.insights.likes;
-      syncData.comments = fixedData.insights.comments;
-      syncData.shares = fixedData.insights.shares;
-      syncData.saves = fixedData.insights.saves;
-      syncData.followerViewsPct = fixedData.insights.followerViewsPct;
-      syncData.genderMale = fixedData.insights.genderMale;
-      syncData.viewRatePast3Sec = fixedData.insights.viewRatePast3Sec;
-      syncData.skipRate = fixedData.insights.skipRate;
-      syncData.typicalSkipRate = fixedData.insights.typicalSkipRate;
-      syncData.watchTime = fixedData.insights.watchTime;
-      syncData.avgWatchTime = fixedData.insights.avgWatchTime;
-      syncData.accountsReached = fixedData.insights.accountsReached;
-      syncData.follows = fixedData.insights.follows;
-      syncData.sources = fixedData.insights.sources;
-      syncData.countries = fixedData.insights.countries;
-      syncData.ageGroups = fixedData.insights.ageGroups;
-      const scopeUsername = currentUser.username || 'just4abhii';
-      await mergeAndSaveOverride(getReelsAccountKey(scopeUsername, true), reelIndex, { sourceUsername: scopeUsername, ...syncData });
-      try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: reelIndex, scope: getCurrentReelsScope(scopeUsername) } })); } catch {}
-      console.log("[ReelEdit] Saved media to Supabase for reel", reelIndex);
+      const saved = await onSave(reelIndex, fixedData);
+      if (!saved) throw new Error("Reel changes could not be persisted");
+      onClose();
     } catch (err) {
-      console.warn("[ReelEdit] Failed to save media to Supabase:", err);
+      console.warn("[ReelEdit] Failed to save reel:", err);
+      toast.error("Changes could not be saved. Please free some device storage and try again.");
+    } finally {
+      setIsSaving(false);
     }
-
-    onClose();
   };
 
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { if (!v && !videoUploading) handleSave(); }}>
+    <Sheet open={open} onOpenChange={(v) => { if (!v && !videoUploading && !thumbnailUploading && !isSaving) handleSave(); }}>
       <SheetContent ref={sheetContentRef} side="bottom" className="h-[85vh] overflow-y-auto rounded-t-2xl bg-background" onOpenAutoFocus={(e) => e.preventDefault()}>
         <div className="flex items-center justify-between px-1 pb-2 border-b border-border sticky top-0 bg-background z-10">
           <button onClick={onClose} className="text-foreground text-sm">Cancel</button>
           <SheetHeader className="flex-1 text-center">
             <SheetTitle className="text-[16px] font-bold">Edit Reel #{reelIndex + 1}</SheetTitle>
           </SheetHeader>
-          <button onClick={(e) => handleSave(e)} disabled={videoUploading} className={`text-sm font-bold ${videoUploading ? 'text-muted-foreground' : 'text-[hsl(var(--ig-blue))]'}`}>{videoUploading ? 'Uploading...' : 'Done'}</button>
+          <button onClick={(e) => handleSave(e)} disabled={videoUploading || thumbnailUploading || isSaving} className={`text-sm font-bold ${videoUploading || thumbnailUploading || isSaving ? 'text-muted-foreground' : 'text-[hsl(var(--ig-blue))]'}`}>{videoUploading || thumbnailUploading ? 'Uploading...' : isSaving ? 'Saving...' : 'Done'}</button>
         </div>
 
         <div className="pb-8 space-y-1">
@@ -434,19 +399,16 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
                   alert("Image must be under 10MB");
                   return;
                 }
-                // Upload to Cloudinary
+                setThumbnailUploading(true);
                 try {
                   const url = await uploadToCloudinary(file);
                   setData((prev) => prev ? { ...prev, thumbnail: url } : prev);
                   console.log('[ThumbUpload] Cloudinary success:', url);
                 } catch (err) {
-                  console.warn('[ThumbUpload] Cloudinary failed, using base64 fallback:', err);
-                  toast.error("Thumbnail Cloudinary upload failed. Fallback to local base64.");
-                  const reader = new FileReader();
-                  reader.onload = (ev) => {
-                    setData((prev) => prev ? { ...prev, thumbnail: ev.target?.result as string } : prev);
-                  };
-                  reader.readAsDataURL(file);
+                  console.warn('[ThumbUpload] Permanent upload failed:', err);
+                  toast.error("Thumbnail upload failed. Please try again.");
+                } finally {
+                  setThumbnailUploading(false);
                 }
                 e.target.value = "";
               }}
@@ -457,9 +419,10 @@ const ReelEditModal = ({ open, onClose, reel, reelIndex, onSave, onDelete }: Ree
               size="sm"
               className="gap-2 text-[13px]"
               onClick={() => fileInputRef.current?.click()}
+              disabled={thumbnailUploading || isSaving}
             >
-              <ImagePlus size={16} />
-              Upload Thumbnail
+              {thumbnailUploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
+              {thumbnailUploading ? "Uploading..." : "Upload Thumbnail"}
             </Button>
             {/* URL fallback */}
             <Input

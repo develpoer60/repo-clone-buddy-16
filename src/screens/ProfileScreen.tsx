@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { logoutCurrentDevice } from "@/lib/auth";
 import HugeRepostIcon from "@/components/icons/RepostIcon";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
+import { getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 
 const ProfileScreen = () => {
   const [activeTab, setActiveTab] = useState("posts");
@@ -244,19 +245,41 @@ const ProfileScreen = () => {
     navigate(`/reel/${index}?account=${encodeURIComponent(profile.username)}${mediaParam}`);
   }, [endPress, navigate, profile.username, reelsData, isJust4abhii]);
 
-  const handleReelSave = useCallback((index: number, updated: ExtendedPostItem) => {
+  const handleReelSave = useCallback(async (index: number, updated: ExtendedPostItem): Promise<boolean> => {
     console.log("[ProfileSave] Receiving reel", index, "musicTitle:", updated.musicTitle, "musicIcon:", updated.musicIcon?.slice(0, 50), "caption:", updated.caption?.slice(0, 30));
     
-    setReelsData(prev => {
-      const newData = [...prev];
-      newData[index] = updated;
-      
-      // Save to localStorage immediately inside the state update or after
-      saveReelsData(newData);
-      return newData;
-    });
+    const current = loadReelsData();
+    const stableIndex = updated.sourceId
+      ? current.findIndex((item) => item.sourceId === updated.sourceId)
+      : index;
+    const targetIndex = stableIndex >= 0 ? stableIndex : index;
+    if (!current[targetIndex]) return false;
 
-    toast.success(`Reel #${index + 1} updated!`);
+    const newData = [...current];
+    newData[targetIndex] = updated;
+    const listSaved = saveReelsData(newData);
+    if (!listSaved) return false;
+
+    const scopeUsername = currentUser.username || "just4abhii";
+    const overrideSaved = await mergeAndSaveOverride(
+      getReelsAccountKey(scopeUsername, true),
+      targetIndex,
+      {
+        ...updated,
+        ...updated.insights,
+        sourceUsername: scopeUsername,
+        sourceId: updated.sourceId,
+      },
+      updated.sourceId,
+    );
+    if (!overrideSaved) return false;
+
+    setReelsData(newData);
+    try {
+      window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: targetIndex } }));
+    } catch {}
+    toast.success(`Reel #${targetIndex + 1} updated!`);
+    return true;
   }, []);
 
   const handleReelDelete = useCallback((index: number) => {

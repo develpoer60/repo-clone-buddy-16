@@ -10,6 +10,7 @@ import ContentListSkeleton from "@/components/ContentListSkeleton";
 import OverviewSkeleton from "@/components/OverviewSkeleton";
 import AudienceSkeleton from "@/components/AudienceSkeleton";
 import GraphEditorModal from "@/components/GraphEditorModal";
+import VideoThumbnail from "@/components/VideoThumbnail";
 
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
@@ -885,7 +886,13 @@ const InsightsScreen = () => {
                 const displayValue = data.topContentValues?.[i] ?? item.value;
                 return (
                 <div key={i} className="relative shrink-0 w-[28%] aspect-[3/4] rounded-[8px] overflow-hidden bg-secondary">
-                  <img src={item.image} alt="" className="w-full h-full object-cover" />
+                  {item.videoUrl ? (
+                    <VideoThumbnail videoUrl={item.videoUrl} fallbackThumbnail={item.image} className="w-full h-full object-cover" />
+                  ) : item.image ? (
+                    <img src={item.image} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-secondary shimmer" />
+                  )}
                   <div className="absolute bottom-2 left-2 right-2 flex items-center gap-1.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                     <svg width="16" height="13" viewBox="0 0 120 100" className="shrink-0">
                       <path d="M15 45 C30 8, 90 8, 105 45" stroke="white" strokeWidth="10" strokeLinecap="round" fill="none" />

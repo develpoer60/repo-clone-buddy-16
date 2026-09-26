@@ -61,8 +61,11 @@ export const getPersistentItem = (baseKey: string): string | null => {
 };
 
 export const setPersistentItem = (baseKey: string, value: string) => {
-  localStorage.setItem(getPersistentStorageKey(baseKey), value);
-};
+  try {
+    localStorage.setItem(getPersistentStorageKey(baseKey), value);
+  } catch (e) {
+    console.warn("[PersistentStorage] Failed to set item (likely quota exceeded):", e);
+  }
 
 export const getPersistentJson = <T,>(baseKey: string, fallback: T): T => {
   try {

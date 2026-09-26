@@ -172,7 +172,7 @@ export const loadReelsData = (): ExtendedPostItem[] => {
   return defaultJust4abhiiReels;
 };
 
-export const saveReelsData = (reels: ExtendedPostItem[]) => {
+export const saveReelsData = (reels: ExtendedPostItem[]): boolean => {
   try {
     // Strip base64/blob data before saving to localStorage to avoid exceeding ~5MB limit
     // These are already uploaded to Supabase Storage with permanent URLs
@@ -191,7 +191,9 @@ export const saveReelsData = (reels: ExtendedPostItem[]) => {
     });
     setPersistentJson(STORAGE_KEY, cleaned);
     console.log("[SaveReels] Saved", reels.length, "reels. graphStartDate[0]:", reels[0]?.graphStartDate, "graphStartDate[1]:", reels[1]?.graphStartDate, "views[1]:", reels[1]?.insights?.views);
+    return true;
   } catch (e) {
     console.error("[SaveReels] Failed to save:", e);
+    return false;
   }
 };
