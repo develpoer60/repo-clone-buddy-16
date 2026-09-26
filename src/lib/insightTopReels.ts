@@ -46,6 +46,7 @@ const isMainAccount = (username: string): boolean => {
 
 interface TopReelItem {
   image: string;
+  videoUrl?: string;
   value: string;
   date: string;
   sortValue: number;
@@ -60,12 +61,13 @@ const buildFromMainAccount = (metric: TopReelMetric, limit: number): TopReelItem
         metric === "follows" && rawMetric <= 0 ? Math.max(1, Math.round(views / 12000)) : rawMetric;
       return {
         image: thumbnailFromReel(reel),
+        videoUrl: reel.videoUrl,
         value: formatCompactMetric(displayMetric),
         date: reel.graphStartDate || fallbackDates[index % fallbackDates.length],
         sortValue: rawMetric || views,
       };
     })
-    .filter((item) => item.image)
+    .filter((item) => item.image || item.videoUrl)
     .sort((a, b) => b.sortValue - a.sortValue)
     .slice(0, limit);
 };
@@ -90,12 +92,13 @@ const buildFromMockAccount = (username: string, metric: TopReelMetric, limit: nu
       const rawMetric = metric === "likes" ? likes : metric === "views" ? views : follows;
       return {
         image: thumbnailFromUrl(post.videoUrl, post.thumbnail),
+        videoUrl: post.videoUrl,
         value: formatCompactMetric(rawMetric),
         date: fallbackDates[index % fallbackDates.length],
         sortValue: rawMetric,
       };
     })
-    .filter((item) => item.image)
+    .filter((item) => item.image || item.videoUrl)
     .sort((a, b) => b.sortValue - a.sortValue)
     .slice(0, limit);
 };

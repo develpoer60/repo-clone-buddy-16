@@ -6,3 +6,4 @@
 - [x] Validate build, runtime, and mobile playback flows
 - [x] Make every Reel Insights graph directly editable and verify saved curves persist
 - [x] Add tap-to-draw editing to the Professional Dashboard Overview graph
+- [x] Make reel edits persist by stable identity and recover missing thumbnails

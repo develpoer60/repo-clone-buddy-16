@@ -201,7 +201,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
     freehandPoints.current.push({ x: frac, y: Math.max(0, Math.min(1, val)) });
     if (freehandPoints.current.length > 2) {
       const sorted = [...freehandPoints.current].sort((a, b) => a.x - b.x);
-      setActivePoints(simplifyFreehand(sorted, 18));
+      setActivePoints(simplifyFreehand(sorted, 25));
     }
   }, [drawingMode, getSvgCoords, setActivePoints]);
 
@@ -211,7 +211,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       const raw = freehandPoints.current;
       if (raw.length > 2) {
         const sorted = [...raw].sort((a, b) => a.x - b.x);
-        setActivePoints(simplifyFreehand(sorted, 16));
+        setActivePoints(simplifyFreehand(sorted, 25));
       } else if (raw.length >= 1) {
         // Simple tap: add a single point
         const p = raw[0];
