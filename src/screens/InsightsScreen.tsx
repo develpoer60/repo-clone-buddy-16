@@ -579,7 +579,9 @@ const InsightsScreen = () => {
       };
       latestDataRef.current = next;
       setData(next);
-      setPersistentJson("ig_insights_v1", next);
+      if (!setPersistentJson("ig_insights_v1", next)) {
+        throw new Error("Overview graph storage is full");
+      }
       return true;
     } catch (error) {
       console.warn("[Insights] Failed to save overview graph", error);

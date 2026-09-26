@@ -67,7 +67,7 @@ const buildFromMainAccount = (metric: TopReelMetric, limit: number): TopReelItem
         sortValue: rawMetric || views,
       };
     })
-    .filter((item) => item.image)
+    .filter((item) => item.image || item.videoUrl)
     .sort((a, b) => b.sortValue - a.sortValue)
     .slice(0, limit);
 };
@@ -98,7 +98,7 @@ const buildFromMockAccount = (username: string, metric: TopReelMetric, limit: nu
         sortValue: rawMetric,
       };
     })
-    .filter((item) => item.image)
+    .filter((item) => item.image || item.videoUrl)
     .sort((a, b) => b.sortValue - a.sortValue)
     .slice(0, limit);
 };

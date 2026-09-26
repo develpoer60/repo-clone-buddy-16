@@ -189,7 +189,7 @@ export const saveReelsData = (reels: ExtendedPostItem[]): boolean => {
       }
       return copy;
     });
-    setPersistentJson(STORAGE_KEY, cleaned);
+    if (!setPersistentJson(STORAGE_KEY, cleaned)) return false;
     console.log("[SaveReels] Saved", reels.length, "reels. graphStartDate[0]:", reels[0]?.graphStartDate, "graphStartDate[1]:", reels[1]?.graphStartDate, "views[1]:", reels[1]?.insights?.views);
     return true;
   } catch (e) {
