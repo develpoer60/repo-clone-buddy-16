@@ -520,6 +520,7 @@ const InsightsScreen = () => {
   const [audienceDay, setAudienceDay] = useState("Su");
   const [isEditing, setIsEditing] = useState(false);
   const [isOverviewGraphEditorOpen, setIsOverviewGraphEditorOpen] = useState(false);
+  const [isFollowerGraphEditorOpen, setIsFollowerGraphEditorOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
@@ -610,6 +611,40 @@ const InsightsScreen = () => {
       return true;
     } catch (error) {
       console.warn("[Insights] Failed to save overview graph", error);
+      toast.error("Graph could not be saved. Please try again.");
+      return false;
+    }
+  };
+
+  // Follower growth can dip below zero, so the editor scale uses the largest
+  // absolute value — same as the chart's symmetric axis.
+  const followerAxisMax = Math.max(
+    1,
+    parseAxisLabel(data.followerGraphTopLabel) ||
+      Math.max(1, ...data.followerGraph.map((v) => Math.abs(v)))
+  );
+  const followerAxisMid = followerAxisMax / 2;
+
+  const saveFollowerGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
+    try {
+      const middleIndex = Math.floor((points.length - 1) / 2);
+      const current = latestDataRef.current;
+      const next: InsightsData = {
+        ...current,
+        followerGraph: points.map((point) => Math.round(point.thisReel ?? 0)),
+        followerGraphStart: points[0]?.day || current.followerGraphStart,
+        followerGraphMid: points[middleIndex]?.day || current.followerGraphMid,
+        followerGraphEnd: points[points.length - 1]?.day || current.followerGraphEnd,
+      };
+      latestDataRef.current = next;
+      setData(next);
+      if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next))) {
+        throw new Error("Follower graph storage is full");
+      }
+      toast.success("Graph saved");
+      return true;
+    } catch (error) {
+      console.warn("[Insights] Failed to save follower graph", error);
       toast.error("Graph could not be saved. Please try again.");
       return false;
     }
@@ -1127,23 +1162,31 @@ const InsightsScreen = () => {
             <div className="flex gap-2.5 mb-12">
               {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[12px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
             </div>
-            <AudienceLineChart
-              points={data.followerGraph}
-              topLabel={data.followerGraphTopLabel ?? "12"}
-              midLabel={data.followerGraphMidLabel ?? "0"}
-              bottomLabel={data.followerGraphBottomLabel ?? "-12"}
-              editing={isEditing}
-              onLabelChange={(key, value) =>
-                update(
-                  key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
-                  value
-                )
-              }
-            />
+            <div
+              className={isEditing ? "cursor-pointer" : ""}
+              onClick={(e) => {
+                if (!isEditing) return;
+                if (e.target instanceof HTMLInputElement) return;
+                setIsFollowerGraphEditorOpen(true);
+              }}
+            >
+              <AudienceLineChart
+                points={data.followerGraph}
+                topLabel={data.followerGraphTopLabel ?? "12"}
+                midLabel={data.followerGraphMidLabel ?? "0"}
+                bottomLabel={data.followerGraphBottomLabel ?? "-12"}
+                editing={isEditing}
+                onLabelChange={(key, value) =>
+                  update(
+                    key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
+                    value
+                  )
+                }
+              />
+            </div>
             <div className="flex justify-between pl-11 pt-2 text-[12px] text-muted-foreground">
               {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
             </div>
-            {isEditing && <input className="mt-3 w-full bg-secondary rounded px-2 py-1 text-[12px] outline-none" value={data.followerGraph.join(",")} onChange={(e) => update("followerGraph", e.target.value.split(",").map((value) => Number(value.trim()) || 0))} />}
           </section>
 
           <section className="pt-12">
@@ -1255,6 +1298,27 @@ const InsightsScreen = () => {
         maxViews={overviewAxisMax}
         midViews={overviewAxisMid}
 
+      />
+
+      <GraphEditorModal
+        key={`follower-graph-${isFollowerGraphEditorOpen ? "open" : "closed"}`}
+        open={isFollowerGraphEditorOpen}
+        onClose={() => setIsFollowerGraphEditorOpen(false)}
+        onSave={saveFollowerGraph}
+        initialData={data.followerGraph.map((value, index) => ({
+          day:
+            index === 0
+              ? data.followerGraphStart
+              : index === Math.floor((data.followerGraph.length - 1) / 2)
+                ? data.followerGraphMid
+                : index === data.followerGraph.length - 1
+                  ? data.followerGraphEnd
+                  : "",
+          thisReel: value,
+          typical: null,
+        }))}
+        maxViews={followerAxisMax}
+        midViews={followerAxisMid}
       />
     </div>
   );
