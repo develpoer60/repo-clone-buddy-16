@@ -928,9 +928,9 @@ async function clipsPostPages(username: string, pages: number) {
     posts.push(...edges.map((edge: any, index: number) => clipsPostItem(edge, posts.length + index)));
     cursor = firstString(timeline?.page_info?.end_cursor, data?.cursor);
     hasMore = !!(timeline?.page_info?.has_next_page ?? data?.hasNextPage) && !!cursor;
-    if (!hasMore || posts.length >= 45) break;
+    if (!hasMore || posts.length >= 350) break;
   }
-  return dedupeByCode(posts).slice(0, 45);
+  return dedupeByCode(posts).slice(0, 350);
 }
 
 async function clipsSaverScrape(username: string, pages = 4) {
@@ -1259,7 +1259,7 @@ interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 4) {
-  const requestedItemCount = 45;
+  const requestedItemCount = 350;
   // Start every real provider together. Keep a settled handler attached from
   // the beginning so a quick Alpha response cannot leave rejected fallback
   // promises unhandled in the edge runtime.
@@ -1595,7 +1595,7 @@ Deno.serve(async (req) => {
     return json({ error: "invalid_username" }, 400, { "x-trace-id": traceId });
   }
   const cursor = typeof body.cursor === "string" ? body.cursor : "";
-  const pages = Math.min(Math.max(Number(body.pages) || 4, 1), 6);
+  const pages = Math.min(Math.max(Number(body.pages) || 4, 1), 30);
 
   // ---- pagination request: only fetch the next reels page ----
   if (cursor) {
