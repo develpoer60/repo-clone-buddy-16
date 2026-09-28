@@ -1191,12 +1191,12 @@ const InsightsScreen = () => {
 
           <section className="pt-12">
             <AudienceInfoTitle>Gender</AudienceInfoTitle>
-            <div className="mt-5 space-y-3">
+            <div className="mt-5 space-y-1">
               {data.gender.map((row, index) => (
                 <div key={row.name}>
-                  <p className="text-[14px] mb-1">{row.name}</p>
+                  <p className="text-[13px] mb-1">{row.name}</p>
                   <div className="flex items-center gap-5">
-                    <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className={cn("h-full rounded-[3px]", index === 0 ? "ig-bar-magenta" : "ig-bar-pink")} style={{ width: `${row.pct}%` }} /></div>
+                    <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden"><div className={cn("h-full rounded-full", index === 0 ? "ig-bar-magenta" : "ig-bar-pink")} style={{ width: `${row.pct}%` }} /></div>
                     {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update("gender", data.gender.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}
                   </div>
                 </div>
@@ -1207,15 +1207,15 @@ const InsightsScreen = () => {
           <section className="pt-12">
             <AudienceInfoTitle>Age range</AudienceInfoTitle>
             <div className="flex items-center gap-8 mt-5 mb-7 text-[12px] text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-magenta" />Women</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-pink" />Men</span></div>
-            <div className="space-y-3">
+            <div className="space-y-1">
               {data.ageRanges.map((row, index) => {
                 const womenShare = Math.max(0, Math.min(100, data.gender[0]?.pct ?? 30));
                 return (
                   <div key={row.name}>
-                    <p className="text-[14px] mb-1">{row.name}</p>
+                    <p className="text-[13px] mb-1">{row.name}</p>
                     <div className="flex items-center gap-5">
-                      <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden">
-                        <div className="h-full flex rounded-[3px] overflow-hidden" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }}>
+                      <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
+                        <div className="h-full flex rounded-full overflow-hidden" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }}>
                           <span className="ig-bar-magenta" style={{ width: `${womenShare}%` }} />
                           <span className="flex-1 ig-bar-pink" />
                         </div>
@@ -1231,11 +1231,11 @@ const InsightsScreen = () => {
           <section className="pt-12">
             <AudienceInfoTitle>Top locations</AudienceInfoTitle>
             <div className="flex gap-3 mt-5 mb-8">{(["Countries", "Cities"] as const).map((item) => <button key={item} onClick={() => setAudienceLocationTab(item)} className={cn("h-[42px] px-6 rounded-full border text-[12px] font-semibold", audienceLocationTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}</div>
-            <div className="space-y-6">
+            <div className="space-y-1">
               {(audienceLocationTab === "Countries" ? data.topCountries : data.topCities).map((row, index) => {
                 const field = audienceLocationTab === "Countries" ? "topCountries" : "topCities";
                 const rows = audienceLocationTab === "Countries" ? data.topCountries : data.topCities;
-                return <div key={`${field}-${index}`}>{isEditing ? <input className="mb-2 w-full bg-secondary rounded px-2 py-1 text-[14px] outline-none text-foreground" value={row.name} onChange={(e) => update(field, rows.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /> : <p className="text-[14px] mb-2.5">{row.name}</p>}<div className="flex items-center gap-5"><div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className="h-full ig-bar-magenta rounded-[3px]" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} /></div>{isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
+                return <div key={`${field}-${index}`}>{isEditing ? <input className="mb-2 w-full bg-secondary rounded px-2 py-1 text-[14px] outline-none text-foreground" value={row.name} onChange={(e) => update(field, rows.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /> : <p className="text-[13px] mb-1">{row.name}</p>}<div className="flex items-center gap-5"><div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden"><div className="h-full ig-bar-magenta rounded-full" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }} /></div>{isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update(field, rows.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}</div></div>;
               })}
             </div>
           </section>
