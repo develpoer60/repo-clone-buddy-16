@@ -622,7 +622,7 @@ async function instagramPublicScrape(username: string, target = 45) {
   const [user, ...rest] = await Promise.all([igPublicUser(username)]);
   const items: any[] = [];
   let nextId: string | undefined = undefined;
-  for (let i = 0; i < 5 && items.length < target; i++) {
+  for (let i = 0; i < Math.ceil(target / 12) + 2 && items.length < target; i++) {
     const page = await igPublicFeedPage(username, nextId);
     if (!page || page.items.length === 0) break;
     items.push(...page.items);
@@ -1290,10 +1290,14 @@ async function buildForUsername(username: string, pages = 4) {
     console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
     return null;
   });
-  const [fallbackResults, zylaData, alphaData] = await Promise.all([
+  // Paginated public feed fills the grid up to 350 real posts (other providers
+  // only return ~12 items).
+  const publicPromise = instagramPublicScrape(username, requestedItemCount).catch(() => null);
+  const [fallbackResults, zylaData, alphaData, publicData] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
+    publicPromise,
   ]);
 
   // A first-success race previously returned WIG's six-item preview and threw
@@ -1314,6 +1318,7 @@ async function buildForUsername(username: string, pages = 4) {
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
     ...(wigData?.items || []),
+    ...(((publicData as any)?.items || []) as any[]),
   ]);
   // Sort newest-first BEFORE trimming. Previously the list was cut in provider
   // order, so a freshly uploaded post that only one provider returned (or that
@@ -1359,7 +1364,7 @@ async function buildForUsername(username: string, pages = 4) {
       return !s || (x.isVideo && !x.views && !s.views) || (!x.likes && !s.likes);
     });
     if (needsPublic) {
-      const pub = await instagramPublicScrape(username, 45).catch(() => null);
+      const pub = publicData || await instagramPublicScrape(username, 45).catch(() => null);
       collect((pub?.items || []) as any[]);
     }
     let filled = 0;
