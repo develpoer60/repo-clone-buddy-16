@@ -616,6 +616,40 @@ const InsightsScreen = () => {
     }
   };
 
+  // Follower growth can dip below zero, so the editor scale uses the largest
+  // absolute value — same as the chart's symmetric axis.
+  const followerAxisMax = Math.max(
+    1,
+    parseAxisLabel(data.followerGraphTopLabel) ||
+      Math.max(1, ...data.followerGraph.map((v) => Math.abs(v)))
+  );
+  const followerAxisMid = followerAxisMax / 2;
+
+  const saveFollowerGraph = (points: { day: string; thisReel: number | null; typical: number | null }[]) => {
+    try {
+      const middleIndex = Math.floor((points.length - 1) / 2);
+      const current = latestDataRef.current;
+      const next: InsightsData = {
+        ...current,
+        followerGraph: points.map((point) => Math.round(point.thisReel ?? 0)),
+        followerGraphStart: points[0]?.day || current.followerGraphStart,
+        followerGraphMid: points[middleIndex]?.day || current.followerGraphMid,
+        followerGraphEnd: points[points.length - 1]?.day || current.followerGraphEnd,
+      };
+      latestDataRef.current = next;
+      setData(next);
+      if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next))) {
+        throw new Error("Follower graph storage is full");
+      }
+      toast.success("Graph saved");
+      return true;
+    } catch (error) {
+      console.warn("[Insights] Failed to save follower graph", error);
+      toast.error("Graph could not be saved. Please try again.");
+      return false;
+    }
+  };
+
   useEffect(() => {
     if (!isEditing) return;
     const t = setTimeout(() => {
