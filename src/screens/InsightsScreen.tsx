@@ -466,7 +466,7 @@ const BarList = ({
               }}
             />
           ) : (
-            <span className="text-[12px] font-semibold text-foreground w-[42px] text-right">{row.label}</span>
+            <span className="text-[12px] font-semibold text-foreground shrink-0 whitespace-nowrap">{row.label}</span>
           )}
         </div>
         {editing && (
