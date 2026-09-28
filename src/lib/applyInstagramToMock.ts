@@ -2,7 +2,7 @@ import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "
 import { fetchInstagramData, proxyIgImage, setConnectedUsername, beginPriorityFetch, endPriorityFetch, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 
-const MAX_REELS = 60;
+const MAX_REELS = 350;
 let activeCloneToken = 0;
 
 const mediaIdentity = (item: InstaScrapeResult["posts"] extends (infer T)[] | undefined ? T : never, index: number) => {
@@ -39,7 +39,7 @@ export async function cloneInstagramAccount(
     // Normal connects may use the server's recent complete response, which
     // makes repeat opens nearly instant. Only the explicit Refresh action
     // bypasses that cache and calls the upstream provider again.
-    data = await fetchInstagramData(username, "all", { pages: 1, force: options.force });
+    data = await fetchInstagramData(username, "all", { pages: 30, force: options.force });
   } finally {
     endPriorityFetch();
   }
