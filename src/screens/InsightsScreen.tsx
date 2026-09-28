@@ -520,6 +520,7 @@ const InsightsScreen = () => {
   const [audienceDay, setAudienceDay] = useState("Su");
   const [isEditing, setIsEditing] = useState(false);
   const [isOverviewGraphEditorOpen, setIsOverviewGraphEditorOpen] = useState(false);
+  const [isFollowerGraphEditorOpen, setIsFollowerGraphEditorOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [contentLoading, setContentLoading] = useState(true);
   const scopeRef = useRef(getPersistentScope());
@@ -1127,23 +1128,31 @@ const InsightsScreen = () => {
             <div className="flex gap-2.5 mb-12">
               {["Overall", "Follows", "Unfollows"].map((item) => <button key={item} onClick={() => setAudienceGrowthTab(item)} className={cn("h-[42px] px-5 rounded-full border text-[12px] font-semibold", audienceGrowthTab === item ? "bg-secondary border-transparent" : "border-border")}>{item}</button>)}
             </div>
-            <AudienceLineChart
-              points={data.followerGraph}
-              topLabel={data.followerGraphTopLabel ?? "12"}
-              midLabel={data.followerGraphMidLabel ?? "0"}
-              bottomLabel={data.followerGraphBottomLabel ?? "-12"}
-              editing={isEditing}
-              onLabelChange={(key, value) =>
-                update(
-                  key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
-                  value
-                )
-              }
-            />
+            <div
+              className={isEditing ? "cursor-pointer" : ""}
+              onClick={(e) => {
+                if (!isEditing) return;
+                if (e.target instanceof HTMLInputElement) return;
+                setIsFollowerGraphEditorOpen(true);
+              }}
+            >
+              <AudienceLineChart
+                points={data.followerGraph}
+                topLabel={data.followerGraphTopLabel ?? "12"}
+                midLabel={data.followerGraphMidLabel ?? "0"}
+                bottomLabel={data.followerGraphBottomLabel ?? "-12"}
+                editing={isEditing}
+                onLabelChange={(key, value) =>
+                  update(
+                    key === "top" ? "followerGraphTopLabel" : key === "mid" ? "followerGraphMidLabel" : "followerGraphBottomLabel",
+                    value
+                  )
+                }
+              />
+            </div>
             <div className="flex justify-between pl-11 pt-2 text-[12px] text-muted-foreground">
               {(["followerGraphStart", "followerGraphMid", "followerGraphEnd"] as const).map((key) => isEditing ? <input key={key} className="w-16 bg-secondary rounded text-center outline-none" value={data[key]} onChange={(e) => update(key, e.target.value)} /> : <span key={key}>{data[key]}</span>)}
             </div>
-            {isEditing && <input className="mt-3 w-full bg-secondary rounded px-2 py-1 text-[12px] outline-none" value={data.followerGraph.join(",")} onChange={(e) => update("followerGraph", e.target.value.split(",").map((value) => Number(value.trim()) || 0))} />}
           </section>
 
           <section className="pt-12">
