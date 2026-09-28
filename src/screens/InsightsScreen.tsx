@@ -1299,6 +1299,27 @@ const InsightsScreen = () => {
         midViews={overviewAxisMid}
 
       />
+
+      <GraphEditorModal
+        key={`follower-graph-${isFollowerGraphEditorOpen ? "open" : "closed"}`}
+        open={isFollowerGraphEditorOpen}
+        onClose={() => setIsFollowerGraphEditorOpen(false)}
+        onSave={saveFollowerGraph}
+        initialData={data.followerGraph.map((value, index) => ({
+          day:
+            index === 0
+              ? data.followerGraphStart
+              : index === Math.floor((data.followerGraph.length - 1) / 2)
+                ? data.followerGraphMid
+                : index === data.followerGraph.length - 1
+                  ? data.followerGraphEnd
+                  : "",
+          thisReel: value,
+          typical: null,
+        }))}
+        maxViews={followerAxisMax}
+        midViews={followerAxisMid}
+      />
     </div>
   );
 };
