@@ -1191,10 +1191,10 @@ const InsightsScreen = () => {
 
           <section className="pt-12">
             <AudienceInfoTitle>Gender</AudienceInfoTitle>
-            <div className="mt-5 space-y-4">
+            <div className="mt-5 space-y-3">
               {data.gender.map((row, index) => (
                 <div key={row.name}>
-                  <p className="text-[14px] mb-1.5">{row.name}</p>
+                  <p className="text-[14px] mb-1">{row.name}</p>
                   <div className="flex items-center gap-5">
                     <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden"><div className={cn("h-full rounded-[3px]", index === 0 ? "ig-bar-magenta" : "ig-bar-pink")} style={{ width: `${row.pct}%` }} /></div>
                     {isEditing ? <DecimalInput className="w-16 bg-secondary rounded text-right text-[12px] font-semibold outline-none" value={row.pct} onChange={(value) => update("gender", data.gender.map((item, i) => i === index ? { ...item, pct: value } : item))} /> : <span className="w-16 text-right text-[15px] font-semibold">{fmtPct(row.pct)}%</span>}
@@ -1207,12 +1207,12 @@ const InsightsScreen = () => {
           <section className="pt-12">
             <AudienceInfoTitle>Age range</AudienceInfoTitle>
             <div className="flex items-center gap-8 mt-5 mb-7 text-[12px] text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-magenta" />Women</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full ig-bar-pink" />Men</span></div>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {data.ageRanges.map((row, index) => {
                 const womenShare = Math.max(0, Math.min(100, data.gender[0]?.pct ?? 30));
                 return (
                   <div key={row.name}>
-                    <p className="text-[14px] mb-1.5">{row.name}</p>
+                    <p className="text-[14px] mb-1">{row.name}</p>
                     <div className="flex items-center gap-5">
                       <div className="flex-1 h-[9px] rounded-[3px] ig-bar-track overflow-hidden">
                         <div className="h-full flex rounded-[3px] overflow-hidden" style={{ width: `${Math.max(0, Math.min(100, row.pct))}%` }}>
