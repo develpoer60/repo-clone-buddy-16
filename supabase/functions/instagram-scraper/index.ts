@@ -593,6 +593,12 @@ async function igPublicUser(username: string) {
   }
 }
 
+// Shared wall-clock budget for paginated loops so a big clone returns what it
+// has instead of hitting the 150s gateway idle timeout (which returned nothing).
+const PAGINATION_BUDGET_MS = 80_000;
+let paginationDeadline = 0;
+const pastDeadline = () => paginationDeadline > 0 && Date.now() > paginationDeadline;
+
 async function igPublicFeedPage(username: string, maxId?: string) {
   try {
     const qs = new URLSearchParams({ count: "18" });
@@ -623,6 +629,7 @@ async function instagramPublicScrape(username: string, target = 45) {
   const items: any[] = [];
   let nextId: string | undefined = undefined;
   for (let i = 0; i < Math.ceil(target / 12) + 2 && items.length < target; i++) {
+    if (i > 0 && pastDeadline()) break;
     const page = await igPublicFeedPage(username, nextId);
     if (!page || page.items.length === 0) break;
     items.push(...page.items);
@@ -905,6 +912,7 @@ async function clipsReelPages(username: string, pages: number, startCursor?: str
   let cursor = startCursor;
   let hasMore = false;
   for (let i = 0; i < Math.max(1, pages); i++) {
+    if (i > 0 && pastDeadline()) break;
     const data = await clipsPost("reels", username, cursor);
     const batch = Array.isArray(data?.reels) ? data.reels : [];
     reels.push(...batch.map((r: any, idx: number) => clipsReelItem(r, reels.length + idx)));
@@ -920,6 +928,7 @@ async function clipsPostPages(username: string, pages: number) {
   let cursor = "";
   let hasMore = false;
   for (let page = 0; page < Math.max(1, pages); page++) {
+    if (page > 0 && pastDeadline()) break;
     const data = await clipsPost("posts", username, cursor || undefined);
     const timeline =
       data?.posts?.data?.user?.edge_owner_to_timeline_media ??
@@ -1260,6 +1269,7 @@ const CACHE = new Map<string, CacheRec>();
 
 async function buildForUsername(username: string, pages = 4) {
   const requestedItemCount = 350;
+  paginationDeadline = Date.now() + PAGINATION_BUDGET_MS;
   // Start every real provider together. Keep a settled handler attached from
   // the beginning so a quick Alpha response cannot leave rejected fallback
   // promises unhandled in the edge runtime.
@@ -1364,7 +1374,7 @@ async function buildForUsername(username: string, pages = 4) {
       return !s || (x.isVideo && !x.views && !s.views) || (!x.likes && !s.likes);
     });
     if (needsPublic) {
-      const pub = publicData || await instagramPublicScrape(username, 45).catch(() => null);
+      const pub = publicData || (pastDeadline() ? null : await instagramPublicScrape(username, 24)).catch(() => null);
       collect((pub?.items || []) as any[]);
     }
     let filled = 0;
