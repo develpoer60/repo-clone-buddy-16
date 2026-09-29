@@ -831,7 +831,7 @@ const ReelInsightsScreen = () => {
           { icon: <RepostIcon size={22} strokeWidth={2.2} className="text-foreground" />, val: reposts, set: setEditReposts, label: "Reposts" },
           { icon: <InstagramShareIcon size={22} strokeWidth={2.2} className="text-foreground" />, val: shares, set: setEditShares, label: "Shares" },
           { icon: <Bookmark size={22} className="text-foreground" strokeWidth={2.2} />, val: saves, set: setEditSaves, label: "Saves" },
-        ].map((item, index) => (
+        ].map((item) => (
           <div key={item.label} className="flex flex-col items-center gap-1.5 cursor-pointer" onClick={() => isEditMode && setEditModal({ label: item.label, value: String(item.val), onSave: item.set })}>
             {item.icon}
             <span className="relative flex h-4 min-w-7 items-center justify-center">
@@ -893,7 +893,7 @@ const ReelInsightsScreen = () => {
                 { label: "Viewers", value: fmtNum(accountsReached), onEdit: () => setEditModal({ label: "Viewers", value: String(accountsReached), onSave: setEditAccountsReached }) },
                 { label: "Average watch time", value: avgWatchTime, onEdit: () => setEditModal({ label: "Average watch time", value: editAvgWatchTime, isText: true, onSave: ((v: any) => setEditAvgWatchTime(String(v))) as any }) },
                 { label: "Follows", value: String(follows), onEdit: () => setEditModal({ label: "Follows", value: String(follows), onSave: setEditFollows }) },
-              ].map((item, index) => (
+              ].map((item) => (
                 <motion.div
                   key={item.label}
                   initial={false}
