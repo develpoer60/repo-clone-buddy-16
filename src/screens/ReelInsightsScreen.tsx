@@ -897,22 +897,23 @@ const ReelInsightsScreen = () => {
                 <motion.div
                   key={item.label}
                   initial={false}
-                  animate={revealStage >= 2 ? { opacity: 1 } : { opacity: 1 }}
-                  transition={{ duration: 0.16 }}
-                  className={cn("bg-[#EEF0F2] dark:bg-[#1C1C1E] rounded-xl p-4", isEditMode && "cursor-pointer active:opacity-60")}
+                  className={cn("min-h-[69px] bg-[#EEF0F2] dark:bg-[#1C1C1E] rounded-xl p-4", isEditMode && "cursor-pointer active:opacity-60")}
                   onClick={() => isEditMode && item.onEdit()}
                 >
-                  {revealStage >= 2 ? (
-                    <>
+                  <AnimatePresence initial={false}>
+                    {revealStage >= 2 && (
+                      <motion.div
+                        key="summary-value"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                      >
                       <span className="text-[12px] text-muted-foreground block mb-1">{item.label}</span>
                       <span className="text-[20px] font-bold text-foreground">{item.value}</span>
-                    </>
-                  ) : (
-                    <div className="space-y-2 py-0.5" aria-label={`${item.label} loading`}>
-                      <div className="h-2.5 w-16 rounded-[4px] bg-muted-foreground/15" />
-                      <div className="h-5 w-12 rounded-[4px] bg-muted-foreground/20" />
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  {revealStage < 2 && <span className="sr-only" aria-label={`${item.label} loading`} />}
                 </motion.div>
               ))}
             </div>
