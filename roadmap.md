@@ -11,3 +11,4 @@
 - [x] Make the Professional Dashboard blue-tick save recover from duplicated legacy storage
 - [x] Preserve partially drawn graph width when saving Insights curves
 - [x] Match Reel Insights metric and Summary loading reveal animation
+- [x] Match Reel Insights metric placeholder size and simultaneous reveal timing to the reference recording

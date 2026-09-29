@@ -126,8 +126,8 @@ const ReelInsightsScreen = () => {
   const [revealStage, setRevealStage] = useState(0);
   useEffect(() => {
     const pageTimer = setTimeout(() => setIsLoading(false), 120);
-    const metricsTimer = setTimeout(() => setRevealStage(1), 430);
-    const summaryTimer = setTimeout(() => setRevealStage(2), 760);
+    const metricsTimer = setTimeout(() => setRevealStage(1), 600);
+    const summaryTimer = setTimeout(() => setRevealStage(2), 1500);
     return () => {
       clearTimeout(pageTimer);
       clearTimeout(metricsTimer);
@@ -834,18 +834,29 @@ const ReelInsightsScreen = () => {
         ].map((item, index) => (
           <div key={item.label} className="flex flex-col items-center gap-1.5 cursor-pointer" onClick={() => isEditMode && setEditModal({ label: item.label, value: String(item.val), onSave: item.set })}>
             {item.icon}
-            {revealStage >= 1 ? (
-              <motion.span
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, delay: index * 0.045 }}
-                className="text-[13px] font-medium text-foreground"
-              >
-                {fmtNum(item.val)}
-              </motion.span>
-            ) : (
-              <span className="mt-0.5 h-2.5 w-5 rounded-sm bg-secondary animate-pulse" aria-label={`${item.label} loading`} />
-            )}
+            <span className="relative flex h-4 min-w-7 items-center justify-center">
+              <AnimatePresence initial={false} mode="wait">
+                {revealStage >= 1 ? (
+                  <motion.span
+                    key="value"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.14, ease: "easeOut" }}
+                    className="text-[13px] font-medium leading-4 text-foreground"
+                  >
+                    {fmtNum(item.val)}
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="placeholder"
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.1 }}
+                    className="block h-4 w-7 rounded-[4px] bg-secondary"
+                    aria-label={`${item.label} loading`}
+                  />
+                )}
+              </AnimatePresence>
+            </span>
           </div>
         ))}
       </div>
@@ -885,9 +896,9 @@ const ReelInsightsScreen = () => {
               ].map((item, index) => (
                 <motion.div
                   key={item.label}
-                  initial={{ opacity: 0.55, y: 3 }}
-                  animate={revealStage >= 2 ? { opacity: 1, y: 0 } : { opacity: 0.55, y: 3 }}
-                  transition={{ duration: 0.24, delay: revealStage >= 2 ? index * 0.055 : 0 }}
+                  initial={false}
+                  animate={revealStage >= 2 ? { opacity: 1 } : { opacity: 1 }}
+                  transition={{ duration: 0.16 }}
                   className={cn("bg-[#EEF0F2] dark:bg-[#1C1C1E] rounded-xl p-4", isEditMode && "cursor-pointer active:opacity-60")}
                   onClick={() => isEditMode && item.onEdit()}
                 >
@@ -898,8 +909,8 @@ const ReelInsightsScreen = () => {
                     </>
                   ) : (
                     <div className="space-y-2 py-0.5" aria-label={`${item.label} loading`}>
-                      <div className="h-2.5 w-16 rounded-sm bg-muted-foreground/15 animate-pulse" />
-                      <div className="h-5 w-12 rounded-sm bg-muted-foreground/20 animate-pulse" />
+                      <div className="h-2.5 w-16 rounded-[4px] bg-muted-foreground/15" />
+                      <div className="h-5 w-12 rounded-[4px] bg-muted-foreground/20" />
                     </div>
                   )}
                 </motion.div>
