@@ -164,9 +164,16 @@ const STORAGE_KEY = "just4abhii_reels_data_v6";
 
 export const getCurrentReelsScope = (username?: string) => getPersistentScope(username);
 
+// In-memory copy per account scope: large cloned lists (350 reels) can exceed
+// the localStorage quota, so the list must never shrink back to an older
+// stored copy just because the user navigated to a reel and back.
+const memoryCache = new Map<string, ExtendedPostItem[]>();
+
 export const loadReelsData = (): ExtendedPostItem[] => {
   try {
+    const cached = memoryCache.get(getPersistentScope());
     const saved = getPersistentJson(STORAGE_KEY, defaultJust4abhiiReels);
+    if (cached && (!Array.isArray(saved) || cached.length > saved.length)) return cached.map((r) => ({ ...r }));
     return saved;
   } catch { }
   return defaultJust4abhiiReels;
@@ -189,7 +196,17 @@ export const saveReelsData = (reels: ExtendedPostItem[]): boolean => {
       }
       return copy;
     });
-    if (!setPersistentJson(STORAGE_KEY, cleaned)) return false;
+    memoryCache.set(getPersistentScope(), cleaned);
+    if (!setPersistentJson(STORAGE_KEY, cleaned)) {
+      // Retry with bulky per-reel graph arrays removed so the full list still fits.
+      const compact = cleaned.map((r) => ({
+        ...r,
+        insights: { ...r.insights, viewsOverTime: [], retentionCurve: undefined, engagementCurve: undefined, typicalRetentionCurve: undefined } as any,
+      }));
+      if (!setPersistentJson(STORAGE_KEY, compact)) {
+        console.warn("[SaveReels] Storage full; keeping", reels.length, "reels in memory");
+      }
+    }
     console.log("[SaveReels] Saved", reels.length, "reels. graphStartDate[0]:", reels[0]?.graphStartDate, "graphStartDate[1]:", reels[1]?.graphStartDate, "views[1]:", reels[1]?.insights?.views);
     return true;
   } catch (e) {
