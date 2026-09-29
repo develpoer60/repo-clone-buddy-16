@@ -12,3 +12,4 @@
 - [x] Preserve partially drawn graph width when saving Insights curves
 - [x] Match Reel Insights metric and Summary loading reveal animation
 - [x] Match Reel Insights metric placeholder size and simultaneous reveal timing to the reference recording
+- [x] Match Reel Insights Summary loading cards without internal placeholder shadows
