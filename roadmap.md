@@ -10,3 +10,4 @@
 - [x] Make Professional Dashboard graph saves recover from full storage on affected phones
 - [x] Make the Professional Dashboard blue-tick save recover from duplicated legacy storage
 - [x] Preserve partially drawn graph width when saving Insights curves
+- [x] Match Reel Insights metric and Summary loading reveal animation

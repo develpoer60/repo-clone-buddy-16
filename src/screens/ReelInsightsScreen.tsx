@@ -16,6 +16,7 @@ import RetentionEditorModal from "@/components/RetentionEditorModal";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { applyOverrideToReel, getOverrideSync, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
+import { motion } from "framer-motion";
 
 // Seeded pseudo-random number generator
 const seededRandom = (seed: number) => {
@@ -122,9 +123,16 @@ const ReelInsightsScreen = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [isLoading, setIsLoading] = useState(true);
+  const [revealStage, setRevealStage] = useState(0);
   useEffect(() => {
-    const t = setTimeout(() => setIsLoading(false), 550);
-    return () => clearTimeout(t);
+    const pageTimer = setTimeout(() => setIsLoading(false), 120);
+    const metricsTimer = setTimeout(() => setRevealStage(1), 430);
+    const summaryTimer = setTimeout(() => setRevealStage(2), 760);
+    return () => {
+      clearTimeout(pageTimer);
+      clearTimeout(metricsTimer);
+      clearTimeout(summaryTimer);
+    };
   }, []);
   const searchParams = new URLSearchParams(window.location.search);
   const accountUsername = searchParams.get("account") || "just4abhii";
@@ -823,10 +831,21 @@ const ReelInsightsScreen = () => {
           { icon: <RepostIcon size={22} strokeWidth={2.2} className="text-foreground" />, val: reposts, set: setEditReposts, label: "Reposts" },
           { icon: <InstagramShareIcon size={22} strokeWidth={2.2} className="text-foreground" />, val: shares, set: setEditShares, label: "Shares" },
           { icon: <Bookmark size={22} className="text-foreground" strokeWidth={2.2} />, val: saves, set: setEditSaves, label: "Saves" },
-        ].map((item) => (
+        ].map((item, index) => (
           <div key={item.label} className="flex flex-col items-center gap-1.5 cursor-pointer" onClick={() => isEditMode && setEditModal({ label: item.label, value: String(item.val), onSave: item.set })}>
             {item.icon}
-            <span className="text-[13px] font-medium text-foreground">{fmtNum(item.val)}</span>
+            {revealStage >= 1 ? (
+              <motion.span
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: index * 0.045 }}
+                className="text-[13px] font-medium text-foreground"
+              >
+                {fmtNum(item.val)}
+              </motion.span>
+            ) : (
+              <span className="mt-0.5 h-2.5 w-5 rounded-sm bg-secondary animate-pulse" aria-label={`${item.label} loading`} />
+            )}
           </div>
         ))}
       </div>
@@ -863,15 +882,27 @@ const ReelInsightsScreen = () => {
                 { label: "Viewers", value: fmtNum(accountsReached), onEdit: () => setEditModal({ label: "Viewers", value: String(accountsReached), onSave: setEditAccountsReached }) },
                 { label: "Average watch time", value: avgWatchTime, onEdit: () => setEditModal({ label: "Average watch time", value: editAvgWatchTime, isText: true, onSave: ((v: any) => setEditAvgWatchTime(String(v))) as any }) },
                 { label: "Follows", value: String(follows), onEdit: () => setEditModal({ label: "Follows", value: String(follows), onSave: setEditFollows }) },
-              ].map((item) => (
-                <div 
+              ].map((item, index) => (
+                <motion.div
                   key={item.label}
+                  initial={{ opacity: 0.55, y: 3 }}
+                  animate={revealStage >= 2 ? { opacity: 1, y: 0 } : { opacity: 0.55, y: 3 }}
+                  transition={{ duration: 0.24, delay: revealStage >= 2 ? index * 0.055 : 0 }}
                   className={cn("bg-[#EEF0F2] dark:bg-[#1C1C1E] rounded-xl p-4", isEditMode && "cursor-pointer active:opacity-60")}
                   onClick={() => isEditMode && item.onEdit()}
                 >
-                  <span className="text-[12px] text-muted-foreground block mb-1">{item.label}</span>
-                  <span className="text-[20px] font-bold text-foreground">{item.value}</span>
-                </div>
+                  {revealStage >= 2 ? (
+                    <>
+                      <span className="text-[12px] text-muted-foreground block mb-1">{item.label}</span>
+                      <span className="text-[20px] font-bold text-foreground">{item.value}</span>
+                    </>
+                  ) : (
+                    <div className="space-y-2 py-0.5" aria-label={`${item.label} loading`}>
+                      <div className="h-2.5 w-16 rounded-sm bg-muted-foreground/15 animate-pulse" />
+                      <div className="h-5 w-12 rounded-sm bg-muted-foreground/20 animate-pulse" />
+                    </div>
+                  )}
+                </motion.div>
               ))}
             </div>
           </div>
