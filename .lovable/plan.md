@@ -1,11 +1,10 @@
-# Partial graph save fix
+# Reel Insights loading animation match
 
 ## Changes
-- Stop extending a finger-drawn line beyond the point where the finger is released.
-- Save untouched space after a partial stroke as empty graph data, so the visible line ends at the same position.
-- Keep existing full-width drawings and the other graph line unchanged.
+- Match the metric placeholders under Like, Comment, Repost, Share, and Save to the uploaded screenshot: compact dark rounded boxes with fixed dimensions.
+- Keep placeholders visible for the same opening phase as the recording, then reveal the numbers together with a short natural fade instead of an obvious stagger.
+- Match the Summary placeholders and reveal timing to the recording without changing the saved metric values or editing behavior.
 
 ## Validation
-- Draw a Reel Insights curve only halfway, save it, and confirm the line ends halfway.
-- Reopen the editor and verify the same partial curve remains.
-- Check the app build and phone-sized graph display.
+- Capture the opening sequence at phone size and compare the placeholder shape, timing, and final numbers with the supplied recording.
+- Check reduced-motion behavior, tests, and the app build.
