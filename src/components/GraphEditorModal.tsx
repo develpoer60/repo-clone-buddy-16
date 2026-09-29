@@ -223,9 +223,9 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
   }, [setActivePoints]);
 
   const handleSave = async () => {
-    // Interpolate both lines across the full chart width. Extending the first
-    // and last drawn values keeps the saved curve visually identical instead
-    // of converting untouched edges to zero after the editor closes.
+    // Interpolate only inside the part of the chart the user actually drew.
+    // Keeping the untouched edges null means a half-width finger stroke stays
+    // half-width after Save instead of being stretched across the full chart.
     const interpolate = (points: DrawPoint[], numOut: number): (number | null)[] => {
       if (points.length === 0) return Array(numOut).fill(null);
       const sorted = [...points].sort((a, b) => a.x - b.x);
@@ -235,8 +235,7 @@ const GraphEditorModal = ({ open, onClose, onSave, initialData, maxViews, midVie
       const result: (number | null)[] = [];
       for (let i = 0; i < numOut; i++) {
         const frac = i / (numOut - 1);
-        if (frac < minX - eps) { result.push(sorted[0].y); continue; }
-        if (frac > maxX + eps) { result.push(sorted[sorted.length - 1].y); continue; }
+        if (frac < minX - eps || frac > maxX + eps) { result.push(null); continue; }
         if (frac <= sorted[0].x) { result.push(sorted[0].y); continue; }
         if (frac >= sorted[sorted.length - 1].x) { result.push(sorted[sorted.length - 1].y); continue; }
         let lo = 0;
