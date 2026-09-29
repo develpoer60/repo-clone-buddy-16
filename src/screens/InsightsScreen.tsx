@@ -24,7 +24,7 @@ const PINK_LIGHT = "#F583F0";
 const OVERVIEW_GRAPH_KEY = "ig_insights_overview_graph_v1";
 
 interface SavedOverviewGraph {
-  graph: number[];
+  graph: (number | null)[];
   graphStart: string;
   graphMid: string;
   graphEnd: string;
@@ -61,7 +61,7 @@ interface InsightsData {
   interactions: string;
   followerPct: number;
   nonFollowerPct: number;
-  graph: number[];
+  graph: (number | null)[];
   graphMax?: number;
   graphTopLabel?: string;
   graphMidLabel?: string;
@@ -69,7 +69,7 @@ interface InsightsData {
   graphStart: string;
   graphMid: string;
   graphEnd: string;
-  followerGraph: number[];
+  followerGraph: (number | null)[];
   followerGraphStart: string;
   followerGraphMid: string;
   followerGraphEnd: string;
@@ -298,7 +298,7 @@ const LineChart = ({
   onLabelChange,
   onChartClick,
 }: {
-  points: number[];
+  points: (number | null)[];
   maxOverride?: number;
   editing?: boolean;
   topLabel?: string;
@@ -313,12 +313,22 @@ const LineChart = ({
   const labelMax = parseLabel(topLabel);
   const max = Math.max(
     1,
-    labelMax && labelMax > 0 ? labelMax : maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points)
+    labelMax && labelMax > 0 ? labelMax : maxOverride && maxOverride > 0 ? maxOverride : Math.max(1, ...points.filter((point): point is number => point != null))
   );
 
   const step = points.length > 1 ? w / (points.length - 1) : w;
+  let startsSegment = true;
   const d = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`)
+    .map((p, i) => {
+      if (p == null) {
+        startsSegment = true;
+        return "";
+      }
+      const command = startsSegment ? "M" : "L";
+      startsSegment = false;
+      return `${command}${(i * step).toFixed(1)},${(h - (Math.min(p, max) / max) * (h - 10)).toFixed(1)}`;
+    })
+    .filter(Boolean)
     .join(" ");
   const shown: Record<"top" | "mid" | "bottom", string> = {
     top: topLabel ?? formatCompactMetric(max),
@@ -372,7 +382,7 @@ const AudienceLineChart = ({
   editing,
   onLabelChange,
 }: {
-  points: number[];
+  points: (number | null)[];
   topLabel: string;
   midLabel: string;
   bottomLabel: string;
@@ -389,12 +399,22 @@ const AudienceLineChart = ({
   };
   const topValue = parse(topLabel, 12);
   const bottomValue = parse(bottomLabel, -12);
-  const min = Math.min(bottomValue, ...points);
-  const max = Math.max(topValue, ...points);
+  const numericPoints = points.filter((point): point is number => point != null);
+  const min = Math.min(bottomValue, ...numericPoints);
+  const max = Math.max(topValue, ...numericPoints);
   const range = Math.max(1, max - min);
   const step = points.length > 1 ? width / (points.length - 1) : width;
   const y = (value: number) => top + ((max - value) / range) * (bottom - top);
-  const path = points.map((point, index) => `${index ? "L" : "M"}${index * step},${y(point)}`).join(" ");
+  let startsSegment = true;
+  const path = points.map((point, index) => {
+    if (point == null) {
+      startsSegment = true;
+      return "";
+    }
+    const command = startsSegment ? "M" : "L";
+    startsSegment = false;
+    return `${command}${index * step},${y(point)}`;
+  }).filter(Boolean).join(" ");
 
   return (
     <div className="flex gap-3">
@@ -571,7 +591,7 @@ const InsightsScreen = () => {
   const overviewAxisMax = Math.max(
     1,
     parseAxisLabel(data.graphTopLabel) ||
-      (data.graphMax && data.graphMax > 0 ? data.graphMax : Math.max(1, ...data.graph))
+      (data.graphMax && data.graphMax > 0 ? data.graphMax : Math.max(1, ...data.graph.filter((point): point is number => point != null)))
   );
   // The chart's vertical axis is linear, so the editor's middle gridline is
   // simply half of the top value.
@@ -585,7 +605,7 @@ const InsightsScreen = () => {
       const current = latestDataRef.current;
       const next: InsightsData = {
         ...current,
-        graph: points.map((point) => Math.max(0, Math.round(point.thisReel ?? 0))),
+        graph: points.map((point) => point.thisReel == null ? null : Math.max(0, Math.round(point.thisReel))),
 
         graphStart: points[0]?.day || current.graphStart,
         graphMid: points[middleIndex]?.day || current.graphMid,
@@ -621,7 +641,7 @@ const InsightsScreen = () => {
   const followerAxisMax = Math.max(
     1,
     parseAxisLabel(data.followerGraphTopLabel) ||
-      Math.max(1, ...data.followerGraph.map((v) => Math.abs(v)))
+      Math.max(1, ...data.followerGraph.filter((point): point is number => point != null).map((v) => Math.abs(v)))
   );
   const followerAxisMid = followerAxisMax / 2;
 
@@ -631,7 +651,7 @@ const InsightsScreen = () => {
       const current = latestDataRef.current;
       const next: InsightsData = {
         ...current,
-        followerGraph: points.map((point) => Math.round(point.thisReel ?? 0)),
+        followerGraph: points.map((point) => point.thisReel == null ? null : Math.round(point.thisReel)),
         followerGraphStart: points[0]?.day || current.followerGraphStart,
         followerGraphMid: points[middleIndex]?.day || current.followerGraphMid,
         followerGraphEnd: points[points.length - 1]?.day || current.followerGraphEnd,

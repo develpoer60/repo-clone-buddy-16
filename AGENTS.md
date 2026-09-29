@@ -4,3 +4,4 @@
 - Only close media editors after permanent storage succeeds; temporary blob/base64 uploads must never be reported as saved.
 - Render reel thumbnails through `VideoThumbnail` when a video URL exists so failed image URLs can fall back to a video frame.
 - Persist the Professional Dashboard overview curve in its own lightweight scoped record, then merge it over the full dashboard snapshot on load, so media-heavy caches cannot block graph saves.
+- Preserve null graph points outside a user's drawn stroke so partial-width curves remain partial after saving.
