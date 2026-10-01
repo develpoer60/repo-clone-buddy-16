@@ -232,6 +232,23 @@ const prepareInsightsForStorage = (value: InsightsData): InsightsData => ({
   })),
 });
 
+/**
+ * The overview graph record is merged OVER the full snapshot on load, so it
+ * must be rewritten on every save. Otherwise an older graph record silently
+ * restores stale graph points / Start-Mid-End dates after navigating back.
+ */
+const persistInsights = (value: InsightsData): boolean => {
+  const graphSnapshot: SavedOverviewGraph = {
+    graph: value.graph,
+    graphStart: value.graphStart,
+    graphMid: value.graphMid,
+    graphEnd: value.graphEnd,
+  };
+  const graphOk = setPersistentJson(OVERVIEW_GRAPH_KEY, graphSnapshot);
+  const fullOk = setPersistentJson("ig_insights_v1", prepareInsightsForStorage(value));
+  return graphOk && fullOk;
+};
+
 defaultData.ageRanges = [
   { name: "13-17", pct: 28.7 },
   { name: "18-24", pct: 27.2 },
@@ -571,17 +588,13 @@ const InsightsScreen = () => {
     setData((prev) => ({ ...prev, [key]: value }));
 
   const saveChanges = () => {
-    const snapshot = prepareInsightsForStorage(latestDataRef.current);
-    if (!setPersistentJson("ig_insights_v1", snapshot)) {
+    if (!persistInsights(latestDataRef.current)) {
       toast.error("Changes could not be saved. Please try again.");
       return;
     }
-    const saved = getPersistentJson<InsightsData | null>("ig_insights_v1", null);
-    if (!saved) {
-      toast.error("Changes could not be saved. Please try again.");
-      return;
-    }
-    setData({ ...defaultData, ...saved });
+    const saved = loadInsightsData();
+    setData(saved);
+    latestDataRef.current = saved;
     setIsEditing(false);
     toast.success("Changes saved");
   };
@@ -658,7 +671,7 @@ const InsightsScreen = () => {
       };
       latestDataRef.current = next;
       setData(next);
-      if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next))) {
+      if (!persistInsights(next)) {
         throw new Error("Follower graph storage is full");
       }
       toast.success("Graph saved");
@@ -674,7 +687,7 @@ const InsightsScreen = () => {
     if (!isEditing) return;
     const t = setTimeout(() => {
       try {
-        if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(latestDataRef.current))) {
+        if (!persistInsights(latestDataRef.current)) {
           console.warn("[Insights] Auto-save could not persist the latest changes");
         }
       } catch (error) {
@@ -683,6 +696,16 @@ const InsightsScreen = () => {
     }, 300);
     return () => clearTimeout(t);
   }, [data, isEditing]);
+
+  // Flush pending edits when leaving the screen; the debounced auto-save
+  // above is cancelled on unmount, which used to drop the last changes.
+  const isEditingRef = useRef(isEditing);
+  isEditingRef.current = isEditing;
+  useEffect(() => () => {
+    if (isEditingRef.current) {
+      try { persistInsights(latestDataRef.current); } catch (error) { console.warn("[Insights] Failed to flush changes", error); }
+    }
+  }, []);
 
   const toggleEdit = () => {
     setIsEditing((e) => !e);
