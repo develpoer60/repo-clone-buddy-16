@@ -403,7 +403,12 @@ function normalizeRapidItem(input: any, idx: number, forceVideo = false) {
     imageCandidates.map((v: any) => v?.url),
   );
   const likes = firstNumber(n.like_count, n.likes, n.edge_media_preview_like?.count);
-  const views = firstNumber(n.play_count, n.view_count, n.video_view_count, n.ig_play_count, n.plays, n.views);
+  const views = firstNumber(
+    n.play_count, n.ig_play_count, n.view_count, n.video_view_count, n.video_play_count,
+    n.fb_play_count, n.plays, n.views, n.playCount, n.videoViewCount,
+    n.clips_metadata?.play_count, n.media?.play_count, n.media?.view_count,
+    n.edge_media_video_play_count?.count,
+  );
   const code = firstString(n.code, n.shortcode, n.short_code, n.pk, n.id, `rapid_${idx}`);
   const takenAt = toMs(firstNumber(n.taken_at, n.taken_at_timestamp, n.device_timestamp, n.created_at));
   return {
