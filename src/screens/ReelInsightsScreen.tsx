@@ -249,7 +249,7 @@ const ReelInsightsScreen = () => {
   // Retention state
   const [editSkipRate, setEditSkipRate] = useState(ins?.skipRate ?? 28.2);
   const [editTypicalSkipRate, setEditTypicalSkipRate] = useState(ins?.typicalSkipRate ?? 54.7);
-  const [editRetentionCurve, setEditRetentionCurve] = useState<{ t: string; pct: number }[]>(
+  const [editRetentionCurve, setEditRetentionCurve] = useState<{ t: string; pct: number | null }[]>(
     ins?.retentionCurve || [
       { t: "0:00", pct: 100 },
       { t: "", pct: 68 },
@@ -258,7 +258,7 @@ const ReelInsightsScreen = () => {
       { t: "0:19", pct: 2 },
     ]
   );
-  const [editEngagementCurve, setEditEngagementCurve] = useState<{ t: string; pct: number }[]>(
+  const [editEngagementCurve, setEditEngagementCurve] = useState<{ t: string; pct: number | null }[]>(
     (ins as any)?.engagementCurve || (post as any)?.engagementCurve || ins?.retentionCurve || [
       { t: "0:00", pct: 68 },
       { t: "", pct: 0 },
@@ -1279,7 +1279,7 @@ const ReelInsightsScreen = () => {
                     if (clamped <= midVal) return midVal === 0 ? 0 : clamped / midVal;
                     return 1 + (clamped - midVal) / (topVal - midVal || 1);
                   };
-                  const engagementGraphData = editEngagementCurve.map((d) => ({ ...d, pct: remapPct(d.pct) }));
+                  const engagementGraphData = editEngagementCurve.map((d) => ({ ...d, pct: d.pct == null ? null : remapPct(d.pct) }));
                   return (
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={engagementGraphData} margin={{ top: 5, right: 5, left: -5, bottom: 0 }}>

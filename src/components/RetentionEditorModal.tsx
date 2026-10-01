@@ -4,7 +4,7 @@ import { X, Pencil } from "lucide-react";
 
 interface RetentionPoint {
     t: string;
-    pct: number;
+    pct: number | null;
 }
 
 interface RetentionEditorModalProps {
@@ -28,7 +28,9 @@ const RetentionEditorModal = ({
     open, onClose, onSave, initialData, initialTypical, inline = false, threeLineScale = false, yCenter = 50, yTop = 100
 }: RetentionEditorModalProps) => {
     const toDrawPoints = (data: RetentionPoint[]) =>
-        data.map((p, i) => ({ x: i / (data.length - 1), y: p.pct }));
+        data
+            .map((p, i) => ({ x: i / Math.max(1, data.length - 1), y: p.pct }))
+            .filter((p): p is { x: number; y: number } => typeof p.y === "number" && Number.isFinite(p.y));
 
     const [points, setPoints] = useState(() => toDrawPoints(initialData));
     // Start ready to draw so one tap on any insights graph activates editing.
@@ -189,13 +191,18 @@ const RetentionEditorModal = ({
     const handleSave = async () => {
         const sorted = [...points].sort((a, b) => a.x - b.x);
         if (sorted.length < 2 || isSaving) return;
-        const numOut = Math.max(5, Math.min(sorted.length, 15));
+        // Fixed resolution so a partial stroke keeps its real width; points
+        // outside the drawn range stay null (rendered as a gap, not extended).
+        const numOut = 25;
+        const step = 1 / (numOut - 1);
+        const minX = sorted[0].x, maxX = sorted[sorted.length - 1].x;
         const result: RetentionPoint[] = [];
         for (let i = 0; i < numOut; i++) {
             const frac = i / (numOut - 1);
-            let val = 0;
-            if (frac <= sorted[0].x) val = sorted[0].y;
-            else if (frac >= sorted[sorted.length - 1].x) val = sorted[sorted.length - 1].y;
+            let val: number | null = 0;
+            if (frac < minX - step / 2 || frac > maxX + step / 2) val = null;
+            else if (frac <= minX) val = sorted[0].y;
+            else if (frac >= maxX) val = sorted[sorted.length - 1].y;
             else {
                 let lo = 0;
                 for (let j = 0; j < sorted.length - 1; j++) {
@@ -204,7 +211,7 @@ const RetentionEditorModal = ({
                 const t = (frac - sorted[lo].x) / (sorted[lo + 1].x - sorted[lo].x);
                 val = sorted[lo].y + t * (sorted[lo + 1].y - sorted[lo].y);
             }
-            result.push({ t: i === 0 ? startTime : i === numOut - 1 ? endTime : "", pct: Math.round(val) });
+            result.push({ t: i === 0 ? startTime : i === numOut - 1 ? endTime : "", pct: val === null ? null : Math.round(val) });
         }
         setIsSaving(true);
         try {
