@@ -671,7 +671,7 @@ const InsightsScreen = () => {
       };
       latestDataRef.current = next;
       setData(next);
-      if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next))) {
+      if (!persistInsights(next)) {
         throw new Error("Follower graph storage is full");
       }
       toast.success("Graph saved");
@@ -687,7 +687,7 @@ const InsightsScreen = () => {
     if (!isEditing) return;
     const t = setTimeout(() => {
       try {
-        if (!setPersistentJson("ig_insights_v1", prepareInsightsForStorage(latestDataRef.current))) {
+        if (!persistInsights(latestDataRef.current)) {
           console.warn("[Insights] Auto-save could not persist the latest changes");
         }
       } catch (error) {
@@ -696,6 +696,16 @@ const InsightsScreen = () => {
     }, 300);
     return () => clearTimeout(t);
   }, [data, isEditing]);
+
+  // Flush pending edits when leaving the screen; the debounced auto-save
+  // above is cancelled on unmount, which used to drop the last changes.
+  const isEditingRef = useRef(isEditing);
+  isEditingRef.current = isEditing;
+  useEffect(() => () => {
+    if (isEditingRef.current) {
+      try { persistInsights(latestDataRef.current); } catch (error) { console.warn("[Insights] Failed to flush changes", error); }
+    }
+  }, []);
 
   const toggleEdit = () => {
     setIsEditing((e) => !e);
