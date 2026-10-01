@@ -232,6 +232,23 @@ const prepareInsightsForStorage = (value: InsightsData): InsightsData => ({
   })),
 });
 
+/**
+ * The overview graph record is merged OVER the full snapshot on load, so it
+ * must be rewritten on every save. Otherwise an older graph record silently
+ * restores stale graph points / Start-Mid-End dates after navigating back.
+ */
+const persistInsights = (value: InsightsData): boolean => {
+  const graphSnapshot: SavedOverviewGraph = {
+    graph: value.graph,
+    graphStart: value.graphStart,
+    graphMid: value.graphMid,
+    graphEnd: value.graphEnd,
+  };
+  const graphOk = setPersistentJson(OVERVIEW_GRAPH_KEY, graphSnapshot);
+  const fullOk = setPersistentJson("ig_insights_v1", prepareInsightsForStorage(value));
+  return graphOk && fullOk;
+};
+
 defaultData.ageRanges = [
   { name: "13-17", pct: 28.7 },
   { name: "18-24", pct: 27.2 },
