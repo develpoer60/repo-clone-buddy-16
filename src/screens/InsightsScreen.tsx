@@ -588,17 +588,13 @@ const InsightsScreen = () => {
     setData((prev) => ({ ...prev, [key]: value }));
 
   const saveChanges = () => {
-    const snapshot = prepareInsightsForStorage(latestDataRef.current);
-    if (!setPersistentJson("ig_insights_v1", snapshot)) {
+    if (!persistInsights(latestDataRef.current)) {
       toast.error("Changes could not be saved. Please try again.");
       return;
     }
-    const saved = getPersistentJson<InsightsData | null>("ig_insights_v1", null);
-    if (!saved) {
-      toast.error("Changes could not be saved. Please try again.");
-      return;
-    }
-    setData({ ...defaultData, ...saved });
+    const saved = loadInsightsData();
+    setData(saved);
+    latestDataRef.current = saved;
     setIsEditing(false);
     toast.success("Changes saved");
   };
