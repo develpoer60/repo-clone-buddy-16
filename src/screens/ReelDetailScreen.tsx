@@ -455,6 +455,10 @@ const ReelDetailScreen = () => {
       Object.entries(overrides).forEach(([idxKey, override]) => {
         const savedSourceId = typeof override.sourceId === "string" ? override.sourceId : "";
         const matchedIndex = savedSourceId ? fresh.findIndex((reel) => reel.sourceId === savedSourceId) : -1;
+        // Saved with an identity but that reel is not in this list → skip it.
+        // Falling back to the index put another reel's numbers (often 0 views)
+        // onto whichever video now sits at that position.
+        if (savedSourceId && matchedIndex < 0) return;
         const idx = matchedIndex >= 0 ? matchedIndex : Number(idxKey);
         const sourceUsername = typeof override.sourceUsername === "string" ? override.sourceUsername.toLowerCase() : "";
         if (hasProfileScopedOverrides && sourceUsername !== profileUsername) return;

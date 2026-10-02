@@ -15,6 +15,8 @@ const INSIGHT_KEYS = [
   "retentionCurve", "engagementCurve", "typicalRetentionCurve",
 ] as const;
 
+const PUBLIC_METRIC_KEYS = new Set<string>(["views", "likes", "comments", "accountsReached"]);
+
 type OverrideStore = Record<string, Record<string, OverrideData>>;
 
 const readStore = (): OverrideStore => {
@@ -103,7 +105,12 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   if (override.engagementYTop != null) (next as any).engagementYTop = override.engagementYTop;
 
   for (const key of INSIGHT_KEYS) {
-    if (override[key] !== undefined && override[key] !== null) (next.insights as any)[key] = override[key];
+    if (override[key] === undefined || override[key] === null) continue;
+    // A stale/empty saved count must never hide a real scraped count. Old
+    // overrides (saved before views were scraped correctly, or attached to a
+    // different reel) carried 0 and turned 900K-view reels into "0 views".
+    if (PUBLIC_METRIC_KEYS.has(key) && !(Number(override[key]) > 0) && Number((reel.insights as any)?.[key]) > 0) continue;
+    (next.insights as any)[key] = override[key];
   }
   if (Array.isArray(override.customGraphData)) {
     next.insights.viewsOverTime = override.customGraphData.map((point: any) => ({ ...point }));
@@ -131,16 +138,30 @@ export function getOverrideSync(account: string, postIndex: number, sourceId?: s
     const matched = Object.values(scoped).find((override) => override.sourceId === sourceId);
     if (matched) return matched;
   }
-  return scoped[String(postIndex)] ?? null;
+  const byIndex = scoped[String(postIndex)] ?? null;
+  // Index is only a fallback for legacy overrides with no identity. An entry
+  // that belongs to another reel must never be applied to this one.
+  if (byIndex && sourceId && byIndex.sourceId && byIndex.sourceId !== sourceId) return null;
+  return byIndex;
 }
+
+/** Storage slot for an override: its own sourceId slot, never another reel's. */
+const resolveOverrideKey = (scoped: Record<string, OverrideData>, postIndex: number, sourceId?: string): string => {
+  if (sourceId) {
+    const existing = Object.entries(scoped).find(([, value]) => value?.sourceId === sourceId)?.[0];
+    if (existing) return existing;
+    const indexed = scoped[String(postIndex)];
+    if (indexed?.sourceId && indexed.sourceId !== sourceId) return `sid:${sourceId}`;
+  }
+  return String(postIndex);
+};
 
 export async function getOverride(account: string, postIndex: number, sourceId?: string): Promise<OverrideData | null> {
   return getOverrideSync(account, postIndex, sourceId);
 }
 
-export async function getAllOverrides(account: string): Promise<Record<number, OverrideData>> {
-  const scoped = readStore()[normalizeAccountKey(account)] ?? {};
-  return Object.fromEntries(Object.entries(scoped).map(([index, value]) => [Number(index), value]));
+export async function getAllOverrides(account: string): Promise<Record<string, OverrideData>> {
+  return { ...(readStore()[normalizeAccountKey(account)] ?? {}) };
 }
 
 export async function saveOverride(
@@ -151,8 +172,9 @@ export async function saveOverride(
   const store = readStore();
   const accountKey = normalizeAccountKey(account);
   store[accountKey] = store[accountKey] ?? {};
+  const slotKey = resolveOverrideKey(store[accountKey], postIndex, typeof data.sourceId === "string" ? data.sourceId : undefined);
   const nextOverride: OverrideData = stripHeavyMedia({
-    ...(store[accountKey][String(postIndex)] ?? {}),
+    ...(store[accountKey][slotKey] ?? {}),
     ...data,
     updatedAt: Date.now(),
   });
@@ -169,7 +191,7 @@ export async function saveOverride(
     if (nextOverride.xDate3 !== undefined && nextOverride.xDate3 !== null) points[lastI].day = String(nextOverride.xDate3);
     nextOverride.customGraphData = points;
   }
-  store[accountKey][String(postIndex)] = nextOverride;
+  store[accountKey][slotKey] = nextOverride;
   return writeStore(store);
 }
 
