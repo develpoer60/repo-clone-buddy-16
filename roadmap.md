@@ -14,3 +14,4 @@
 - [x] Match Reel Insights metric placeholder size and simultaneous reveal timing to the reference recording
 - [x] Match Reel Insights Summary loading cards without internal placeholder shadows
 - [x] Keep Professional Dashboard edits (graph dates/points) saved after going back
+- [x] Keep reel edits after back, refresh, app restart, and re-cloning the account

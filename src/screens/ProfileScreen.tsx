@@ -19,6 +19,20 @@ import HugeRepostIcon from "@/components/icons/RepostIcon";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 
+const changedFields = (before: ExtendedPostItem, after: ExtendedPostItem): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  const prev = { ...before, ...(before.insights as any) } as Record<string, unknown>;
+  const next = { ...after, ...(after.insights as any) } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(next)) {
+    if (key === "insights" || value === undefined) continue;
+    if (JSON.stringify(value) !== JSON.stringify(prev[key])) out[key] = value;
+  }
+  if (Array.isArray(after.insights?.viewsOverTime) && JSON.stringify(after.insights.viewsOverTime) !== JSON.stringify(before.insights?.viewsOverTime)) {
+    out.customGraphData = after.insights.viewsOverTime;
+  }
+  return out;
+};
+
 const ProfileScreen = () => {
   const [activeTab, setActiveTab] = useState("posts");
   const [editOpen, setEditOpen] = useState(false);
@@ -114,7 +128,9 @@ const ProfileScreen = () => {
   useEffect(() => {
     const onCloned = (event: Event) => {
       const detail = (event as CustomEvent<{ slotKey?: string; reels?: ExtendedPostItem[] }>).detail;
-      setReelsData(Array.isArray(detail?.reels) ? detail.reels : loadReelsData());
+      // Always reload through loadReelsData so saved edits are re-applied.
+      void detail?.reels;
+      setReelsData(loadReelsData());
       const slotKey = detail?.slotKey;
       if (slotKey && mockAccounts[slotKey]) setActiveUsername(slotKey);
     };
@@ -265,8 +281,9 @@ const ProfileScreen = () => {
       getReelsAccountKey(scopeUsername, true),
       targetIndex,
       {
-        ...updated,
-        ...updated.insights,
+        // Only the fields the user actually changed — keeps the saved edit
+        // small and never pins stale scraped media URLs onto future clones.
+        ...changedFields(current[targetIndex], updated),
         sourceUsername: scopeUsername,
         sourceId: updated.sourceId,
       },

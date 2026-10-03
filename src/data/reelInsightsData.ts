@@ -1,4 +1,6 @@
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
+import { idbGetAll, idbSet } from "@/lib/idbBackup";
+import { applySavedOverridesToReels, getCurrentMainReelsAccountKey } from "@/lib/reelsDataStore";
 
 // Extended PostItem with full insights data
 export interface ReelInsights {
@@ -169,14 +171,38 @@ export const getCurrentReelsScope = (username?: string) => getPersistentScope(us
 // stored copy just because the user navigated to a reel and back.
 const memoryCache = new Map<string, ExtendedPostItem[]>();
 
+const IDB_REELS_PREFIX = `reels:${STORAGE_KEY}:`;
+
+/** Restore reel lists saved in IndexedDB (used when localStorage was full). */
+export async function hydrateReelsFromBackup(): Promise<void> {
+  try {
+    const all = await idbGetAll(IDB_REELS_PREFIX);
+    for (const [key, value] of Object.entries(all)) {
+      if (!Array.isArray(value)) continue;
+      const scope = key.slice(IDB_REELS_PREFIX.length);
+      if (!memoryCache.has(scope)) memoryCache.set(scope, value as ExtendedPostItem[]);
+    }
+  } catch {}
+}
+
 export const loadReelsData = (): ExtendedPostItem[] => {
+  let base: ExtendedPostItem[] = defaultJust4abhiiReels;
   try {
     const cached = memoryCache.get(getPersistentScope());
-    const saved = getPersistentJson(STORAGE_KEY, defaultJust4abhiiReels);
-    if (cached && (!Array.isArray(saved) || cached.length > saved.length)) return cached.map((r) => ({ ...r }));
-    return saved;
+    if (cached) {
+      base = cached.map((r) => ({ ...r }));
+    } else {
+      const saved = getPersistentJson(STORAGE_KEY, defaultJust4abhiiReels);
+      if (Array.isArray(saved)) base = saved;
+    }
   } catch { }
-  return defaultJust4abhiiReels;
+  // Re-apply the user's saved edits by stable identity every time, so a fresh
+  // clone, a refresh, or a list that could not be fully stored never loses them.
+  try {
+    return applySavedOverridesToReels(base, getCurrentMainReelsAccountKey());
+  } catch {
+    return base;
+  }
 };
 
 export const saveReelsData = (reels: ExtendedPostItem[]): boolean => {
@@ -196,7 +222,9 @@ export const saveReelsData = (reels: ExtendedPostItem[]): boolean => {
       }
       return copy;
     });
-    memoryCache.set(getPersistentScope(), cleaned);
+    const scope = getPersistentScope();
+    memoryCache.set(scope, cleaned);
+    void idbSet(`${IDB_REELS_PREFIX}${scope}`, cleaned);
     if (!setPersistentJson(STORAGE_KEY, cleaned)) {
       // Retry with bulky per-reel graph arrays removed so the full list still fits.
       const compact = cleaned.map((r) => ({
