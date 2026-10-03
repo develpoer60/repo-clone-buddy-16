@@ -128,7 +128,9 @@ const ProfileScreen = () => {
   useEffect(() => {
     const onCloned = (event: Event) => {
       const detail = (event as CustomEvent<{ slotKey?: string; reels?: ExtendedPostItem[] }>).detail;
-      setReelsData(Array.isArray(detail?.reels) ? detail.reels : loadReelsData());
+      // Always reload through loadReelsData so saved edits are re-applied.
+      void detail?.reels;
+      setReelsData(loadReelsData());
       const slotKey = detail?.slotKey;
       if (slotKey && mockAccounts[slotKey]) setActiveUsername(slotKey);
     };
