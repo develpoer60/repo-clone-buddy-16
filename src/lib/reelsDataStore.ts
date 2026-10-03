@@ -1,5 +1,6 @@
 import type { ExtendedPostItem } from "@/data/reelInsightsData";
 import { getPersistentScope } from "@/lib/persistentStorage";
+import { idbGetAll, idbSet } from "@/lib/idbBackup";
 
 export type OverrideData = Record<string, any>;
 export const OWNED_REELS_ACCOUNT = "just4abhii";
@@ -19,7 +20,23 @@ const PUBLIC_METRIC_KEYS = new Set<string>(["views", "likes", "comments", "accou
 
 type OverrideStore = Record<string, Record<string, OverrideData>>;
 
-const readStore = (): OverrideStore => {
+const IDB_OVERRIDES_KEY = `overrides:${OVERRIDES_KEY}`;
+// Authoritative in-memory copy. localStorage can be full on phones, so the
+// latest edits always live here plus an IndexedDB mirror restored at startup.
+let storeCache: OverrideStore | null = null;
+
+const countEntries = (store: OverrideStore) =>
+  Object.values(store).reduce((sum, entries) => sum + Object.keys(entries || {}).length, 0);
+
+const latestUpdate = (store: OverrideStore) => {
+  let latest = 0;
+  for (const entries of Object.values(store)) {
+    for (const value of Object.values(entries || {})) latest = Math.max(latest, Number(value?.updatedAt ?? 0));
+  }
+  return latest;
+};
+
+const readLocalStore = (): OverrideStore => {
   try {
     const raw = localStorage.getItem(OVERRIDES_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -27,6 +44,34 @@ const readStore = (): OverrideStore => {
     return {};
   }
 };
+
+const readStore = (): OverrideStore => {
+  if (!storeCache) storeCache = readLocalStore();
+  return JSON.parse(JSON.stringify(storeCache));
+};
+
+/** Merge the IndexedDB backup so edits survive when localStorage was full. */
+export async function hydrateOverridesFromBackup(): Promise<void> {
+  try {
+    const backup = (await idbGetAll(IDB_OVERRIDES_KEY))[IDB_OVERRIDES_KEY] as OverrideStore | undefined;
+    if (!backup || typeof backup !== "object") return;
+    const local = storeCache ?? readLocalStore();
+    const merged: OverrideStore = JSON.parse(JSON.stringify(local));
+    for (const [account, entries] of Object.entries(backup)) {
+      merged[account] = merged[account] ?? {};
+      for (const [slot, value] of Object.entries(entries || {})) {
+        const current = merged[account][slot];
+        if (!current || Number(value?.updatedAt ?? 0) > Number(current?.updatedAt ?? 0)) merged[account][slot] = value;
+      }
+    }
+    if (countEntries(merged) !== countEntries(local) || latestUpdate(merged) !== latestUpdate(local)) {
+      storeCache = merged;
+      try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(merged)); } catch {}
+    } else {
+      storeCache = local;
+    }
+  } catch {}
+}
 
 const MAX_INLINE_MEDIA_CHARS = 4000;
 
@@ -65,14 +110,28 @@ const pruneOldest = (store: OverrideStore): boolean => {
   return true;
 };
 
-const writeStore = (store: OverrideStore): boolean => {
+const writeStore = async (store: OverrideStore): Promise<boolean> => {
+  storeCache = JSON.parse(JSON.stringify(store));
+  const backedUp = await idbSet(IDB_OVERRIDES_KEY, storeCache);
+  try {
+    persistStore(store);
+    return true;
+  } catch (error) {
+    // The IndexedDB copy holds every edit; never delete user edits just
+    // because localStorage is full.
+    if (backedUp) {
+      console.warn("[ReelOverrides] localStorage full; edits kept in IndexedDB backup", error);
+      return true;
+    }
+  }
+  const pruned: OverrideStore = JSON.parse(JSON.stringify(store));
   for (let attempt = 0; attempt < 25; attempt += 1) {
     try {
-      persistStore(store);
+      persistStore(pruned);
       return true;
     } catch (error) {
       console.warn("[ReelOverrides] Save failed, pruning old entries", error);
-      if (!pruneOldest(store)) {
+      if (!pruneOldest(pruned)) {
         console.warn("[ReelOverrides] Nothing left to prune", error);
         return false;
       }
@@ -84,8 +143,43 @@ const writeStore = (store: OverrideStore): boolean => {
 const normalizeAccountKey = (account: string) => account || OWNED_REELS_ACCOUNT;
 
 
+/** Override account key for the currently connected main account. */
+export function getCurrentMainReelsAccountKey(): string {
+  return `${OWNED_REELS_ACCOUNT}:${getPersistentScope().slice(0, 18)}`;
+}
+
 export function getReelsAccountKey(account: string, isMainAccount: boolean): string {
   return isMainAccount ? `${OWNED_REELS_ACCOUNT}:${accountScope(account)}` : account;
+}
+
+/**
+ * Scraped Instagram CDN/proxy URLs expire. An override that merely carries the
+ * old scraped URL (not a user upload) must not replace the fresh clone's media.
+ */
+const isScrapedMediaUrl = (value: unknown) =>
+  typeof value === "string" && /cdninstagram|fbcdn|ig-image-proxy/i.test(value);
+
+/** Apply every saved edit for this account onto a reel list by stable identity. */
+export function applySavedOverridesToReels(reels: ExtendedPostItem[], account: string): ExtendedPostItem[] {
+  const scoped = readStore()[normalizeAccountKey(account)];
+  if (!scoped || Object.keys(scoped).length === 0) return reels;
+  const bySourceId = new Map<string, OverrideData>();
+  for (const value of Object.values(scoped)) {
+    if (typeof value?.sourceId === "string" && value.sourceId) {
+      const prev = bySourceId.get(value.sourceId);
+      if (!prev || Number(value.updatedAt ?? 0) >= Number(prev.updatedAt ?? 0)) bySourceId.set(value.sourceId, value);
+    }
+  }
+  return reels.map((reel, index) => {
+    let override: OverrideData | undefined;
+    if (reel.sourceId) override = bySourceId.get(reel.sourceId);
+    if (!override) {
+      const byIndex = scoped[String(index)];
+      // Index fallback only for legacy edits saved without an identity.
+      if (byIndex && !byIndex.sourceId) override = byIndex;
+    }
+    return override ? applyOverrideToReel(reel, override) : reel;
+  });
 }
 
 export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideData | null): ExtendedPostItem {
@@ -99,7 +193,9 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
   };
 
   for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "yCenterLabel", "yTopLabel", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "interactions"] as const) {
-    if (override[key] !== undefined && override[key] !== null) (next as any)[key] = override[key];
+    if (override[key] === undefined || override[key] === null) continue;
+    if ((key === "thumbnail" || key === "videoUrl" || key === "musicIcon") && isScrapedMediaUrl(override[key]) && (reel as any)[key]) continue;
+    (next as any)[key] = override[key];
   }
   if (override.engagementYCenter != null) (next as any).engagementYCenter = override.engagementYCenter;
   if (override.engagementYTop != null) (next as any).engagementYTop = override.engagementYTop;
