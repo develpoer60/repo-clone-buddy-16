@@ -14,6 +14,7 @@ import VideoThumbnail from "@/components/VideoThumbnail";
 
 import DecimalInput from "@/components/DecimalInput";
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
+import { getInsightsBackup, setInsightsBackup } from "@/lib/insightsBackup";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getInsightTopReels, formatCompactMetric } from "@/lib/insightTopReels";
 import { loadReelsData } from "@/data/reelInsightsData";
@@ -215,21 +216,20 @@ const defaultData: InsightsData = {
 };
 
 const loadInsightsData = (): InsightsData => {
-  const saved = getPersistentJson("ig_insights_v1", defaultData);
+  const saved = getPersistentJson<InsightsData & { savedAt?: number }>("ig_insights_v1", defaultData);
+  const backup = getInsightsBackup<InsightsData & { savedAt?: number }>();
+  // The IndexedDB copy wins when it is newer (or localStorage was too full to hold the snapshot).
+  const best = backup && backup.savedAt >= (saved.savedAt ?? 0) ? backup.data : saved;
   const savedGraph = getPersistentJson<SavedOverviewGraph | null>(OVERVIEW_GRAPH_KEY, null);
-  return { ...defaultData, ...saved, ...(savedGraph ?? {}) };
+  return { ...defaultData, ...best, ...(savedGraph ?? {}) };
 };
 
+// Thumbnails are not editable on this screen and are refilled from the reel
+// list at render time, so they are never stored — 350 media URLs would
+// otherwise overflow localStorage and block every dashboard save.
 const prepareInsightsForStorage = (value: InsightsData): InsightsData => ({
   ...value,
-  contentItems: value.contentItems?.map((item) => ({
-    ...item,
-    thumbnail:
-      item.thumbnail.startsWith("blob:") ||
-      (item.thumbnail.startsWith("data:") && item.thumbnail.length > 4000)
-        ? ""
-        : item.thumbnail,
-  })),
+  contentItems: value.contentItems?.map((item) => ({ ...item, thumbnail: "" })),
 });
 
 /**
@@ -244,9 +244,13 @@ const persistInsights = (value: InsightsData): boolean => {
     graphMid: value.graphMid,
     graphEnd: value.graphEnd,
   };
+  const savedAt = Date.now();
+  const snapshot = { ...prepareInsightsForStorage(value), savedAt };
+  const backedUp = setInsightsBackup(snapshot, savedAt);
   const graphOk = setPersistentJson(OVERVIEW_GRAPH_KEY, graphSnapshot);
-  const fullOk = setPersistentJson("ig_insights_v1", prepareInsightsForStorage(value));
-  return graphOk && fullOk;
+  const fullOk = setPersistentJson("ig_insights_v1", snapshot);
+  if (!fullOk && backedUp) console.warn("[Insights] localStorage full; snapshot kept in IndexedDB");
+  return (graphOk || backedUp) && (fullOk || backedUp);
 };
 
 defaultData.ageRanges = [
