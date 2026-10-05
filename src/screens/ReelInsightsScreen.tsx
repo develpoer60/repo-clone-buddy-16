@@ -1111,7 +1111,7 @@ const ReelInsightsScreen = () => {
               {retentionImageUrl ? (
                 <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg shadow-sm" />
               ) : (
-                <div data-no-longpress className="h-[150px] relative [&_.recharts-wrapper]:pointer-events-none">
+                <div data-no-longpress className="h-[124px] relative [&_.recharts-wrapper]:pointer-events-none">
                   <button
                     type="button"
                     aria-label="Customize retention graph"
@@ -1123,7 +1123,7 @@ const ReelInsightsScreen = () => {
                       <CartesianGrid horizontal={true} vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.3} />
                       <XAxis dataKey="t" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                       <YAxis fontSize={10} tickLine={false} axisLine={false} width={46} domain={[0, 100]} ticks={[0, 50, 100]} tickFormatter={(v: number) => v === 0 ? '0' : `${v}%`} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
-                      <Line type="linear" dataKey="pct" stroke="#E040FB" strokeWidth={3} dot={false} />
+                      <Line type="linear" dataKey="pct" stroke="#E040FB" strokeWidth={5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
