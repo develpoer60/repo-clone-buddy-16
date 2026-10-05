@@ -1155,15 +1155,13 @@ const ReelInsightsScreen = () => {
             </div>
           </div>
 
-          <div className="h-[1px] bg-border mx-4" />
-
           {/* Top sources of views */}
           <div className="px-4 py-5">
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-2 mb-12">
               <h3 className="text-[16px] font-bold text-foreground">Top sources of views</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {sources.map((item, idx) => (
                 <div key={idx}>
                   <span className={cn("text-[15px] font-medium text-foreground block mb-1.5 select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1 -ml-1")}
@@ -1173,7 +1171,7 @@ const ReelInsightsScreen = () => {
                     <div className="flex-1 h-[10px] rounded-full ig-bar-track overflow-hidden">
                       <div className="h-full ig-bar-gradient" style={{ width: `${item.pct}%` }} />
                     </div>
-                    <span className={cn("text-[15px] font-semibold text-foreground min-w-[52px] text-right select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1")}
+                    <span className={cn("text-[15px] font-semibold text-foreground min-w-[52px] text-right leading-none select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1")}
                       onClick={() => isEditMode && setEditModal({ label: `${item.name} %`, value: String(item.pct), onSave: ((v: any) => { const updated = [...editSources]; updated[idx] = { ...updated[idx], pct: Math.min(100, Number(v)) }; setEditSources(updated); }) as any })}
                     >{item.pct}%</span>
                   </div>
