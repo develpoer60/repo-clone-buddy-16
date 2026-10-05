@@ -882,7 +882,7 @@ const ReelInsightsScreen = () => {
       {activeTab === "Overview" && (
         <div>
           {/* Summary section */}
-          <div className="px-4 py-5">
+          <div className="px-4 pt-5 pb-11">
             <div className="flex items-center gap-2 mb-4">
               <h2 className="text-[16px] font-bold text-foreground">Summary</h2>
               <Info size={14} className="text-muted-foreground" />
@@ -1059,13 +1059,13 @@ const ReelInsightsScreen = () => {
             <p className="text-[12px] text-muted-foreground mb-3">Rates are listed in order of importance to reach.</p>
             <div className="space-y-1">
               {[
-                { icon: Clock, label: "Skip rate", pct: editSkipRate, onEdit: () => setEditModal({ label: "Skip rate %", value: String(editSkipRate), onSave: (v) => setEditSkipRate(Math.min(100, Math.max(0, v))) }) },
-                { icon: InstagramShareIcon, label: "Share rate", pct: views > 0 ? (editShares / views) * 100 : 0, onEdit: () => setEditModal({ label: "Share rate %", value: String(views > 0 ? ((editShares / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditShares(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
-                { icon: Heart, label: "Like rate", pct: views > 0 ? (editLikes / views) * 100 : 0, onEdit: () => setEditModal({ label: "Like rate %", value: String(views > 0 ? ((editLikes / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditLikes(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
-                { icon: Bookmark, label: "Save rate", pct: views > 0 ? (editSaves / views) * 100 : 0, onEdit: () => setEditModal({ label: "Save rate %", value: String(views > 0 ? ((editSaves / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditSaves(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
-                { icon: RepostIcon, label: "Repost rate", pct: views > 0 ? (editReposts / views) * 100 : 0, onEdit: () => setEditModal({ label: "Repost rate %", value: String(views > 0 ? ((editReposts / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditReposts(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
-                { icon: MessageCircle, label: "Comment rate", pct: views > 0 ? (editComments / views) * 100 : 0, onEdit: () => setEditModal({ label: "Comment rate %", value: String(views > 0 ? ((editComments / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditComments(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
-              ].map(({ icon: Icon, label, pct, onEdit }) => (
+                { icon: Clock, label: "Skip rate", pct: editSkipRate, comparison: editSkipRate <= editTypicalSkipRate ? "Lower" : "Higher", onEdit: () => setEditModal({ label: "Skip rate %", value: String(editSkipRate), onSave: (v) => setEditSkipRate(Math.min(100, Math.max(0, v))) }) },
+                { icon: InstagramShareIcon, label: "Share rate", pct: views > 0 ? (editShares / views) * 100 : 0, comparison: "Lower", onEdit: () => setEditModal({ label: "Share rate %", value: String(views > 0 ? ((editShares / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditShares(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
+                { icon: Heart, label: "Like rate", pct: views > 0 ? (editLikes / views) * 100 : 0, comparison: "Higher", onEdit: () => setEditModal({ label: "Like rate %", value: String(views > 0 ? ((editLikes / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditLikes(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
+                { icon: Bookmark, label: "Save rate", pct: views > 0 ? (editSaves / views) * 100 : 0, comparison: "Lower", onEdit: () => setEditModal({ label: "Save rate %", value: String(views > 0 ? ((editSaves / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditSaves(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
+                { icon: RepostIcon, label: "Repost rate", pct: views > 0 ? (editReposts / views) * 100 : 0, comparison: "Higher", onEdit: () => setEditModal({ label: "Repost rate %", value: String(views > 0 ? ((editReposts / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditReposts(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
+                { icon: MessageCircle, label: "Comment rate", pct: views > 0 ? (editComments / views) * 100 : 0, comparison: "Lower", onEdit: () => setEditModal({ label: "Comment rate %", value: String(views > 0 ? ((editComments / views) * 100).toFixed(2) : "0"), onSave: (v) => setEditComments(Math.round((Math.min(100, Math.max(0, v)) / 100) * views)) }) },
+              ].map(({ icon: Icon, label, pct, comparison, onEdit }) => (
                 <div
                   key={label}
                   className={cn("flex items-center justify-between py-2.5", isEditMode && "cursor-pointer active:opacity-60")}
@@ -1077,7 +1077,10 @@ const ReelInsightsScreen = () => {
                     </div>
                     <span className="text-[15px] text-foreground">{label}</span>
                   </div>
-                  <span className="text-[15px] font-bold text-foreground">{pct.toFixed(1)}%</span>
+                  <div className="flex min-w-[52px] flex-col items-end leading-tight">
+                    <span className="text-[15px] font-bold text-foreground">{pct.toFixed(1)}%</span>
+                    <span className="text-[12px] font-medium text-green-500">{comparison}</span>
+                  </div>
                 </div>
               ))}
             </div>
