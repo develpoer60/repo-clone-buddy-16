@@ -7,3 +7,4 @@
 - Preserve null graph points outside a user's drawn stroke so partial-width curves remain partial after saving.- Rewrite the dashboard overview-graph record on every Insights save, and flush pending edits on unmount, so the graph record merged over the snapshot never restores stale values.
 - Never apply a saved reel override by list index when it carries a different `sourceId`, and never let a saved zero public metric replace a real scraped count, so stale edits cannot show 0 views on cloned reels.
 - Mirror the reel list and reel edit overrides to IndexedDB, hydrate them before first render, and re-apply overrides by `sourceId` inside `loadReelsData`, so edits survive refreshes, full localStorage, and re-clones.
+- Mirror the Professional Dashboard snapshot to IndexedDB and never store content-list thumbnails in it (refill from the reel list), so 350-reel dashboards can still be saved when localStorage is full.

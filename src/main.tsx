@@ -5,6 +5,7 @@ import "./index.css";
 import { hydrateReelsFromBackup } from "./data/reelInsightsData";
 import { hydrateOverridesFromBackup } from "./lib/reelsDataStore";
 import { withTimeout } from "./lib/idbBackup";
+import { hydrateInsightsFromBackup } from "./lib/insightsBackup";
 
 // Anti-inspect protection disabled for Lovable preview compatibility
 
@@ -44,7 +45,7 @@ const bootstrap = async () => {
   }
 
   // Restore reel lists and edits that only fit in IndexedDB before first render.
-  await withTimeout(Promise.all([hydrateReelsFromBackup(), hydrateOverridesFromBackup()]), 1500, [undefined, undefined]);
+  await withTimeout(Promise.all([hydrateReelsFromBackup(), hydrateOverridesFromBackup(), hydrateInsightsFromBackup()]), 1500, [undefined, undefined, undefined]);
 
   ReactDOM.createRoot(document.getElementById("root")!).render(<App />);
 };
