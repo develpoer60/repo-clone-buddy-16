@@ -1079,7 +1079,7 @@ const ReelInsightsScreen = () => {
                   </div>
                   <div className="flex min-w-[52px] flex-col items-end leading-tight">
                     <span className="text-[15px] font-bold text-foreground">{pct.toFixed(1)}%</span>
-                    <span className="text-[12px] font-medium text-green-500">{comparison}</span>
+                    <span className="text-[12px] font-medium text-muted-foreground">{comparison}</span>
                   </div>
                 </div>
               ))}
