@@ -1094,7 +1094,7 @@ const ReelInsightsScreen = () => {
             </div>
 
             {/* Phone mockup with thumbnail */}
-            <div className="flex justify-center mb-4">
+            <div className="flex justify-center mb-12">
               <div className="relative w-[100px] h-[178px] rounded-[18px] overflow-hidden bg-black shadow-lg">
                 <img src={postImage} alt="Reel thumbnail" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
@@ -1166,14 +1166,14 @@ const ReelInsightsScreen = () => {
             <div className="space-y-3">
               {sources.map((item, idx) => (
                 <div key={idx}>
-                  <span className={cn("text-[13px] text-foreground block mb-1 select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1 -ml-1")}
+                  <span className={cn("text-[15px] font-medium text-foreground block mb-1.5 select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1 -ml-1")}
                     onClick={() => isEditMode && setEditModal({ label: `Source name #${idx + 1}`, value: item.name, isText: true, onSave: ((v: any) => { const updated = [...editSources]; updated[idx] = { ...updated[idx], name: String(v) }; setEditSources(updated); }) as any })}
                   >{item.name}</span>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-[8px] rounded-full ig-bar-track overflow-hidden">
+                    <div className="flex-1 h-[10px] rounded-full ig-bar-track overflow-hidden">
                       <div className="h-full ig-bar-gradient" style={{ width: `${item.pct}%` }} />
                     </div>
-                    <span className={cn("text-[13px] text-foreground w-[42px] text-right select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1")}
+                    <span className={cn("text-[15px] font-semibold text-foreground min-w-[52px] text-right select-none", isEditMode && "cursor-pointer active:bg-secondary/20 rounded px-1")}
                       onClick={() => isEditMode && setEditModal({ label: `${item.name} %`, value: String(item.pct), onSave: ((v: any) => { const updated = [...editSources]; updated[idx] = { ...updated[idx], pct: Math.min(100, Number(v)) }; setEditSources(updated); }) as any })}
                     >{item.pct}%</span>
                   </div>
