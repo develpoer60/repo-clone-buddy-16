@@ -643,7 +643,7 @@ const InsightsScreen = () => {
       }
       // Keep the full dashboard snapshot synchronized when space allows. The
       // dedicated graph copy above is authoritative for this curve.
-      setPersistentJson("ig_insights_v1", prepareInsightsForStorage(next));
+      persistInsights(next);
       toast.success("Graph saved");
       return true;
     } catch (error) {
@@ -723,8 +723,12 @@ const InsightsScreen = () => {
 
   const baseContentItems = useMemo<ContentItemData[]>(() => {
     void usernameVersion;
-    if (data.contentItems && data.contentItems.length) return data.contentItems;
     const reels = loadReelsData();
+    if (data.contentItems && data.contentItems.length) {
+      return data.contentItems.map((item, index) =>
+        item.thumbnail ? item : { ...item, thumbnail: reels[index]?.thumbnail || "" }
+      );
+    }
     return reels.map((reel, index) => {
       const ins = reel.insights || ({} as any);
       const views = Number(ins.views) || 0;
