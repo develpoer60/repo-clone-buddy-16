@@ -882,12 +882,12 @@ const ReelInsightsScreen = () => {
       {activeTab === "Overview" && (
         <div>
           {/* Summary section */}
-          <div className="px-4 pt-5 pb-11">
-            <div className="flex items-center gap-2 mb-4">
+          <div className="px-4 pt-8 pb-9">
+            <div className="flex items-center gap-2 mb-9">
               <h2 className="text-[16px] font-bold text-foreground">Summary</h2>
               <Info size={14} className="text-muted-foreground" />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {[
                 { label: "Views", value: fmtNum(views), onEdit: () => setEditModal({ label: "Views", value: String(views), onSave: setEditViews }) },
                 { label: "Viewers", value: fmtNum(accountsReached), onEdit: () => setEditModal({ label: "Viewers", value: String(accountsReached), onSave: setEditAccountsReached }) },
