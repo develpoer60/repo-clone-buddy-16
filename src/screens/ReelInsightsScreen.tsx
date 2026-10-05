@@ -1111,7 +1111,7 @@ const ReelInsightsScreen = () => {
               {retentionImageUrl ? (
                 <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg shadow-sm" />
               ) : (
-                <div data-no-longpress className="h-[104px] relative [&_.recharts-wrapper]:pointer-events-none">
+                <div data-no-longpress className="h-[124px] relative [&_.recharts-wrapper]:pointer-events-none">
                   <button
                     type="button"
                     aria-label="Customize retention graph"
