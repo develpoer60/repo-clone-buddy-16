@@ -882,7 +882,7 @@ const ReelInsightsScreen = () => {
       {activeTab === "Overview" && (
         <div>
           {/* Summary section */}
-          <div className="px-4 pt-8 pb-9">
+          <div className="px-4 pt-8 pb-10">
             <div className="flex items-center gap-2 mb-9">
               <h2 className="text-[16px] font-bold text-foreground">Summary</h2>
               <Info size={14} className="text-muted-foreground" />
