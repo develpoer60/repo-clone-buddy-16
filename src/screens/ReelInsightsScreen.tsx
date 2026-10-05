@@ -1180,10 +1180,8 @@ const ReelInsightsScreen = () => {
             </div>
           </div>
 
-          <div className="h-[1px] bg-border mx-4" />
-
           {/* Ad section */}
-          <div className="px-4 py-5">
+          <div className="px-4 pt-4 pb-5">
             <h3 className="text-[16px] font-bold text-foreground mb-3">Ad</h3>
             <button className="w-full flex items-center justify-between py-2" onClick={() => {}}>
               <div className="flex items-center gap-3">
