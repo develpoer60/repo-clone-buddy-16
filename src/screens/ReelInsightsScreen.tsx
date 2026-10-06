@@ -189,8 +189,14 @@ const ReelInsightsScreen = () => {
   const [postCaption, setPostCaption] = useState(post?.caption || "❤️🤍...");
   const [retentionImageUrl, setRetentionImageUrl] = useState<string>((post as any)?.retentionImage || '');
   const [sourcesImageUrl, setSourcesImageUrl] = useState<string>((post as any)?.sourcesImage || '');
+  const [actionsImageUrl, setActionsImageUrl] = useState<string>((post as any)?.actionsImage || '');
+  const [interactionsImageUrl, setInteractionsImageUrl] = useState<string>((post as any)?.interactionsImage || '');
   const [sourcesImageSaving, setSourcesImageSaving] = useState(false);
+  const [actionsImageSaving, setActionsImageSaving] = useState(false);
+  const [interactionsImageSaving, setInteractionsImageSaving] = useState(false);
   const sourcesImageInputRef = useRef<HTMLInputElement>(null);
+  const actionsImageInputRef = useRef<HTMLInputElement>(null);
+  const interactionsImageInputRef = useRef<HTMLInputElement>(null);
 
   // Get insights data
   const ins = post?.insights || null;
@@ -376,6 +382,8 @@ const ReelInsightsScreen = () => {
       caption: postCaption,
       retentionImage: retentionImageUrl,
       sourcesImage: sourcesImageUrl,
+      actionsImage: actionsImageUrl,
+      interactionsImage: interactionsImageUrl,
       ...overrides,
     };
     try {
@@ -397,7 +405,7 @@ const ReelInsightsScreen = () => {
     customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
-    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl,
+    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl,
     account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
@@ -608,6 +616,8 @@ const ReelInsightsScreen = () => {
     (reel as any).audienceText = editAudienceText;
     (reel as any).retentionImage = retentionImageUrl;
     (reel as any).sourcesImage = sourcesImageUrl;
+    (reel as any).actionsImage = actionsImageUrl;
+    (reel as any).interactionsImage = interactionsImageUrl;
     // Save custom X-axis labels into viewsOverTime (first / middle / last)
     if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
       const vot = reel.insights.viewsOverTime;
@@ -638,7 +648,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, sourcesImageUrl, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Graph saves must also update the reel payload synchronously. The override
   // store is the primary source, but ReelDetail/Profile refresh their own reel
