@@ -150,7 +150,9 @@ export async function cloneInstagramAccount(
   const profilePatch = {
     username: p.username,
     fullName: p.fullName || p.username,
-    avatar: proxyIgImage(p.avatarUrl) || p.avatarUrl || currentUser.avatar,
+    // Avatar CDN links from the scraper load directly; skipping the proxy avoids
+    // a slow/failed extra hop that left the old picture visible on phones.
+    avatar: (/socialhubapi\.com/.test(p.avatarUrl || "") ? p.avatarUrl : proxyIgImage(p.avatarUrl)) || p.avatarUrl || currentUser.avatar,
     bio: p.bio || "",
     posts: realPosts || postItems.length,
     followers: realFollowers,
