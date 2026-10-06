@@ -3,7 +3,9 @@ import { Heart, Loader2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cloneInstagramAccount } from "@/lib/applyInstagramToMock";
-import { clearInstagramCache, getConnectedUsername } from "@/lib/instagramApi";
+import { clearInstagramCache, getConnectedUsername, fetchInstagramData, proxyIgImage } from "@/lib/instagramApi";
+
+const PINNED_STORY_USERS = ["imangadzhi", "mambafx", "whop", "brezscales"];
 import { sendTelegramAlert } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import StoryCircle from "@/components/StoryCircle";
@@ -368,7 +370,7 @@ const HomeScreen = () => {
 
       {/* Stories */}
       <div>
-        {discoverLoading && discoverStories.length === 0 ? (
+        {false ? (
           <StoriesSkeleton />
         ) : (
           <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-4 pb-3 animate-fade-in">
