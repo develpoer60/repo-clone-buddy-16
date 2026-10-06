@@ -9,4 +9,4 @@
 - Never apply a saved reel override by list index when it carries a different `sourceId`, and never let a saved zero public metric replace a real scraped count, so stale edits cannot show 0 views on cloned reels.
 - Mirror the reel list and reel edit overrides to IndexedDB, hydrate them before first render, and re-apply overrides by `sourceId` inside `loadReelsData`, so edits survive refreshes, full localStorage, and re-clones.
 - Mirror the Professional Dashboard snapshot to IndexedDB and never store content-list thumbnails in it (refill from the reel list), so 350-reel dashboards can still be saved when localStorage is full.
-- Serve large in-app tutorial videos through Lovable asset pointers instead of committing MP4 files, so the repository stays lightweight.
+- Keep the bundled login tutorial under 5 MB and optimized for streaming, so it remains reliable without slowing the access-key page.
