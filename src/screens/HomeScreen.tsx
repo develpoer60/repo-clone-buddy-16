@@ -157,7 +157,7 @@ const HomeScreen = () => {
   // Merge stories: "Your story" (own) always first, then real discover accounts.
   // Fall back to mock stories until discover is available.
   const [pinnedAvatars, setPinnedAvatars] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem("pinned_story_avatars") || "{}"); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem("pinned_story_avatars_v2") || "{}"); } catch { return {}; }
   });
   useEffect(() => {
     let alive = true;
@@ -166,10 +166,10 @@ const HomeScreen = () => {
         const res = await fetchInstagramData(u, "profile");
         const raw = res.profile?.avatarUrl;
         if (!raw || !alive) return;
-        const url = proxyIgImage(raw) || raw;
+        const url = raw;
         setPinnedAvatars((prev) => {
           const next = { ...prev, [u]: url };
-          try { localStorage.setItem("pinned_story_avatars", JSON.stringify(next)); } catch {}
+          try { localStorage.setItem("pinned_story_avatars_v2", JSON.stringify(next)); } catch {}
           return next;
         });
       } catch {}
@@ -179,12 +179,13 @@ const HomeScreen = () => {
 
   const stories: Story[] = useMemo(() => {
     const pinnedSet = new Set(PINNED_STORY_USERS.map((u) => u.toLowerCase()));
-    const ownEntry: Story[] = PINNED_STORY_USERS.map((u) => ({
+    const own = mockStories.find((s) => s.isOwn);
+    const ownEntry: Story[] = (own ? [own] : []).concat(PINNED_STORY_USERS.map((u) => ({
       id: `pinned-${u}`,
       username: u,
       avatar: pinnedAvatars[u] || `https://ui-avatars.com/api/?background=random&name=${u}`,
       hasStory: true,
-    }));
+    })));
     if (discoverStories.length === 0) {
       return ownEntry.concat(mockStories.filter((s) => !s.isOwn));
     }
