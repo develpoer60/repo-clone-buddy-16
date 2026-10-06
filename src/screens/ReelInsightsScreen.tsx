@@ -823,9 +823,7 @@ const ReelInsightsScreen = () => {
         </label>
       </div>
 
-      {/* Metrics and tabs float together below the title bar while the reel scrolls away. */}
-      <div className="sticky top-[50px] z-30 bg-background">
-      {/* Engagement Stats Row */}
+      {/* Engagement stats scroll away with the reel preview, as on Instagram. */}
       <div className="flex justify-around px-4 py-4">
         {[
           { icon: <Heart size={22} className="text-foreground" strokeWidth={2.2} />, val: likes, set: setEditLikes, label: "Likes" },
@@ -863,7 +861,8 @@ const ReelInsightsScreen = () => {
         ))}
       </div>
 
-      {/* Tabs */}
+      {/* Only the tabs remain below the title bar while the page scrolls. */}
+      <div className="sticky top-[50px] z-30 bg-background">
       <div className="flex border-b border-border">
         {(["Overview", "Engagement", "Audience"] as const).map((tab) => (
           <button
