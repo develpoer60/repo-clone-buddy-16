@@ -931,9 +931,9 @@ const ReelInsightsScreen = () => {
 
           {/* Views over time graph (editable) */}
           {showGraph && (
-            <div className="px-4 pt-2 pb-4">
+            <div className="px-4 pt-2 pb-1">
               {/* All / Followers / Non-followers pills */}
-              <div className="flex gap-2 mb-3">
+              <div className="flex gap-2 mb-1">
                 {(["All", "Followers", "Non-followers"] as const).map((opt) => (
                   <button
                     key={opt}
@@ -989,7 +989,7 @@ const ReelInsightsScreen = () => {
                     : (editYTopLabel?.trim() ? editYTopLabel : fmt(topVal));
                   return (
                     <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={visualData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                       <LineChart data={visualData} margin={{ top: 2, right: 12, left: 0, bottom: 0 }}>
                         <XAxis
                           dataKey="day"
                           fontSize={11}
@@ -1051,7 +1051,7 @@ const ReelInsightsScreen = () => {
           )}
 
           {/* What impacts your views */}
-          <div className="px-4 pt-4 pb-2">
+          <div className="px-4 pt-1 pb-2">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-[16px] font-bold text-foreground">What impacts your views</h3>
               <Info size={14} className="text-muted-foreground" />
