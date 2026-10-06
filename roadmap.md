@@ -18,3 +18,4 @@
 - [x] Match Reel Insights spacing and green rate-comparison labels to Instagram
 - [x] Match the Views over time filter-to-graph and graph-to-rates spacing to the voice reference
 - [x] Add a 60-second how-to video beneath the access-key field
+- [x] Add an easy 4K download beneath the how-to video

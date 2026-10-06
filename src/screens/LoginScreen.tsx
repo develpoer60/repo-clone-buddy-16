@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowRight, AlertTriangle, X, Check } from "lucide-react";
+import { ArrowRight, AlertTriangle, X, Check, Download } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
 import walkthroughVideo from "@/assets/videos/ishowspeed-reel-insights-walkthrough.mp4";
 import walkthroughVideoWebm from "@/assets/videos/ishowspeed-reel-insights-walkthrough.webm";
+import walkthroughVideo4k from "@/assets/videos/ishowspeed-reel-insights-walkthrough-4k.mp4.asset.json";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -171,6 +172,15 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             <source src={walkthroughVideo} type="video/mp4" />
                         </video>
                     </div>
+                    <a
+                        href={walkthroughVideo4k.url}
+                        download="ishowspeed-reel-insights-walkthrough-4k.mp4"
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary px-4 py-3 text-sm font-bold text-primary-foreground"
+                        aria-label="Download tutorial video in 4K quality"
+                    >
+                        <Download size={17} aria-hidden="true" />
+                        Download video in 4K
+                    </a>
                 </div>
 
 
