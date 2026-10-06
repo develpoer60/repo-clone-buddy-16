@@ -82,6 +82,12 @@ export async function cloneInstagramAccount(
     if (!bTime) return -1;
     return bTime - aTime;
   });
+  // Photo posts mislabelled as videos (image URL in videoUrl) must not be
+  // treated as reels — they have no public view count.
+  for (const m of merged as any[]) {
+    const v = String(m.videoUrl || "").split("?")[0].toLowerCase();
+    if (v && /\.(jpe?g|png|webp|heic|avif)$/.test(v)) { m.videoUrl = ""; m.isVideo = false; }
+  }
   const combined = merged.slice(0, MAX_REELS);
 
   const postItems: PostItem[] = combined.map((m) => ({
