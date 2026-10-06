@@ -1400,6 +1400,12 @@ async function buildForUsername(username: string, pages = 4) {
 
 
   if (allItems.length > 0) {
+    // Some providers label photo posts as videos and put the image URL in
+    // videoUrl. Those posts have no public view count, so they showed "0 views".
+    for (const it of allItems as any[]) {
+      const v = String(it.videoUrl || "").split("?")[0].toLowerCase();
+      if (v && /\.(jpe?g|png|webp|heic|avif)$/.test(v)) { it.videoUrl = ""; it.isVideo = false; }
+    }
     const fallbackProfile = successfulFallbacks.find((result) => result.data.profile)?.data.profile;
     const profile = clipsData?.profile || zylaData?.profile || alphaData?.profile || fallbackProfile || {
       username, fullName: username, bio: "", avatarUrl: "",

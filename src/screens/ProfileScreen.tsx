@@ -204,7 +204,7 @@ const ProfileScreen = () => {
             sourceId: reel.sourceId,
             image: getThumb(reel),
             videoUrl: reel.videoUrl,
-            isReel: true,
+            isReel: !!reel.videoUrl,
             views: realViews,
             likes: realLikes,
             sourceIndex,
@@ -581,7 +581,7 @@ const ProfileScreen = () => {
               </svg>
             </div>
           )}
-          <div className="absolute bottom-[4px] left-[5px] flex items-center gap-[2px]">
+          {(post.views > 0 || post.isReel) && <div className="absolute bottom-[4px] left-[5px] flex items-center gap-[2px]">
             <svg width="12" height="10" viewBox="0 0 120 100" className="drop-shadow-lg">
               <defs>
                 <mask id={`eye-mask-post-${post.views}-${i}`}>
@@ -593,10 +593,10 @@ const ProfileScreen = () => {
               <circle cx="60" cy="62" r="30" fill="white" mask={`url(#eye-mask-post-${post.views}-${i})`} />
             </svg>
             <span className="text-[10px] font-semibold text-white drop-shadow-lg">{formatCount(post.views)}</span>
-          </div>
+          </div>}
         </>
       )}
-      {clean && (
+      {clean && (post.views > 0 || post.isReel) && (
         <div className="absolute bottom-[4px] left-[5px] flex items-center gap-[2px]">
           <svg width="12" height="10" viewBox="0 0 120 100" className="drop-shadow-lg">
             <defs>
