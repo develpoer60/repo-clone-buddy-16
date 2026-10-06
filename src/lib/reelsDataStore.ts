@@ -192,7 +192,7 @@ export function applyOverrideToReel(reel: ExtendedPostItem, override?: OverrideD
     },
   };
 
-  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "yCenterLabel", "yTopLabel", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "interactions"] as const) {
+  for (const key of ["thumbnail", "videoUrl", "caption", "duration", "musicTitle", "musicIcon", "graphStartDate", "displayDate", "yCenter", "yTop", "yCenterLabel", "yTopLabel", "profileVisits", "audienceText", "typicalViewRate", "monetisationStatus", "editTypicalTop", "timeRangeMode", "retentionImage", "sourcesImage", "interactions"] as const) {
     if (override[key] === undefined || override[key] === null) continue;
     if ((key === "thumbnail" || key === "videoUrl" || key === "musicIcon") && isScrapedMediaUrl(override[key]) && (reel as any)[key]) continue;
     (next as any)[key] = override[key];
