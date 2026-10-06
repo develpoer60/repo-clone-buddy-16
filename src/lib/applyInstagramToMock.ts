@@ -200,7 +200,6 @@ export async function cloneInstagramAccount(
     (slot as any).followersDisplay = fmt(realFollowers);
     (slot as any).followingDisplay = fmt(realFollowing);
     (slot as any).dashboardViews = undefined;
-    (slot as any).storyNote = "";
     slot.highlights = highlights.length
       ? highlights.slice(0, 8).map((h) => ({
           name: h.name || "Highlight",
