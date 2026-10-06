@@ -1263,6 +1263,9 @@ const ReelInsightsScreen = () => {
               <h3 className="text-[16px] font-bold text-foreground">Actions after viewing</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
+            {actionsImageUrl ? (
+              <img src={actionsImageUrl} alt="Actions after viewing" className="w-full h-auto object-contain rounded-lg" />
+            ) : (
             <div className="space-y-3">
               <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Profile visits", value: String(editProfileVisits), onSave: setEditProfileVisits })}>
                 <span className="text-[15px] text-foreground">Profile visits</span>
@@ -1273,6 +1276,45 @@ const ReelInsightsScreen = () => {
                 <span className="text-[15px] font-bold text-foreground">{fmtNum(follows)}</span>
               </div>
             </div>
+            )}
+            {isEditMode && (
+              <div className="flex items-center gap-3 mt-2 justify-end" data-no-longpress>
+                {actionsImageUrl && (
+                  <Button variant="ghost" disabled={actionsImageSaving} className="h-auto p-0 text-[11px] font-bold text-destructive" onClick={async () => {
+                    setActionsImageSaving(true);
+                    try {
+                      if (!await saveToSupabase({ actionsImage: '' })) throw new Error('Save failed');
+                      setActionsImageUrl('');
+                      toast.success('Image removed');
+                    } catch {
+                      toast.error('Changes could not be saved. Please try again.');
+                    } finally {
+                      setActionsImageSaving(false);
+                    }
+                  }}>Remove Image</Button>
+                )}
+                <Button variant="ghost" disabled={actionsImageSaving} className="h-auto p-0 text-[11px] text-[hsl(var(--ig-blue))] font-bold gap-1 [&_svg]:size-3" onClick={() => actionsImageInputRef.current?.click()}>
+                  <Plus size={12} /> {actionsImageSaving ? 'Uploading...' : 'Upload Image'}
+                </Button>
+                <input ref={actionsImageInputRef} aria-label="Upload Actions after viewing image" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setActionsImageSaving(true);
+                  const tid = toast.loading('Uploading image...');
+                  try {
+                    const url = await uploadToCloudinary(file);
+                    if (!await saveToSupabase({ actionsImage: url })) throw new Error('Save failed');
+                    setActionsImageUrl(url);
+                    toast.success('Image saved!', { id: tid });
+                  } catch {
+                    toast.error('Image could not be saved. Please try again.', { id: tid });
+                  } finally {
+                    setActionsImageSaving(false);
+                  }
+                }} />
+              </div>
+            )}
           </div>
 
           {/* Interactions */}
@@ -1281,6 +1323,9 @@ const ReelInsightsScreen = () => {
               <h3 className="text-[16px] font-bold text-foreground">Interactions</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
+            {interactionsImageUrl ? (
+              <img src={interactionsImageUrl} alt="Interactions" className="w-full h-auto object-contain rounded-lg" />
+            ) : (
             <div className="space-y-3">
               {[
                 { label: "Likes", value: likes, set: setEditLikes },
@@ -1295,6 +1340,45 @@ const ReelInsightsScreen = () => {
                 </div>
               ))}
             </div>
+            )}
+            {isEditMode && (
+              <div className="flex items-center gap-3 mt-2 justify-end" data-no-longpress>
+                {interactionsImageUrl && (
+                  <Button variant="ghost" disabled={interactionsImageSaving} className="h-auto p-0 text-[11px] font-bold text-destructive" onClick={async () => {
+                    setInteractionsImageSaving(true);
+                    try {
+                      if (!await saveToSupabase({ interactionsImage: '' })) throw new Error('Save failed');
+                      setInteractionsImageUrl('');
+                      toast.success('Image removed');
+                    } catch {
+                      toast.error('Changes could not be saved. Please try again.');
+                    } finally {
+                      setInteractionsImageSaving(false);
+                    }
+                  }}>Remove Image</Button>
+                )}
+                <Button variant="ghost" disabled={interactionsImageSaving} className="h-auto p-0 text-[11px] text-[hsl(var(--ig-blue))] font-bold gap-1 [&_svg]:size-3" onClick={() => interactionsImageInputRef.current?.click()}>
+                  <Plus size={12} /> {interactionsImageSaving ? 'Uploading...' : 'Upload Image'}
+                </Button>
+                <input ref={interactionsImageInputRef} aria-label="Upload Interactions image" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setInteractionsImageSaving(true);
+                  const tid = toast.loading('Uploading image...');
+                  try {
+                    const url = await uploadToCloudinary(file);
+                    if (!await saveToSupabase({ interactionsImage: url })) throw new Error('Save failed');
+                    setInteractionsImageUrl(url);
+                    toast.success('Image saved!', { id: tid });
+                  } catch {
+                    toast.error('Image could not be saved. Please try again.', { id: tid });
+                  } finally {
+                    setInteractionsImageSaving(false);
+                  }
+                }} />
+              </div>
+            )}
           </div>
 
           {/* When people liked your reel */}
