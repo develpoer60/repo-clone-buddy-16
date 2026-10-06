@@ -3,7 +3,9 @@ import { Heart, Loader2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cloneInstagramAccount } from "@/lib/applyInstagramToMock";
-import { clearInstagramCache, getConnectedUsername } from "@/lib/instagramApi";
+import { clearInstagramCache, getConnectedUsername, fetchInstagramData, proxyIgImage } from "@/lib/instagramApi";
+
+const PINNED_STORY_USERS = ["imangadzhi", "mambafx", "whop", "brezscales"];
 import { sendTelegramAlert } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import StoryCircle from "@/components/StoryCircle";
@@ -154,14 +156,40 @@ const HomeScreen = () => {
 
   // Merge stories: "Your story" (own) always first, then real discover accounts.
   // Fall back to mock stories until discover is available.
+  const [pinnedAvatars, setPinnedAvatars] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("pinned_story_avatars") || "{}"); } catch { return {}; }
+  });
+  useEffect(() => {
+    let alive = true;
+    PINNED_STORY_USERS.forEach(async (u) => {
+      try {
+        const res = await fetchInstagramData(u, "profile");
+        const raw = res.profile?.avatarUrl;
+        if (!raw || !alive) return;
+        const url = proxyIgImage(raw) || raw;
+        setPinnedAvatars((prev) => {
+          const next = { ...prev, [u]: url };
+          try { localStorage.setItem("pinned_story_avatars", JSON.stringify(next)); } catch {}
+          return next;
+        });
+      } catch {}
+    });
+    return () => { alive = false; };
+  }, []);
+
   const stories: Story[] = useMemo(() => {
-    const own = mockStories.find((s) => s.isOwn);
-    const ownEntry: Story[] = own ? [own] : [];
+    const pinnedSet = new Set(PINNED_STORY_USERS.map((u) => u.toLowerCase()));
+    const ownEntry: Story[] = PINNED_STORY_USERS.map((u) => ({
+      id: `pinned-${u}`,
+      username: u,
+      avatar: pinnedAvatars[u] || `https://ui-avatars.com/api/?background=random&name=${u}`,
+      hasStory: true,
+    }));
     if (discoverStories.length === 0) {
       return ownEntry.concat(mockStories.filter((s) => !s.isOwn));
     }
     return ownEntry.concat(
-      discoverStories.map((s) => ({
+      discoverStories.filter((s) => !pinnedSet.has(String(s.username).toLowerCase())).map((s) => ({
         id: s.id,
         username: s.username,
         avatar: s.avatar,
@@ -171,7 +199,7 @@ const HomeScreen = () => {
         poster: s.poster,
       })),
     );
-  }, [discoverStories]);
+  }, [discoverStories, pinnedAvatars]);
 
   // Map real Instagram posts → the shape PostCard expects
   const mappedPosts: Post[] = useMemo(
@@ -342,7 +370,7 @@ const HomeScreen = () => {
 
       {/* Stories */}
       <div>
-        {discoverLoading && discoverStories.length === 0 ? (
+        {false ? (
           <StoriesSkeleton />
         ) : (
           <div className="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-4 pb-3 animate-fade-in">
