@@ -10,3 +10,4 @@
 - Mirror the reel list and reel edit overrides to IndexedDB, hydrate them before first render, and re-apply overrides by `sourceId` inside `loadReelsData`, so edits survive refreshes, full localStorage, and re-clones.
 - Mirror the Professional Dashboard snapshot to IndexedDB and never store content-list thumbnails in it (refill from the reel list), so 350-reel dashboards can still be saved when localStorage is full.
 - Bundle the login tutorial with WebM first and MP4 fallback, so it plays reliably across desktop and mobile browsers.
+- Serve the downloadable 4K tutorial through Lovable Assets, so large media stays off the app bundle and downloads quickly.
