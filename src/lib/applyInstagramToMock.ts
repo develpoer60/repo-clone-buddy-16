@@ -167,35 +167,47 @@ export async function cloneInstagramAccount(
     website: p.externalUrl || "",
   };
 
-  const ownedEntry = Object.entries(mockAccounts).find(
-    ([key, account]) =>
+  // The owned profile can live under several keys: the original slot, a key
+  // renamed by the profile editor, or a copy recreated from saved edits after a
+  // refresh. Patch every one of them, otherwise the visible profile kept the old
+  // photo/name/followers while only the videos changed.
+  let activeKey = "";
+  try { activeKey = localStorage.getItem("ig_active_profile_username") || ""; } catch {}
+  const prevOwnedName = (currentUser.username || "").toLowerCase();
+  const ownedKeys = Object.entries(mockAccounts)
+    .filter(([key, account]) =>
       key === "just4abhii" ||
+      key === activeKey ||
       account.profile === currentUser ||
-      account.profile.username.toLowerCase() === currentUser.username.toLowerCase(),
-  );
-  const slotKey = ownedEntry?.[0] ?? "just4abhii";
-  const slot = ownedEntry?.[1] ?? mockAccounts["just4abhii"];
-  if (slot) {
+      account.profile.username.toLowerCase() === prevOwnedName ||
+      key.toLowerCase() === prevOwnedName,
+    )
+    .map(([key]) => key);
+  if (!ownedKeys.length && mockAccounts["just4abhii"]) ownedKeys.push("just4abhii");
+  const slotKey = (activeKey && ownedKeys.includes(activeKey)) ? activeKey : (ownedKeys[0] ?? "just4abhii");
+  const fmt = (n: number) => {
+    if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+    return String(n);
+  };
+  for (const key of ownedKeys) {
+    const slot = mockAccounts[key];
+    if (!slot) continue;
     Object.assign(slot.profile, profilePatch);
     slot.posts = postItems;
-    // Set display strings to formatted Instagram-style counts (e.g. 11.3K)
-    const fmt = (n: number) => {
-      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-      if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
-      return String(n);
-    };
     (slot as any).postsDisplay = fmt(realPosts || postItems.length);
     (slot as any).followersDisplay = fmt(realFollowers);
     (slot as any).followingDisplay = fmt(realFollowing);
     (slot as any).dashboardViews = undefined;
+    (slot as any).storyNote = "";
     slot.highlights = highlights.length
       ? highlights.slice(0, 8).map((h) => ({
           name: h.name || "Highlight",
           image: proxyIgImage(h.image) || h.image,
         }))
       : [];
-    if (p.category) slot.category = p.category;
+    slot.category = p.category || "";
   }
 
   // Mirror onto currentUser (live reference in many screens)
