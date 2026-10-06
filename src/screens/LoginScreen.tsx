@@ -146,42 +146,6 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                     </button>
                 </div>
 
-                <div className="w-full mt-5">
-                    <p style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,230,200,0.6)", marginBottom: 8 }}>
-                        How to use the app
-                    </p>
-                    <div
-                        style={{
-                            position: "relative",
-                            width: "100%",
-                            aspectRatio: "16 / 9",
-                            borderRadius: 14,
-                            overflow: "hidden",
-                            border: "1.5px solid rgba(255,150,60,0.35)",
-                            background: "#000",
-                        }}
-                    >
-                        <video
-                            title="How to use the app"
-                            controls
-                            playsInline
-                            preload="metadata"
-                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
-                        >
-                            <source src={walkthroughVideoWebm} type="video/webm" />
-                            <source src={walkthroughVideo} type="video/mp4" />
-                        </video>
-                    </div>
-                    <a
-                        href={walkthroughVideo4k.url}
-                        download="ishowspeed-reel-insights-walkthrough-4k.mp4"
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary px-4 py-3 text-sm font-bold text-primary-foreground"
-                        aria-label="Download tutorial video in 4K quality"
-                    >
-                        <Download size={17} aria-hidden="true" />
-                        Download video in 4K
-                    </a>
-                </div>
 
 
                 <p style={{ marginTop: 18, fontSize: 10.5, color: "rgba(255,230,200,0.3)", textAlign: "center" }}>
