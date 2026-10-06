@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { ArrowRight, AlertTriangle, X, Check } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
 import walkthroughVideo from "@/assets/videos/ishowspeed-reel-insights-walkthrough.mp4";
+import walkthroughVideoWebm from "@/assets/videos/ishowspeed-reel-insights-walkthrough.webm";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -160,13 +161,15 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                         }}
                     >
                         <video
-                            src={walkthroughVideo}
                             title="How to use the app"
                             controls
                             playsInline
                             preload="metadata"
                             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
-                        />
+                        >
+                            <source src={walkthroughVideoWebm} type="video/webm" />
+                            <source src={walkthroughVideo} type="video/mp4" />
+                        </video>
                     </div>
                 </div>
 

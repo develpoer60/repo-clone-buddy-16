@@ -9,4 +9,4 @@
 - Never apply a saved reel override by list index when it carries a different `sourceId`, and never let a saved zero public metric replace a real scraped count, so stale edits cannot show 0 views on cloned reels.
 - Mirror the reel list and reel edit overrides to IndexedDB, hydrate them before first render, and re-apply overrides by `sourceId` inside `loadReelsData`, so edits survive refreshes, full localStorage, and re-clones.
 - Mirror the Professional Dashboard snapshot to IndexedDB and never store content-list thumbnails in it (refill from the reel list), so 350-reel dashboards can still be saved when localStorage is full.
-- Keep the bundled login tutorial under 5 MB and optimized for streaming, so it remains reliable without slowing the access-key page.
+- Bundle the login tutorial with WebM first and MP4 fallback, so it plays reliably across desktop and mobile browsers.
