@@ -823,6 +823,8 @@ const ReelInsightsScreen = () => {
         </label>
       </div>
 
+      {/* Metrics and tabs float together below the title bar while the reel scrolls away. */}
+      <div className="sticky top-[50px] z-30 bg-background">
       {/* Engagement Stats Row */}
       <div className="flex justify-around px-4 py-4">
         {[
@@ -876,6 +878,7 @@ const ReelInsightsScreen = () => {
             {activeTab === tab && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-[97px] bg-foreground" />}
           </button>
         ))}
+      </div>
       </div>
 
       {/* ═══════════ OVERVIEW TAB ═══════════ */}
