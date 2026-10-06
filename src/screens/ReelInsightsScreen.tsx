@@ -189,8 +189,14 @@ const ReelInsightsScreen = () => {
   const [postCaption, setPostCaption] = useState(post?.caption || "❤️🤍...");
   const [retentionImageUrl, setRetentionImageUrl] = useState<string>((post as any)?.retentionImage || '');
   const [sourcesImageUrl, setSourcesImageUrl] = useState<string>((post as any)?.sourcesImage || '');
+  const [actionsImageUrl, setActionsImageUrl] = useState<string>((post as any)?.actionsImage || '');
+  const [interactionsImageUrl, setInteractionsImageUrl] = useState<string>((post as any)?.interactionsImage || '');
   const [sourcesImageSaving, setSourcesImageSaving] = useState(false);
+  const [actionsImageSaving, setActionsImageSaving] = useState(false);
+  const [interactionsImageSaving, setInteractionsImageSaving] = useState(false);
   const sourcesImageInputRef = useRef<HTMLInputElement>(null);
+  const actionsImageInputRef = useRef<HTMLInputElement>(null);
+  const interactionsImageInputRef = useRef<HTMLInputElement>(null);
 
   // Get insights data
   const ins = post?.insights || null;
@@ -376,6 +382,8 @@ const ReelInsightsScreen = () => {
       caption: postCaption,
       retentionImage: retentionImageUrl,
       sourcesImage: sourcesImageUrl,
+      actionsImage: actionsImageUrl,
+      interactionsImage: interactionsImageUrl,
       ...overrides,
     };
     try {
@@ -397,7 +405,7 @@ const ReelInsightsScreen = () => {
     customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
-    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl,
+    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl,
     account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
@@ -608,6 +616,8 @@ const ReelInsightsScreen = () => {
     (reel as any).audienceText = editAudienceText;
     (reel as any).retentionImage = retentionImageUrl;
     (reel as any).sourcesImage = sourcesImageUrl;
+    (reel as any).actionsImage = actionsImageUrl;
+    (reel as any).interactionsImage = interactionsImageUrl;
     // Save custom X-axis labels into viewsOverTime (first / middle / last)
     if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
       const vot = reel.insights.viewsOverTime;
@@ -638,7 +648,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, sourcesImageUrl, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Graph saves must also update the reel payload synchronously. The override
   // store is the primary source, but ReelDetail/Profile refresh their own reel
@@ -1253,6 +1263,9 @@ const ReelInsightsScreen = () => {
               <h3 className="text-[16px] font-bold text-foreground">Actions after viewing</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
+            {actionsImageUrl ? (
+              <img src={actionsImageUrl} alt="Actions after viewing" className="w-full h-auto object-contain rounded-lg" />
+            ) : (
             <div className="space-y-3">
               <div className={cn("flex items-center justify-between", isEditMode && "cursor-pointer active:opacity-60")} onClick={() => isEditMode && setEditModal({ label: "Profile visits", value: String(editProfileVisits), onSave: setEditProfileVisits })}>
                 <span className="text-[15px] text-foreground">Profile visits</span>
@@ -1263,6 +1276,45 @@ const ReelInsightsScreen = () => {
                 <span className="text-[15px] font-bold text-foreground">{fmtNum(follows)}</span>
               </div>
             </div>
+            )}
+            {isEditMode && (
+              <div className="flex items-center gap-3 mt-2 justify-end" data-no-longpress>
+                {actionsImageUrl && (
+                  <Button variant="ghost" disabled={actionsImageSaving} className="h-auto p-0 text-[11px] font-bold text-destructive" onClick={async () => {
+                    setActionsImageSaving(true);
+                    try {
+                      if (!await saveToSupabase({ actionsImage: '' })) throw new Error('Save failed');
+                      setActionsImageUrl('');
+                      toast.success('Image removed');
+                    } catch {
+                      toast.error('Changes could not be saved. Please try again.');
+                    } finally {
+                      setActionsImageSaving(false);
+                    }
+                  }}>Remove Image</Button>
+                )}
+                <Button variant="ghost" disabled={actionsImageSaving} className="h-auto p-0 text-[11px] text-[hsl(var(--ig-blue))] font-bold gap-1 [&_svg]:size-3" onClick={() => actionsImageInputRef.current?.click()}>
+                  <Plus size={12} /> {actionsImageSaving ? 'Uploading...' : 'Upload Image'}
+                </Button>
+                <input ref={actionsImageInputRef} aria-label="Upload Actions after viewing image" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setActionsImageSaving(true);
+                  const tid = toast.loading('Uploading image...');
+                  try {
+                    const url = await uploadToCloudinary(file);
+                    if (!await saveToSupabase({ actionsImage: url })) throw new Error('Save failed');
+                    setActionsImageUrl(url);
+                    toast.success('Image saved!', { id: tid });
+                  } catch {
+                    toast.error('Image could not be saved. Please try again.', { id: tid });
+                  } finally {
+                    setActionsImageSaving(false);
+                  }
+                }} />
+              </div>
+            )}
           </div>
 
           {/* Interactions */}
@@ -1271,6 +1323,9 @@ const ReelInsightsScreen = () => {
               <h3 className="text-[16px] font-bold text-foreground">Interactions</h3>
               <Info size={14} className="text-muted-foreground" />
             </div>
+            {interactionsImageUrl ? (
+              <img src={interactionsImageUrl} alt="Interactions" className="w-full h-auto object-contain rounded-lg" />
+            ) : (
             <div className="space-y-3">
               {[
                 { label: "Likes", value: likes, set: setEditLikes },
@@ -1285,6 +1340,45 @@ const ReelInsightsScreen = () => {
                 </div>
               ))}
             </div>
+            )}
+            {isEditMode && (
+              <div className="flex items-center gap-3 mt-2 justify-end" data-no-longpress>
+                {interactionsImageUrl && (
+                  <Button variant="ghost" disabled={interactionsImageSaving} className="h-auto p-0 text-[11px] font-bold text-destructive" onClick={async () => {
+                    setInteractionsImageSaving(true);
+                    try {
+                      if (!await saveToSupabase({ interactionsImage: '' })) throw new Error('Save failed');
+                      setInteractionsImageUrl('');
+                      toast.success('Image removed');
+                    } catch {
+                      toast.error('Changes could not be saved. Please try again.');
+                    } finally {
+                      setInteractionsImageSaving(false);
+                    }
+                  }}>Remove Image</Button>
+                )}
+                <Button variant="ghost" disabled={interactionsImageSaving} className="h-auto p-0 text-[11px] text-[hsl(var(--ig-blue))] font-bold gap-1 [&_svg]:size-3" onClick={() => interactionsImageInputRef.current?.click()}>
+                  <Plus size={12} /> {interactionsImageSaving ? 'Uploading...' : 'Upload Image'}
+                </Button>
+                <input ref={interactionsImageInputRef} aria-label="Upload Interactions image" type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setInteractionsImageSaving(true);
+                  const tid = toast.loading('Uploading image...');
+                  try {
+                    const url = await uploadToCloudinary(file);
+                    if (!await saveToSupabase({ interactionsImage: url })) throw new Error('Save failed');
+                    setInteractionsImageUrl(url);
+                    toast.success('Image saved!', { id: tid });
+                  } catch {
+                    toast.error('Image could not be saved. Please try again.', { id: tid });
+                  } finally {
+                    setInteractionsImageSaving(false);
+                  }
+                }} />
+              </div>
+            )}
           </div>
 
           {/* When people liked your reel */}
