@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, AlertTriangle, X, Check } from "lucide-react";
 import { validateAndLogin, getDeviceFingerprint, saveAuthSession } from "@/lib/auth";
+import walkthroughVideo from "@/assets/videos/ishowspeed-reel-insights-walkthrough.mp4.asset.json";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -14,7 +15,6 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
     const [key, setKey] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
-    const [playVideo, setPlayVideo] = useState(false);
 
     useEffect(() => {
         setDeviceId(getDeviceFingerprint());
@@ -146,7 +146,7 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
 
                 <div className="w-full mt-5">
                     <p style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,230,200,0.6)", marginBottom: 8 }}>
-                        📺 How to use — video tutorial
+                        How to use the app
                     </p>
                     <div
                         style={{
@@ -159,68 +159,15 @@ const LoginScreen = ({ onLoginSuccess }: LoginScreenProps) => {
                             background: "#000",
                         }}
                     >
-                        {playVideo ? (
-                            <iframe
-                                src="https://www.youtube.com/embed/LRIKi7A5XqE?autoplay=1&rel=0&playsinline=1"
-                                title="How to use — tutorial"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                allowFullScreen
-                                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
-                            />
-                        ) : (
-                            <button
-                                onClick={() => setPlayVideo(true)}
-                                aria-label="Play tutorial video"
-                                style={{
-                                    position: "absolute",
-                                    inset: 0,
-                                    width: "100%",
-                                    height: "100%",
-                                    padding: 0,
-                                    border: "none",
-                                    cursor: "pointer",
-                                    background: "#000",
-                                }}
-                            >
-                                <img
-                                    src="https://i.ytimg.com/vi/LRIKi7A5XqE/hqdefault.jpg"
-                                    alt="Access key tutorial video thumbnail"
-                                    loading="lazy"
-                                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                />
-                                <span
-                                    style={{
-                                        position: "absolute",
-                                        inset: 0,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        background: "rgba(0,0,0,0.25)",
-                                    }}
-                                >
-                                    <svg width="58" height="42" viewBox="0 0 24 24" fill="#ff0000" aria-hidden="true">
-                                        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8Z" />
-                                        <path d="M9.6 15.6V8.4L15.8 12l-6.2 3.6Z" fill="#fff" />
-                                    </svg>
-                                </span>
-                            </button>
-                        )}
+                        <video
+                            src={walkthroughVideo.url}
+                            title="How to use the app"
+                            controls
+                            playsInline
+                            preload="metadata"
+                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
+                        />
                     </div>
-                    <a
-                        href="https://youtu.be/LRIKi7A5XqE"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                            display: "block",
-                            marginTop: 8,
-                            fontSize: 11.5,
-                            color: "rgba(255,200,140,0.6)",
-                            textAlign: "center",
-                            textDecoration: "none",
-                        }}
-                    >
-                        YouTube par kholein ↗
-                    </a>
                 </div>
 
 
