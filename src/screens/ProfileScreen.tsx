@@ -35,6 +35,19 @@ const changedFields = (before: ExtendedPostItem, after: ExtendedPostItem): Recor
 
 const ProfileScreen = () => {
   const [activeTab, setActiveTab] = useState("posts");
+  // Render the grid in batches: mounting hundreds of thumbnails at once made
+  // opening the Profile tab slow on phones.
+  const [gridLimit, setGridLimit] = useState(30);
+  const gridSentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = gridSentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setGridLimit((n) => n + 30);
+    }, { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  });
   const [editOpen, setEditOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -999,15 +1012,18 @@ const ProfileScreen = () => {
       {/* Posts Grid — Instagram shows all content (posts + reels) here */}
       {activeTab === "posts" && (
         <div className="grid grid-cols-3 gap-[1.5px]">
-          {userPosts.map((post, i) => renderGridItem(post, i, "aspect-[4/5]"))}
+          {userPosts.slice(0, gridLimit).map((post, i) => renderGridItem(post, i, "aspect-[4/5]"))}
         </div>
       )}
 
       {/* Reels Grid */}
       {activeTab === "reels" && (
         <div className="grid grid-cols-3 gap-[1.5px] dark:gap-[3px]">
-          {reelPosts.map((post, i) => renderGridItem(post, i, "aspect-[2/3]", true))}
+          {reelPosts.slice(0, gridLimit).map((post, i) => renderGridItem(post, i, "aspect-[2/3]", true))}
         </div>
+      )}
+      {(activeTab === "posts" ? userPosts.length : activeTab === "reels" ? reelPosts.length : 0) > gridLimit && (
+        <div ref={gridSentinelRef} className="h-10" />
       )}
 
       {activeTab === "reposts" && (
