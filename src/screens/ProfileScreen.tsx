@@ -176,10 +176,15 @@ const ProfileScreen = () => {
   // The "owned" account = original just4abhii, or whatever it was renamed to.
   // After rename, mockAccounts entry has a fresh profile object (not === currentUser),
   // so also match by username string against the live currentUser.username.
+  const profileName = (profile.username || "").toLowerCase();
   const isJust4abhii =
     activeUsername === "just4abhii" ||
     account.profile === currentUser ||
-    activeUsername.toLowerCase() === (currentUser.username || "").toLowerCase();
+    activeUsername.toLowerCase() === (currentUser.username || "").toLowerCase() ||
+    profileName === (currentUser.username || "").toLowerCase() ||
+    // A connected/cloned account owns the saved reel list. Without this the grid
+    // fell back to placeholder posts (0 views) and long-press edit was disabled.
+    (!!profileName && reelsData.some((r) => (r?.sourceUsername || "").toLowerCase() === profileName));
 
   // Remote sync disabled: edits persist locally and are not overwritten by
   // Supabase fetches. Only the user's manual edits update state.
@@ -251,7 +256,7 @@ const ProfileScreen = () => {
       setEditingReelIndex(index);
       setEditModalOpen(true);
       setPressingIndex(null);
-    }, 2300);
+    }, 2000);
   }, [isJust4abhii]);
 
   const endPress = useCallback(() => {
