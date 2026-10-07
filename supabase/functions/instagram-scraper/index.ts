@@ -1714,7 +1714,9 @@ Deno.serve(async (req) => {
 
   const runBuild = async () => {
     const payload = await buildForUsername(raw, pages, lite);
-    if (payload) {
+    const complete = !!payload && Number((payload as any).profile?.followers || 0) > 0 &&
+      (((payload as any).reels?.length || 0) + ((payload as any).posts?.length || 0) > 0);
+    if (payload && complete) {
       CACHE.set(myKey, { at: Date.now(), payload });
       if (CACHE.size > 500) {
         const oldestKey = [...CACHE.entries()].sort((a, b) => a[1].at - b[1].at)[0]?.[0];
