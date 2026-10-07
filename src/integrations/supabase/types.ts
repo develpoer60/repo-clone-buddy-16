@@ -140,6 +140,24 @@ export type Database = {
         }
         Relationships: []
       }
+      ig_scrape_cache: {
+        Row: {
+          cache_key: string
+          payload: Json
+          updated_at: string
+        }
+        Insert: {
+          cache_key: string
+          payload: Json
+          updated_at?: string
+        }
+        Update: {
+          cache_key?: string
+          payload?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_user_links: {
         Row: {
           created_at: string

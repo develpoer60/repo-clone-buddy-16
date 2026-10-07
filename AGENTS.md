@@ -11,3 +11,6 @@
 - Mirror the Professional Dashboard snapshot to IndexedDB and never store content-list thumbnails in it (refill from the reel list), so 350-reel dashboards can still be saved when localStorage is full.
 - Bundle the login tutorial with WebM first and MP4 fallback, so it plays reliably across desktop and mobile browsers.
 - Serve the downloadable 4K tutorial through Lovable Assets, so large media stays off the app bundle and downloads quickly.
+- Cache finished scraper payloads in the `ig_scrape_cache` table and serve them stale-while-revalidate, so app opens and repeat clones never wait on slow providers.
+- Requests with `pages: 1` use the scraper's quick mode (no slow enrichers, trimmed items); clones show the quick result first and replace it with the full list in the background.
+- Store the connected account's avatar as a small data URL, because signed CDN avatar links expire and appear broken.

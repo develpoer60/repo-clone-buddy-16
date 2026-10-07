@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { currentUser } from "@/data/mockData";
 import { useRef, useCallback, useState } from "react";
+import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 
 // Reels icon — vector traced from the uploaded reference PNG
 const ReelsIcon = ({ size = 26 }: { size?: number; active?: boolean }) => (
@@ -29,6 +30,8 @@ const BottomNav = () => {
   const navigate = useNavigate();
   const isReelsPage = location.pathname === "/reels";
   const isReelDetail = location.pathname.startsWith("/reel/");
+  useActiveUsernameVersion(); // re-render when the profile photo changes
+  const [avatarFailed, setAvatarFailed] = useState<string | null>(null);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
   const msgLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -132,7 +135,19 @@ const BottomNav = () => {
                       ? isReelsPage ? "ring-[1.5px] ring-white" : "ring-[1.5px] ring-foreground"
                       : ""
                   )}>
-                    <img src={currentUser.avatar} alt="Profile" className="h-full w-full object-cover" />
+                    {currentUser.avatar && avatarFailed !== currentUser.avatar ? (
+                      <img
+                        src={currentUser.avatar}
+                        alt="Profile"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                        onError={() => setAvatarFailed(currentUser.avatar)}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-muted text-[11px] font-semibold text-muted-foreground">
+                        {(currentUser.username || "?").slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
                   </div>
                   <span className="absolute -right-0.5 bottom-0 h-[8px] w-[8px] rounded-full bg-[hsl(var(--ig-like))] border border-background" />
                 </div>

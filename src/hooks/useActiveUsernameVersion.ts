@@ -13,12 +13,14 @@ export const useActiveUsernameVersion = (): number => {
     window.addEventListener("active-username-changed", bump);
     window.addEventListener("reel-insights-updated", bump);
     window.addEventListener("ig-account-cloned", bump);
+    window.addEventListener("ig-avatar-updated", bump);
     window.addEventListener("focus", bump);
     document.addEventListener("visibilitychange", bump);
     return () => {
       window.removeEventListener("active-username-changed", bump);
       window.removeEventListener("reel-insights-updated", bump);
       window.removeEventListener("ig-account-cloned", bump);
+      window.removeEventListener("ig-avatar-updated", bump);
       window.removeEventListener("focus", bump);
       document.removeEventListener("visibilitychange", bump);
     };

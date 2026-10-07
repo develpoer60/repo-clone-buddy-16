@@ -799,7 +799,15 @@ const ProfileScreen = () => {
               </div>
             )}
             <div className="rounded-full border-[2.5px] border-muted-foreground/30 p-[2.5px]">
-              <img src={profile.avatar} alt={profile.username} className="h-[72px] w-[72px] rounded-full object-cover" />
+              <img
+                key={profile.avatar}
+                src={profile.avatar}
+                alt={profile.username}
+                decoding="async"
+                fetchPriority="high"
+                className="h-[72px] w-[72px] rounded-full bg-muted object-cover"
+                onError={(e) => { e.currentTarget.style.opacity = "0"; }}
+              />
             </div>
             <div className="absolute bottom-[4px] right-[0px] flex h-[20px] w-[20px] items-center justify-center rounded-full border-[2px] border-background bg-foreground text-background">
               <Plus size={12} strokeWidth={2.5} />
