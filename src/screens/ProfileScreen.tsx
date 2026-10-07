@@ -256,7 +256,7 @@ const ProfileScreen = () => {
       setEditingReelIndex(index);
       setEditModalOpen(true);
       setPressingIndex(null);
-    }, 2300);
+    }, 2000);
   }, [isJust4abhii]);
 
   const endPress = useCallback(() => {
