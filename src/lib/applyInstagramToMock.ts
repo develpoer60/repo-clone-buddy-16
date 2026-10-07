@@ -334,3 +334,38 @@ function applyCloneData(data: InstaScrapeResult, cloneToken: number) {
     } catch {}
   });
 }
+
+/**
+ * Older clones stored a signed avatar link that has since expired. On app open,
+ * quietly fetch the connected account's current photo once and keep a
+ * permanent copy, so the profile picture never shows as broken.
+ */
+export async function refreshConnectedAvatar(): Promise<void> {
+  const current = currentUser.avatar || "";
+  if (current.startsWith("data:")) return;
+  let username = "";
+  try { username = localStorage.getItem("ig_connected_username") || ""; } catch {}
+  if (!username) return;
+  const cached = getCachedAvatar(username);
+  let dataUrl = cached;
+  if (!dataUrl) {
+    try {
+      const d = await fetchInstagramData(username, "all", { pages: 1, background: true });
+      if (!d.profile?.avatarUrl) return;
+      dataUrl = await toPermanentAvatar(d.profile.avatarUrl);
+    } catch {
+      return;
+    }
+  }
+  if (!dataUrl || (currentUser.username || "").toLowerCase() !== username.toLowerCase()) return;
+  setCachedAvatar(username, dataUrl);
+  const prev = currentUser.avatar;
+  Object.values(mockAccounts).forEach((acc) => {
+    if (acc.profile === currentUser || acc.profile.avatar === prev) acc.profile.avatar = dataUrl!;
+  });
+  currentUser.avatar = dataUrl;
+  saveProfileOverrides();
+  try {
+    window.dispatchEvent(new CustomEvent("ig-avatar-updated", { detail: { username, avatar: dataUrl } }));
+  } catch {}
+}
