@@ -194,7 +194,8 @@ export async function fetchInstagramData(
       }
       const reqBody: Record<string, unknown> = { username: u, type };
       if (opts.force) reqBody.force = true;
-      if (opts.pages && opts.pages > 1) reqBody.pages = opts.pages;
+      // pages: 1 asks the backend for its quick mode (profile + newest posts).
+      if (opts.pages) reqBody.pages = opts.pages;
       if (opts.cursor) reqBody.cursor = opts.cursor;
 
       const requestHeaders: Record<string, string> = {
