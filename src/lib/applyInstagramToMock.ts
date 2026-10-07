@@ -26,43 +26,117 @@ const mediaIdentity = (item: InstaScrapeResult["posts"] extends (infer T)[] | un
  * Clone a real Instagram account's data into the local mock store
  * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
  */
+const AVATAR_CACHE_KEY = "ig_avatar_data_v1";
+
+/**
+ * Signed Instagram/CDN avatar links expire after a while, which left a broken
+ * picture on the profile and bottom bar. Keep a tiny permanent copy instead.
+ */
+async function toPermanentAvatar(url: string): Promise<string | null> {
+  if (!url || url.startsWith("data:")) return null;
+  try {
+    const res = await fetch(proxyIgImage(url) || url, { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob.type.startsWith("image/") || blob.size > 400_000) return null;
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export function getCachedAvatar(username: string): string | null {
+  try {
+    const map = JSON.parse(localStorage.getItem(AVATAR_CACHE_KEY) || "{}");
+    return map[username.toLowerCase()] || null;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedAvatar(username: string, dataUrl: string) {
+  try {
+    const map = JSON.parse(localStorage.getItem(AVATAR_CACHE_KEY) || "{}");
+    // Keep only a handful of recent accounts.
+    const next: Record<string, string> = { [username.toLowerCase()]: dataUrl };
+    Object.entries(map).slice(0, 5).forEach(([k, v]) => { if (!(k in next)) next[k] = v as string; });
+    localStorage.setItem(AVATAR_CACHE_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+/**
+ * Clone a real Instagram account's data into the local mock store
+ * so the existing UI (Home/Profile/Reels) shows it without any UI changes.
+ *
+ * Two steps run together: a quick request (profile + newest posts, a few
+ * seconds) is shown immediately, and the full list (up to 350) replaces it in
+ * the background as soon as it arrives.
+ */
 export async function cloneInstagramAccount(
   usernameRaw: string,
   options: { force?: boolean } = {},
 ): Promise<InstaScrapeResult> {
   const cloneToken = ++activeCloneToken;
   const username = usernameRaw.trim().replace(/^@/, "");
-  // Cloning needs ~40 reels — request more pages up-front (server will SWR-cache it).
   beginPriorityFetch();
-  let data: InstaScrapeResult;
-  try {
-    // Normal connects may use the server's recent complete response, which
-    // makes repeat opens nearly instant. Only the explicit Refresh action
-    // bypasses that cache and calls the upstream provider again.
-    data = await fetchInstagramData(username, "all", { pages: 30, force: options.force });
-  } finally {
-    endPriorityFetch();
-  }
 
-
-  // If the provider answered without view counts for most videos, ask once
-  // more for a fresh copy so the grid does not show 0 on every reel.
-  const videoItems = (data.reels ?? []).filter((m: any) => !!m.videoUrl);
-  const zeroViews = videoItems.filter((m: any) => !(Number(m.views) > 0)).length;
-  if (!options.force && videoItems.length >= 3 && zeroViews / videoItems.length > 0.5) {
-    try {
-      beginPriorityFetch();
-      const retry = await fetchInstagramData(username, "all", { pages: 30, force: true });
-      const retryVideos = (retry.reels ?? []).filter((m: any) => !!m.videoUrl);
-      const retryZero = retryVideos.filter((m: any) => !(Number(m.views) > 0)).length;
-      if (retry.profile?.username && retryVideos.length && retryZero < zeroViews) data = retry;
-    } catch {} finally {
-      endPriorityFetch();
+  const fetchFull = async (): Promise<InstaScrapeResult> => {
+    let data = await fetchInstagramData(username, "all", { pages: 30, force: options.force });
+    // If the provider answered without view counts for most videos, ask once
+    // more for a fresh copy so the grid does not show 0 on every reel.
+    const videoItems = (data.reels ?? []).filter((m: any) => !!m.videoUrl);
+    const zeroViews = videoItems.filter((m: any) => !(Number(m.views) > 0)).length;
+    if (!options.force && videoItems.length >= 3 && zeroViews / videoItems.length > 0.5) {
+      try {
+        const retry = await fetchInstagramData(username, "all", { pages: 30, force: true });
+        const retryVideos = (retry.reels ?? []).filter((m: any) => !!m.videoUrl);
+        const retryZero = retryVideos.filter((m: any) => !(Number(m.views) > 0)).length;
+        if (retry.profile?.username && retryVideos.length && retryZero < zeroViews) data = retry;
+      } catch {}
     }
+    return data;
+  };
+
+  const fullPromise = fetchFull();
+  fullPromise.finally(endPriorityFetch).catch(() => {});
+  const quickPromise = options.force
+    ? null
+    : fetchInstagramData(username, "all", { pages: 1 }).catch(() => null);
+
+  type Winner = { kind: "full"; data: InstaScrapeResult } | { kind: "quick"; data: InstaScrapeResult | null };
+  const first: Winner = quickPromise
+    ? await Promise.race([
+        fullPromise.then((data) => ({ kind: "full" as const, data })),
+        quickPromise.then((data) => ({ kind: "quick" as const, data })),
+      ])
+    : { kind: "full", data: await fullPromise };
+
+  if (first.kind === "quick" && first.data?.profile?.username && ((first.data.reels?.length || 0) + (first.data.posts?.length || 0) > 0 || !first.data.profile.postsCount)) {
+    applyCloneData(first.data, cloneToken);
+    // Full list continues in the background and replaces the quick preview.
+    fullPromise
+      .then((full) => {
+        if (cloneToken !== activeCloneToken || !full.profile?.username) return;
+        try { applyCloneData(full, cloneToken); } catch {}
+      })
+      .catch(() => {});
+    return first.data;
   }
 
+  const full = first.kind === "full" ? first.data : await fullPromise;
+  applyCloneData(full, cloneToken);
+  return full;
+}
+
+function applyCloneData(data: InstaScrapeResult, cloneToken: number) {
   const p = data.profile;
   if (!p?.username) throw new Error("Account not found");
+  const username = p.username;
   if (cloneToken !== activeCloneToken) throw new Error("Newer search is already loading.");
 
   // The scraper endpoint is already scoped to the requested username. Some
@@ -174,7 +248,7 @@ export async function cloneInstagramAccount(
     fullName: p.fullName || p.username,
     // Avatar CDN links from the scraper load directly; skipping the proxy avoids
     // a slow/failed extra hop that left the old picture visible on phones.
-    avatar: (/socialhubapi\.com/.test(p.avatarUrl || "") ? p.avatarUrl : proxyIgImage(p.avatarUrl)) || p.avatarUrl || currentUser.avatar,
+    avatar: getCachedAvatar(p.username) || (/socialhubapi\.com/.test(p.avatarUrl || "") ? p.avatarUrl : proxyIgImage(p.avatarUrl)) || p.avatarUrl || currentUser.avatar,
     bio: p.bio || "",
     posts: realPosts || postItems.length,
     followers: realFollowers,
@@ -245,5 +319,18 @@ export async function cloneInstagramAccount(
     }));
   } catch {}
 
-  return data;
+  // Replace the expiring avatar link with a permanent tiny copy.
+  void toPermanentAvatar(p.avatarUrl).then((dataUrl) => {
+    if (!dataUrl || cloneToken !== activeCloneToken) return;
+    setCachedAvatar(username, dataUrl);
+    for (const key of ownedKeys) {
+      const slot = mockAccounts[key];
+      if (slot) slot.profile.avatar = dataUrl;
+    }
+    currentUser.avatar = dataUrl;
+    saveProfileOverrides();
+    try {
+      window.dispatchEvent(new CustomEvent("ig-avatar-updated", { detail: { username, avatar: dataUrl } }));
+    } catch {}
+  });
 }
