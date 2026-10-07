@@ -658,13 +658,19 @@ const ReelsScreen = () => {
               scrollSnapStop: "always",
             }}
           >
-            <ReelCard
-              reel={reel}
-              isActive={index === activeIndex}
-              isNear={index === activeIndex + 1}
-              muted={muted}
-              onToggleMute={() => setMuted((m) => !m)}
-            />
+            {/* Only mount cards near the visible one; mounting every reel made
+                opening the Reels tab slow on phones. */}
+            {Math.abs(index - activeIndex) <= 2 ? (
+              <ReelCard
+                reel={reel}
+                isActive={index === activeIndex}
+                isNear={index === activeIndex + 1}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            ) : (
+              <div className="h-full w-full bg-black" />
+            )}
           </div>
         ))}
 
