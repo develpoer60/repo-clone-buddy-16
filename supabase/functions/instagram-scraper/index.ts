@@ -1272,20 +1272,71 @@ async function alphaScrape(username: string) {
 interface CacheRec { at: number; payload: any }
 const CACHE = new Map<string, CacheRec>();
 
-async function buildForUsername(username: string, pages = 4) {
-  const requestedItemCount = 350;
-  paginationDeadline = Date.now() + PAGINATION_BUDGET_MS;
+// ---- persistent cache (database) -------------------------------------------
+// The in-memory cache only lives inside one isolate for 60s, so almost every
+// app open paid a full 40s+ provider round-trip. Store finished payloads in the
+// database and serve them instantly (stale-while-revalidate).
+const DB_FRESH_MS = 10 * 60 * 1000;
+const DB_STALE_MS = 6 * 60 * 60 * 1000;
+const REFRESHING = new Set<string>();
+
+async function dbCacheGet(key: string): Promise<CacheRec | null> {
+  if (!SUPABASE_URL_ENV || !SUPABASE_SRK) return null;
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL_ENV}/rest/v1/ig_scrape_cache?cache_key=eq.${encodeURIComponent(key)}&select=payload,updated_at&limit=1`,
+      {
+        headers: { apikey: SUPABASE_SRK, Authorization: `Bearer ${SUPABASE_SRK}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(2500),
+      },
+    );
+    if (!r.ok) return null;
+    const rows = await r.json();
+    const row = rows?.[0];
+    if (!row?.payload) return null;
+    return { at: new Date(row.updated_at).getTime(), payload: row.payload };
+  } catch {
+    return null;
+  }
+}
+
+async function dbCacheSet(key: string, payload: unknown) {
+  if (!SUPABASE_URL_ENV || !SUPABASE_SRK) return;
+  try {
+    await fetch(`${SUPABASE_URL_ENV}/rest/v1/ig_scrape_cache?on_conflict=cache_key`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_SRK,
+        Authorization: `Bearer ${SUPABASE_SRK}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({ cache_key: key, payload, updated_at: new Date().toISOString() }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (_) { /* cache is best-effort */ }
+}
+
+const withTimeout = <T,>(p: Promise<T>, ms: number, label: string): Promise<T> =>
+  Promise.race([
+    p,
+    new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${label}_timeout`)), ms)),
+  ]);
+
+async function buildForUsername(username: string, pages = 4, lite = false) {
+  const requestedItemCount = lite ? 24 : 350;
+  if (!lite) paginationDeadline = Date.now() + PAGINATION_BUDGET_MS;
   // Start every real provider together. Keep a settled handler attached from
   // the beginning so a quick Alpha response cannot leave rejected fallback
   // promises unhandled in the edge runtime.
   const fastFallbacks = [
-    wigScrape(username).then((data) => {
+    withTimeout(wigScrape(username), lite ? 15_000 : 120_000, "wig").then((data) => {
       if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
         throw new Error("wig_no_media");
       }
       return { source: "wig", data, highlights: [], reelsHasMore: false, reelsCursor: "" };
     }),
-    clipsSaverScrape(username, pages).then((data) => {
+    withTimeout(clipsSaverScrape(username, pages), lite ? 18_000 : 140_000, "clips").then((data) => {
       if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
         throw new Error("clipssaver_no_media");
       }
@@ -1297,17 +1348,17 @@ async function buildForUsername(username: string, pages = 4) {
   ];
   // Start enrichers at the same time instead of waiting for Zyla and only then
   // starting Alpha. This removes a full provider timeout from failed clones.
-  const zylaPromise = zylaScrape(username, 4).catch((e) => {
+  const zylaPromise = lite ? Promise.resolve(null) : zylaScrape(username, 4).catch((e) => {
     console.warn(JSON.stringify({ event: "zyla_build_failed", username, err: (e as Error).message }));
     return null;
   });
-  const alphaPromise = alphaScrape(username).catch((e) => {
+  const alphaPromise = lite ? Promise.resolve(null) : alphaScrape(username).catch((e) => {
     console.warn(JSON.stringify({ event: "alpha_build_failed", username, err: (e as Error).message }));
     return null;
   });
   // Paginated public feed fills the grid up to 350 real posts (other providers
   // only return ~12 items).
-  const publicPromise = instagramPublicScrape(username, requestedItemCount).catch(() => null);
+  const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
   const [fallbackResults, zylaData, alphaData, publicData] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
@@ -1378,7 +1429,7 @@ async function buildForUsername(username: string, pages = 4) {
       const s = statMap.get(String(x.code));
       return !s || (x.isVideo && !x.views && !s.views) || (!x.likes && !s.likes);
     });
-    if (needsPublic) {
+    if (needsPublic && !lite) {
       const pub = publicData || (pastDeadline() ? null : await instagramPublicScrape(username, 24)).catch(() => null);
       collect((pub?.items || []) as any[]);
     }
@@ -1648,26 +1699,61 @@ Deno.serve(async (req) => {
   }
 
   // ---- cache lookup ----
-  const cached = CACHE.get(raw);
-  if (cached && !body.force && Date.now() - cached.at < CACHE_TTL_MS) {
-    const ageSec = Math.round((Date.now() - cached.at) / 1000);
-    return json(cached.payload, 200, {
-      "x-trace-id": traceId,
-      "x-cache": "HIT",
-      "x-cache-age": String(ageSec),
-      "x-duration-ms": String(Date.now() - startedAt),
-    });
+  // pages <= 1 is the lightweight request used by the Home feed, stories and
+  // the first quick step of a clone: profile + newest posts in a few seconds.
+  const lite = Number(body.pages || 0) === 1;
+  const fullKey = `${raw}:full`;
+  const liteKey = `${raw}:lite`;
+  const myKey = lite ? liteKey : fullKey;
+  const hdr = (cache: string, at?: number) => ({
+    "x-trace-id": traceId,
+    "x-cache": cache,
+    ...(at ? { "x-cache-age": String(Math.round((Date.now() - at) / 1000)) } : {}),
+    "x-duration-ms": String(Date.now() - startedAt),
+  });
+
+  const runBuild = async () => {
+    const payload = await buildForUsername(raw, pages, lite);
+    if (payload) {
+      CACHE.set(myKey, { at: Date.now(), payload });
+      if (CACHE.size > 500) {
+        const oldestKey = [...CACHE.entries()].sort((a, b) => a[1].at - b[1].at)[0]?.[0];
+        if (oldestKey) CACHE.delete(oldestKey);
+      }
+      await dbCacheSet(myKey, payload);
+    }
+    return payload;
+  };
+
+  if (!body.force) {
+    const mem = CACHE.get(myKey) || (lite ? CACHE.get(fullKey) : undefined);
+    if (mem && Date.now() - mem.at < CACHE_TTL_MS) return json(mem.payload, 200, hdr("HIT", mem.at));
+    // A full clone payload is a superset of the lite one, so either can serve lite.
+    const candidates = lite ? [await dbCacheGet(liteKey), await dbCacheGet(fullKey)] : [await dbCacheGet(fullKey)];
+    const db = candidates.filter(Boolean).sort((a, b) => b!.at - a!.at)[0] || null;
+    if (db && Date.now() - db.at < DB_STALE_MS) {
+      const age = Date.now() - db.at;
+      if (age >= DB_FRESH_MS && !REFRESHING.has(myKey)) {
+        REFRESHING.add(myKey);
+        const task = runBuild().catch(() => null).finally(() => REFRESHING.delete(myKey));
+        // @ts-ignore EdgeRuntime is a Supabase Deno global
+        if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(task);
+      }
+      return json(db.payload, 200, hdr(age < DB_FRESH_MS ? "HIT-DB" : "STALE", db.at));
+    }
   }
 
   // ---- notify admins about live search (fire-and-forget) ----
-  broadcastSearchToAdmins(raw, traceId, {
-    label: auth.label,
-    keyMasked: auth.keyMasked,
-  });
+  if (!lite) {
+    broadcastSearchToAdmins(raw, traceId, {
+      label: auth.label,
+      keyMasked: auth.keyMasked,
+    });
+  }
 
   // ---- build payload ----
   try {
-    const payload = await buildForUsername(raw, pages);
+    const payload = await runBuild();
 
     if (!payload) {
       return json(
@@ -1676,17 +1762,7 @@ Deno.serve(async (req) => {
         { "x-trace-id": traceId },
       );
     }
-    CACHE.set(raw, { at: Date.now(), payload });
-    // bound memory
-    if (CACHE.size > 500) {
-      const oldestKey = [...CACHE.entries()].sort((a, b) => a[1].at - b[1].at)[0]?.[0];
-      if (oldestKey) CACHE.delete(oldestKey);
-    }
-    return json(payload, 200, {
-      "x-trace-id": traceId,
-      "x-cache": "MISS",
-      "x-duration-ms": String(Date.now() - startedAt),
-    });
+    return json(payload, 200, hdr("MISS"));
   } catch (e) {
     console.error(JSON.stringify({
       t: new Date().toISOString(), level: "error", trace: traceId,
