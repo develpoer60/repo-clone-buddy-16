@@ -27,7 +27,7 @@ export const DISCOVER_USERNAMES = [
 // Cached records contain short-lived signed CDN URLs. Keeping this cache for a
 // year made story/profile images permanently broken after the signatures
 // expired. The version bump immediately drops those stale records on devices.
-const CACHE_KEY = "discover_feed_v5_celebs";
+const CACHE_KEY = "discover_feed_v6_celebs";
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
 export interface DiscoverProfile {
@@ -133,7 +133,7 @@ function extractAccount(
     isVerified: !!p.isVerified,
   };
 
-  (d.posts ?? []).forEach((m: any, idx: number) => {
+  (d.posts ?? []).slice(0, 8).forEach((m: any, idx: number) => {
     const thumb = proxyIgImage(m.thumbnail) || m.thumbnail;
     if (!thumb) return;
     const likes = Math.max(0, Number(m.likes) || 0);
@@ -156,7 +156,7 @@ function extractAccount(
     });
   });
 
-  (d.reels ?? []).forEach((m: any, idx: number) => {
+  (d.reels ?? []).slice(0, 8).forEach((m: any, idx: number) => {
     const videoUrl = m.videoUrl || "";
     if (!videoUrl) return;
     const thumb = proxyIgImage(m.thumbnail) || m.thumbnail || "";

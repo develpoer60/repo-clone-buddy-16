@@ -1729,7 +1729,12 @@ Deno.serve(async (req) => {
 
   if (!body.force) {
     const mem = CACHE.get(myKey) || (lite ? CACHE.get(fullKey) : undefined);
-    if (mem && Date.now() - mem.at < CACHE_TTL_MS) return json(mem.payload, 200, hdr("HIT", mem.at));
+    if (mem && Date.now() - mem.at < CACHE_TTL_MS) {
+      const out = lite
+        ? { ...mem.payload, reels: (mem.payload.reels || []).slice(0, 15), posts: (mem.payload.posts || []).slice(0, 15) }
+        : mem.payload;
+      return json(out, 200, hdr("HIT", mem.at));
+    }
     // A full clone payload is a superset of the lite one, so either can serve lite.
     const candidates = lite ? await Promise.all([dbCacheGet(liteKey), dbCacheGet(fullKey)]) : [await dbCacheGet(fullKey)];
     const db = candidates.filter(Boolean).sort((a, b) => b!.at - a!.at)[0] || null;
@@ -1741,7 +1746,12 @@ Deno.serve(async (req) => {
         // @ts-ignore EdgeRuntime is a Supabase Deno global
         if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(task);
       }
-      return json(db.payload, 200, hdr(age < DB_FRESH_MS ? "HIT-DB" : "STALE", db.at));
+      // Quick requests only need the newest posts; trim a full clone payload
+      // so the Home feed downloads kilobytes instead of megabytes.
+      const out = lite
+        ? { ...db.payload, reels: (db.payload.reels || []).slice(0, 15), posts: (db.payload.posts || []).slice(0, 15) }
+        : db.payload;
+      return json(out, 200, hdr(age < DB_FRESH_MS ? "HIT-DB" : "STALE", db.at));
     }
   }
 
