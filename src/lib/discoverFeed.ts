@@ -222,9 +222,9 @@ async function fetchDiscoverData(
   // posts quickly, the rest trickle in slowly so a user-initiated clone always
   // has free sockets (that was the main cause of slow account cloning).
   const HEAD = 6;
-  await mapLimit(DISCOVER_USERNAMES.slice(0, HEAD), 4, (u, i) => scrape(u, i));
+  await mapLimit(DISCOVER_USERNAMES.slice(0, HEAD), 6, (u, i) => scrape(u, i));
   pushSnapshot(true);
-  await mapLimit(DISCOVER_USERNAMES.slice(HEAD), 2, (u, i) => scrape(u, i + HEAD));
+  await mapLimit(DISCOVER_USERNAMES.slice(HEAD), 3, (u, i) => scrape(u, i + HEAD));
 
   return { fetchedAt: Date.now(), posts, reels };
 }
