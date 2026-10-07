@@ -116,7 +116,7 @@ export async function cloneInstagramAccount(
       ])
     : { kind: "full", data: await fullPromise };
 
-  if (first.kind === "quick" && first.data?.profile?.username && ((first.data.reels?.length || 0) + (first.data.posts?.length || 0) > 0 || !first.data.profile.postsCount)) {
+  if (first.kind === "quick" && first.data?.profile?.username && Number(first.data.profile.followers) > 0 && ((first.data.reels?.length || 0) + (first.data.posts?.length || 0) > 0 || !first.data.profile.postsCount)) {
     applyCloneData(first.data, cloneToken);
     // Full list continues in the background and replaces the quick preview.
     fullPromise

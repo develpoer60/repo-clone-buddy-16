@@ -1336,7 +1336,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       }
       return { source: "wig", data, highlights: [], reelsHasMore: false, reelsCursor: "" };
     }),
-    withTimeout(clipsSaverScrape(username, pages), lite ? 18_000 : 140_000, "clips").then((data) => {
+    withTimeout(clipsSaverScrape(username, pages), lite ? 30_000 : 140_000, "clips").then((data) => {
       if (!data || (data.items.length === 0 && Number(data.profile?.postsCount || 0) > 0)) {
         throw new Error("clipssaver_no_media");
       }
@@ -1729,7 +1729,7 @@ Deno.serve(async (req) => {
     const mem = CACHE.get(myKey) || (lite ? CACHE.get(fullKey) : undefined);
     if (mem && Date.now() - mem.at < CACHE_TTL_MS) return json(mem.payload, 200, hdr("HIT", mem.at));
     // A full clone payload is a superset of the lite one, so either can serve lite.
-    const candidates = lite ? [await dbCacheGet(liteKey), await dbCacheGet(fullKey)] : [await dbCacheGet(fullKey)];
+    const candidates = lite ? await Promise.all([dbCacheGet(liteKey), dbCacheGet(fullKey)]) : [await dbCacheGet(fullKey)];
     const db = candidates.filter(Boolean).sort((a, b) => b!.at - a!.at)[0] || null;
     if (db && Date.now() - db.at < DB_STALE_MS) {
       const age = Date.now() - db.at;
