@@ -1078,6 +1078,9 @@ const ReelInsightsScreen = () => {
               <Info size={14} className="text-muted-foreground" />
             </div>
             <p className="text-[12px] text-muted-foreground mb-3">Rates are listed in order of importance to reach.</p>
+            {impactsImageUrl ? (
+              <img src={impactsImageUrl} alt="What impacts your views" className="w-full h-auto object-contain rounded-lg" />
+            ) : (
             <div className="space-y-1">
               {[
                 { icon: Clock, label: "Skip rate", pct: editSkipRate, comparison: editSkipRate <= editTypicalSkipRate ? "Lower" : "Higher", onEdit: () => setEditModal({ label: "Skip rate %", value: String(editSkipRate), onSave: (v) => setEditSkipRate(Math.min(100, Math.max(0, v))) }) },
