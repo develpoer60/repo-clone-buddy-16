@@ -1069,7 +1069,7 @@ const ReelInsightsScreen = () => {
           )}
 
           {/* What impacts your views */}
-          <div className="px-4 pt-14 pb-2">
+          <div className="px-4 pt-[42px] pb-2">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-[16px] font-bold text-foreground">What impacts your views</h3>
               <Info size={14} className="text-muted-foreground" />
