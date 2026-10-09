@@ -188,6 +188,7 @@ const ReelInsightsScreen = () => {
   const [postVideoUrl, setPostVideoUrl] = useState(post?.videoUrl || "");
   const [postCaption, setPostCaption] = useState(post?.caption || "❤️🤍...");
   const [retentionImageUrl, setRetentionImageUrl] = useState<string>((post as any)?.retentionImage || '');
+  const [viewsGraphImageUrl, setViewsGraphImageUrl] = useState<string>((post as any)?.viewsGraphImage || '');
   const [sourcesImageUrl, setSourcesImageUrl] = useState<string>((post as any)?.sourcesImage || '');
   const [actionsImageUrl, setActionsImageUrl] = useState<string>((post as any)?.actionsImage || '');
   const [interactionsImageUrl, setInteractionsImageUrl] = useState<string>((post as any)?.interactionsImage || '');
@@ -382,6 +383,7 @@ const ReelInsightsScreen = () => {
       videoUrl: postVideoUrl,
       caption: postCaption,
       retentionImage: retentionImageUrl,
+      viewsGraphImage: viewsGraphImageUrl,
       sourcesImage: sourcesImageUrl,
       actionsImage: actionsImageUrl,
       interactionsImage: interactionsImageUrl,
@@ -407,7 +409,7 @@ const ReelInsightsScreen = () => {
     customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
-    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, impactsImageUrl,
+    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, viewsGraphImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, impactsImageUrl,
     account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
@@ -617,6 +619,7 @@ const ReelInsightsScreen = () => {
     (reel as any).profileVisits = editProfileVisits;
     (reel as any).audienceText = editAudienceText;
     (reel as any).retentionImage = retentionImageUrl;
+    (reel as any).viewsGraphImage = viewsGraphImageUrl;
     (reel as any).sourcesImage = sourcesImageUrl;
     (reel as any).actionsImage = actionsImageUrl;
     (reel as any).interactionsImage = interactionsImageUrl;
@@ -651,7 +654,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, viewsGraphImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Graph saves must also update the reel payload synchronously. The override
   // store is the primary source, but ReelDetail/Profile refresh their own reel
@@ -971,6 +974,10 @@ const ReelInsightsScreen = () => {
                 ))}
               </div>
 
+              {viewsGraphImageUrl ? (
+                <img src={viewsGraphImageUrl} alt="Views over time" className="w-full h-auto object-contain rounded-lg" />
+              ) : (
+              <>
               {/* Keep a dedicated tap target above Recharts. Its SVG touch
                   handlers can otherwise swallow taps on some mobile WebViews. */}
               <div
@@ -1068,6 +1075,29 @@ const ReelInsightsScreen = () => {
                   <span className="text-[12px] text-foreground">Your typical reel</span>
                 </div>
               </div>
+              </>
+              )}
+              {isEditMode && (
+                <div className="flex items-center gap-3 mt-2 justify-end">
+                  {viewsGraphImageUrl && (
+                    <button onClick={() => { setViewsGraphImageUrl(''); saveToSupabase({ viewsGraphImage: '' }); }} className="text-[11px] font-bold text-red-500">Remove Image</button>
+                  )}
+                  <label className="text-[11px] text-[hsl(var(--ig-blue))] font-bold flex items-center gap-1 cursor-pointer active:opacity-60">
+                    <Plus size={12} /> Upload Image
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const tid = toast.loading("Uploading graph...");
+                      try {
+                        const url = await uploadToCloudinary(file);
+                        setViewsGraphImageUrl(url);
+                        saveToSupabase({ viewsGraphImage: url });
+                        toast.success("Graph updated!", { id: tid });
+                      } catch (err) { toast.error("Upload failed", { id: tid }); }
+                    }} />
+                  </label>
+                </div>
+              )}
             </div>
           )}
 
