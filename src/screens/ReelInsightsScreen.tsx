@@ -1127,7 +1127,7 @@ const ReelInsightsScreen = () => {
             {/* Retention graph */}
             <div className="relative select-none -mx-2">
               {retentionImageUrl ? (
-                <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg shadow-sm" />
+                <img src={retentionImageUrl} alt="Retention graph" className="w-full h-auto object-contain rounded-lg" />
               ) : (
                 <div data-no-longpress className="h-[124px] relative [&_.recharts-wrapper]:pointer-events-none">
                   <button
