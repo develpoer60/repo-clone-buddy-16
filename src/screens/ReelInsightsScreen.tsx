@@ -191,6 +191,7 @@ const ReelInsightsScreen = () => {
   const [sourcesImageUrl, setSourcesImageUrl] = useState<string>((post as any)?.sourcesImage || '');
   const [actionsImageUrl, setActionsImageUrl] = useState<string>((post as any)?.actionsImage || '');
   const [interactionsImageUrl, setInteractionsImageUrl] = useState<string>((post as any)?.interactionsImage || '');
+  const [impactsImageUrl, setImpactsImageUrl] = useState<string>((post as any)?.impactsImage || '');
   const [sourcesImageSaving, setSourcesImageSaving] = useState(false);
   const [actionsImageSaving, setActionsImageSaving] = useState(false);
   const [interactionsImageSaving, setInteractionsImageSaving] = useState(false);
@@ -384,6 +385,7 @@ const ReelInsightsScreen = () => {
       sourcesImage: sourcesImageUrl,
       actionsImage: actionsImageUrl,
       interactionsImage: interactionsImageUrl,
+      impactsImage: impactsImageUrl,
       ...overrides,
     };
     try {
@@ -405,7 +407,7 @@ const ReelInsightsScreen = () => {
     customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
-    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl,
+    editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, impactsImageUrl,
     account.profile.username, reelsAccountKey, reelsScope, postIndex, sourceId,
   ]);
 
@@ -618,6 +620,7 @@ const ReelInsightsScreen = () => {
     (reel as any).sourcesImage = sourcesImageUrl;
     (reel as any).actionsImage = actionsImageUrl;
     (reel as any).interactionsImage = interactionsImageUrl;
+    (reel as any).impactsImage = impactsImageUrl;
     // Save custom X-axis labels into viewsOverTime (first / middle / last)
     if (reel.insights.viewsOverTime && reel.insights.viewsOverTime.length >= 3) {
       const vot = reel.insights.viewsOverTime;
