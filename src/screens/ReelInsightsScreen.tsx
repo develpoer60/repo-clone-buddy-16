@@ -1108,6 +1108,28 @@ const ReelInsightsScreen = () => {
                 </div>
               ))}
             </div>
+            )}
+            {isEditMode && (
+              <div className="flex items-center gap-3 mt-2 justify-end">
+                {impactsImageUrl && (
+                  <button onClick={() => { setImpactsImageUrl(''); saveToSupabase({ impactsImage: '' }); }} className="text-[11px] font-bold text-red-500">Remove Image</button>
+                )}
+                <label className="text-[11px] text-[hsl(var(--ig-blue))] font-bold flex items-center gap-1 cursor-pointer active:opacity-60">
+                  <Plus size={12} /> Upload Image
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const tid = toast.loading("Uploading image...");
+                    try {
+                      const url = await uploadToCloudinary(file);
+                      setImpactsImageUrl(url);
+                      saveToSupabase({ impactsImage: url });
+                      toast.success("Image updated!", { id: tid });
+                    } catch (err) { toast.error("Upload failed", { id: tid }); }
+                  }} />
+                </label>
+              </div>
+            )}
           </div>
 
           {/* How long people watched your reel */}
