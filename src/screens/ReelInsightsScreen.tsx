@@ -949,9 +949,9 @@ const ReelInsightsScreen = () => {
 
           {/* Views over time graph (editable) */}
           {showGraph && (
-            <div className="px-4 pt-2 pb-1">
+            <div className="px-4 pt-7 pb-1">
               {/* All / Followers / Non-followers pills */}
-              <div className="flex gap-2 mb-1">
+              <div className="flex gap-2 mb-[60px]">
                 {(["All", "Followers", "Non-followers"] as const).map((opt) => (
                   <button
                     key={opt}
@@ -1069,7 +1069,7 @@ const ReelInsightsScreen = () => {
           )}
 
           {/* What impacts your views */}
-          <div className="px-4 pt-1 pb-2">
+          <div className="px-4 pt-14 pb-2">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-[16px] font-bold text-foreground">What impacts your views</h3>
               <Info size={14} className="text-muted-foreground" />
