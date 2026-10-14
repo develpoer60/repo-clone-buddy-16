@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     // used again only on the same licensed device.
     const { error } = await supabase
       .from("access_keys")
-      .update({ updated_at: new Date().toISOString() })
+      .update({ device_fingerprints: fps.filter((f) => f !== deviceFp), last_seen_at: null, updated_at: new Date().toISOString() })
       .eq("key", key);
 
     if (error) {

@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
           return new Response(JSON.stringify({
             valid: false,
             code: "device_limit",
-            error: `Device limit reached (${maxDevices}). Contact support.`,
+            error: `Ye key pehle se doosre device par login hai. Wahan se logout karo, phir yahan login karo.`,
           }), {
             status: 403,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ valid: true, label: row.label }), {
+    return new Response(JSON.stringify({ valid: true, label: row.label, expires_at: row.expires_at }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
