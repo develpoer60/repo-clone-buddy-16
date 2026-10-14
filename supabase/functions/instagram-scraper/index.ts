@@ -480,6 +480,27 @@ async function looterGet<T>(path: string): Promise<T | null> {
   }
 }
 
+async function looterProfileOnly(username: string) {
+  const info: any = await looterGet<any>(`/profile?username=${encodeURIComponent(username)}`);
+  console.log(JSON.stringify({ event: "looter_profile", username, ok: !!info, status: info?.status }));
+  if (!info || info.status === false) return null;
+  return {
+    items: [] as any[],
+    profile: {
+      username: firstString(info.username, username),
+      fullName: firstString(info.full_name),
+      bio: firstString(info.biography),
+      avatarUrl: firstString(info.profile_pic_url_hd, info.profile_pic_url),
+      isVerified: !!info.is_verified,
+      followers: firstNumber(info.edge_followed_by?.count, info.follower_count),
+      following: firstNumber(info.edge_follow?.count, info.following_count),
+      postsCount: firstNumber(info.edge_owner_to_timeline_media?.count, info.media_count),
+      category: firstString(info.category_name, info.business_category_name),
+      externalUrl: firstString(info.external_url),
+    },
+  };
+}
+
 async function looterScrape(username: string) {
   if (!LOOTER_KEY) return null;
   const info = await looterGet<any>(`/profile?username=${encodeURIComponent(username)}`);
@@ -1359,12 +1380,34 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   // Paginated public feed fills the grid up to 350 real posts (other providers
   // only return ~12 items).
   const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
-  const [fallbackResults, zylaData, alphaData, publicData] = await Promise.all([
+  // RapidAPI Looter gives real followers/following/avatar; run it in quick mode too.
+  const looterPromise = withTimeout(looterProfileOnly(username), 20_000, "looter").catch((e) => {
+    console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
+    return null;
+  });
+  const [fallbackResults, zylaData, alphaData, publicData, looterData] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
     publicPromise,
+    looterPromise,
   ]);
+  const fillProfile = (p: any) => {
+    const lp: any = looterData?.profile;
+    if (!lp) return p;
+    return {
+      ...p,
+      fullName: p.fullName && p.fullName !== username ? p.fullName : (lp.fullName || p.fullName),
+      bio: p.bio || lp.bio,
+      avatarUrl: p.avatarUrl || lp.avatarUrl,
+      isVerified: p.isVerified || lp.isVerified,
+      followers: p.followers || lp.followers,
+      following: p.following || lp.following,
+      postsCount: lp.postsCount || p.postsCount,
+      category: p.category || lp.category,
+      externalUrl: p.externalUrl || lp.externalUrl,
+    };
+  };
 
   // A first-success race previously returned WIG's six-item preview and threw
   // away the remaining real posts. Merge all successful providers by shortcode
@@ -1383,6 +1426,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     ...(clipsData?.items || []),
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
+    ...(((looterData as any)?.items || []) as any[]),
     ...(wigData?.items || []),
     ...(((publicData as any)?.items || []) as any[]),
   ]);
@@ -1474,7 +1518,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
 
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || allItems.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || allItems.length }),
       reels: allItems.filter((x: any) => !!x.isVideo),
       posts: allItems.filter((x: any) => !x.isVideo),
       highlights: successfulFallbacks.flatMap((result) => result.highlights || []),
@@ -1519,7 +1563,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     }
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || pub.items.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || pub.items.length }),
       reels: pub.items.filter((x) => x.isVideo),
       posts: pub.items.filter((x) => !x.isVideo),
       highlights: [] as Array<{ id: string; name: string; image: string }>,
