@@ -480,6 +480,27 @@ async function looterGet<T>(path: string): Promise<T | null> {
   }
 }
 
+async function looterProfileOnly(username: string) {
+  const info: any = await looterGet<any>(`/profile?username=${encodeURIComponent(username)}`);
+  console.log(JSON.stringify({ event: "looter_profile", username, ok: !!info, status: info?.status }));
+  if (!info || info.status === false) return null;
+  return {
+    items: [] as any[],
+    profile: {
+      username: firstString(info.username, username),
+      fullName: firstString(info.full_name),
+      bio: firstString(info.biography),
+      avatarUrl: firstString(info.profile_pic_url_hd, info.profile_pic_url),
+      isVerified: !!info.is_verified,
+      followers: firstNumber(info.edge_followed_by?.count, info.follower_count),
+      following: firstNumber(info.edge_follow?.count, info.following_count),
+      postsCount: firstNumber(info.edge_owner_to_timeline_media?.count, info.media_count),
+      category: firstString(info.category_name, info.business_category_name),
+      externalUrl: firstString(info.external_url),
+    },
+  };
+}
+
 async function looterScrape(username: string) {
   if (!LOOTER_KEY) return null;
   const info = await looterGet<any>(`/profile?username=${encodeURIComponent(username)}`);
@@ -1360,7 +1381,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   // only return ~12 items).
   const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
   // RapidAPI Looter gives real followers/following/avatar; run it in quick mode too.
-  const looterPromise = withTimeout(looterScrape(username), lite ? 15_000 : 30_000, "looter").catch((e) => {
+  const looterPromise = withTimeout(looterProfileOnly(username), 20_000, "looter").catch((e) => {
     console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
     return null;
   });
