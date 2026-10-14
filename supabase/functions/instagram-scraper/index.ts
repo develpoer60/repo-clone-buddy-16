@@ -1359,12 +1359,34 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   // Paginated public feed fills the grid up to 350 real posts (other providers
   // only return ~12 items).
   const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
-  const [fallbackResults, zylaData, alphaData, publicData] = await Promise.all([
+  // RapidAPI Looter gives real followers/following/avatar; run it in quick mode too.
+  const looterPromise = withTimeout(looterScrape(username), lite ? 15_000 : 30_000, "looter").catch((e) => {
+    console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
+    return null;
+  });
+  const [fallbackResults, zylaData, alphaData, publicData, looterData] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
     publicPromise,
+    looterPromise,
   ]);
+  const fillProfile = (p: any) => {
+    const lp: any = looterData?.profile;
+    if (!lp) return p;
+    return {
+      ...p,
+      fullName: p.fullName && p.fullName !== username ? p.fullName : (lp.fullName || p.fullName),
+      bio: p.bio || lp.bio,
+      avatarUrl: p.avatarUrl || lp.avatarUrl,
+      isVerified: p.isVerified || lp.isVerified,
+      followers: p.followers || lp.followers,
+      following: p.following || lp.following,
+      postsCount: lp.postsCount || p.postsCount,
+      category: p.category || lp.category,
+      externalUrl: p.externalUrl || lp.externalUrl,
+    };
+  };
 
   // A first-success race previously returned WIG's six-item preview and threw
   // away the remaining real posts. Merge all successful providers by shortcode
