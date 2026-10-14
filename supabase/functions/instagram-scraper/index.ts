@@ -1405,6 +1405,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     ...(clipsData?.items || []),
     ...(zylaData?.items || []),
     ...(alphaData?.items || []),
+    ...(((looterData as any)?.items || []) as any[]),
     ...(wigData?.items || []),
     ...(((publicData as any)?.items || []) as any[]),
   ]);
@@ -1496,7 +1497,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
 
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || allItems.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || allItems.length }),
       reels: allItems.filter((x: any) => !!x.isVideo),
       posts: allItems.filter((x: any) => !x.isVideo),
       highlights: successfulFallbacks.flatMap((result) => result.highlights || []),
@@ -1541,7 +1542,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     }
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || pub.items.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || pub.items.length }),
       reels: pub.items.filter((x) => x.isVideo),
       posts: pub.items.filter((x) => !x.isVideo),
       highlights: [] as Array<{ id: string; name: string; image: string }>,
