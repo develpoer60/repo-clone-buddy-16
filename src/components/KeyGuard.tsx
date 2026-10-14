@@ -7,6 +7,7 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export default function KeyGuard({ children }: { children: React.ReactNode }) {
     const failCountRef = useRef(0);
     const lastCheckRef = useRef<number>(0);
+    const expiryTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
         let mounted = true;
@@ -48,6 +49,20 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
 
                 if (!mounted) return;
 
+                // Log out exactly when the key's validity period ends.
+                if (res.ok && data?.expires_at) {
+                    const ms = new Date(data.expires_at).getTime() - Date.now();
+                    if (expiryTimerRef.current) window.clearTimeout(expiryTimerRef.current);
+                    if (ms <= 0) {
+                        clearAuthSession();
+                        window.location.href = "/";
+                        return;
+                    }
+                    if (ms < 2 ** 31 - 1) {
+                        expiryTimerRef.current = window.setTimeout(() => checkKey(true), ms + 1000);
+                    }
+                }
+
                 if (!res.ok) {
                     // A device mismatch, rate limit, lookup failure, or temporary
                     // backend error must never destroy a paid user's session.
@@ -77,13 +92,14 @@ export default function KeyGuard({ children }: { children: React.ReactNode }) {
 
         // Re-check when tab becomes visible again (if it's been a while)
         const onVisible = () => {
-            if (document.visibilityState === "visible") checkKey(false);
+            if (document.visibilityState === "visible") checkKey(true);
         };
         document.addEventListener("visibilitychange", onVisible);
 
         return () => {
             mounted = false;
             clearInterval(interval);
+            if (expiryTimerRef.current) window.clearTimeout(expiryTimerRef.current);
             document.removeEventListener("visibilitychange", onVisible);
         };
     }, []); // No dependencies — stable interval
