@@ -115,10 +115,23 @@ Deno.serve(async (req) => {
     // Device fingerprint check
     const fingerprints: string[] = Array.isArray(row.device_fingerprints) ? row.device_fingerprints : [];
     const nowIso = new Date().toISOString();
-    const maxDevices = row.max_devices || 1;
+    let maxDevices = row.max_devices || 1;
 
     if (!fingerprints.includes(normalizedFp)) {
       if (fingerprints.length >= maxDevices) {
+        // Migrated multi-device plans: the old system knows how many devices
+        // the original plan allowed. If it accepts this device, open a slot.
+        let legacyAllowed = false;
+        if (row.legacy) {
+          const lj = await legacyCheck(normalizedKey, normalizedFp);
+          console.log("legacy device check", normalizedKey.slice(0, 4), lj.status);
+          if (lj.status === "valid") {
+            legacyAllowed = true;
+            maxDevices = Math.max(maxDevices + 1, lj.maxDevices || 0);
+            await supabase.from("access_keys").update({ max_devices: maxDevices }).eq("id", row.id);
+          }
+        }
+
         // A device fingerprint can change when the user clears browser data,
         // updates the OS/browser, or reinstalls the PWA. If no device has used
         // this key recently, treat the new fingerprint as the same user coming
@@ -127,20 +140,18 @@ Deno.serve(async (req) => {
         const staleMs = 6 * 60 * 60 * 1000;
         const isStale = !lastSeen || Date.now() - lastSeen > staleMs;
 
-        if (!isStale) {
-          return new Response(JSON.stringify({
+        if (!legacyAllowed && !isStale) {
+          return json({
             valid: false,
             code: "device_limit",
             error: `Ye key pehle se doosre device par login hai. Wahan se logout karo, phir yahan login karo.`,
-          }), {
-            status: 403,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
+          }, 403);
         }
 
         // Rotate the oldest slot onto this device.
-        fingerprints.shift();
+        if (!legacyAllowed) fingerprints.shift();
       }
+
 
       fingerprints.push(normalizedFp);
       await supabase
