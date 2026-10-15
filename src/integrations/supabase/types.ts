@@ -24,6 +24,8 @@ export type Database = {
           key: string
           label: string | null
           last_seen_at: string | null
+          legacy: boolean
+          legacy_checked_at: string | null
           max_devices: number
           razorpay_payment_id: string | null
           telegram_chat_id: string | null
@@ -38,6 +40,8 @@ export type Database = {
           key: string
           label?: string | null
           last_seen_at?: string | null
+          legacy?: boolean
+          legacy_checked_at?: string | null
           max_devices?: number
           razorpay_payment_id?: string | null
           telegram_chat_id?: string | null
@@ -52,6 +56,8 @@ export type Database = {
           key?: string
           label?: string | null
           last_seen_at?: string | null
+          legacy?: boolean
+          legacy_checked_at?: string | null
           max_devices?: number
           razorpay_payment_id?: string | null
           telegram_chat_id?: string | null
