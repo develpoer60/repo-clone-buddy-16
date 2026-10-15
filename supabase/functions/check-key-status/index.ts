@@ -43,56 +43,74 @@ Deno.serve(async (req) => {
 
     const { data: row, error } = await supabase
       .from("access_keys")
-      .select("id, active, expires_at, device_fingerprints, max_devices, label, last_seen_at")
+      .select("id, active, expires_at, device_fingerprints, max_devices, label, last_seen_at, legacy, legacy_checked_at")
       .eq("key", normalizedKey)
       .maybeSingle();
 
     if (error || !row) {
-      // Migrate keys issued by the previous app backend: verify there, then import with the same expiry.
-      try {
-        const legacy = await fetch("https://phtlqnljsnwzzqcnmnoz.supabase.co/functions/v1/check-key-status", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: normalizedKey, deviceFingerprint: normalizedFp }),
+      // Migrate keys issued by the previous app backend. The old system stays
+      // the authority for the original plan's validity and device limit.
+      const lj = await legacyCheck(normalizedKey, normalizedFp);
+      console.log("legacy import check", normalizedKey.slice(0, 4), lj.status);
+      if (lj.status === "valid" || lj.status === "device_limit") {
+        const exp = lj.expiresAt;
+        const nowIso = new Date().toISOString();
+        await supabase.from("access_keys").insert({
+          key: normalizedKey,
+          label: lj.label || "Migrated",
+          active: true,
+          expires_at: exp,
+          max_devices: Math.max(1, lj.maxDevices || 1),
+          device_fingerprints: [normalizedFp],
+          last_seen_at: nowIso,
+          legacy: true,
+          legacy_checked_at: nowIso,
         });
-        const lj = await legacy.json().catch(() => ({}));
-        if (legacy.ok && lj?.valid) {
-          const exp = lj.expires_at ?? lj.expiresAt ?? null;
-          await supabase.from("access_keys").insert({
-            key: normalizedKey,
-            label: lj.label || "Migrated",
-            active: true,
-            expires_at: exp,
-            max_devices: 1,
-            device_fingerprints: [normalizedFp],
-            last_seen_at: new Date().toISOString(),
-          });
-          return new Response(JSON.stringify({ valid: true, label: lj.label || "Migrated", expires_at: exp }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-      } catch (e) {
-        console.error("legacy key check failed", e);
+        return json({ valid: true, label: lj.label || "Migrated", expires_at: exp });
       }
-      return new Response(JSON.stringify({ valid: false, code: "invalid_key", error: "Invalid access key." }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      if (lj.status === "expired") return json({ valid: false, code: "expired", error: "This key has expired." }, 403);
+      if (lj.status === "deactivated") return json({ valid: false, code: "deactivated", error: "This key has been deactivated." }, 403);
+      return json({ valid: false, code: "invalid_key", error: "Invalid access key." }, 404);
     }
 
     if (!row.active) {
-      return new Response(JSON.stringify({ valid: false, code: "deactivated", error: "This key has been deactivated." }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ valid: false, code: "deactivated", error: "This key has been deactivated." }, 403);
     }
 
     if (row.expires_at && new Date(row.expires_at) < new Date()) {
-      return new Response(JSON.stringify({ valid: false, code: "expired", error: "This key has expired." }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ valid: false, code: "expired", error: "This key has expired." }, 403);
     }
+
+    // Migrated keys: periodically re-ask the old system so the original
+    // plan's end date / revocation is enforced even without a stored expiry.
+    if (row.legacy) {
+      const lastChecked = row.legacy_checked_at ? new Date(row.legacy_checked_at).getTime() : 0;
+      if (Date.now() - lastChecked > 15 * 60 * 1000) {
+        const fps0: string[] = Array.isArray(row.device_fingerprints) ? row.device_fingerprints : [];
+        const lj = await legacyCheck(normalizedKey, fps0.includes(normalizedFp) ? normalizedFp : (fps0[0] || normalizedFp));
+        console.log("legacy recheck", normalizedKey.slice(0, 4), lj.status);
+        const nowIso = new Date().toISOString();
+        if (lj.status === "expired" || lj.status === "deactivated") {
+          await supabase.from("access_keys").update({
+            active: false, legacy_checked_at: nowIso, updated_at: nowIso,
+            expires_at: lj.status === "expired" ? (lj.expiresAt || nowIso) : row.expires_at,
+          }).eq("id", row.id);
+          return json({
+            valid: false,
+            code: lj.status,
+            error: lj.status === "expired" ? "This key has expired." : "This key has been deactivated.",
+          }, 403);
+        }
+        if (lj.status !== "unknown") {
+          const patch: Record<string, unknown> = { legacy_checked_at: nowIso };
+          if (lj.expiresAt && !row.expires_at) patch.expires_at = lj.expiresAt;
+          if (lj.maxDevices && lj.maxDevices > (row.max_devices || 1)) patch.max_devices = lj.maxDevices;
+          await supabase.from("access_keys").update(patch).eq("id", row.id);
+          if (patch.max_devices) row.max_devices = patch.max_devices as number;
+        }
+      }
+    }
+
 
     // Device fingerprint check
     const fingerprints: string[] = Array.isArray(row.device_fingerprints) ? row.device_fingerprints : [];
