@@ -48,6 +48,32 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (error || !row) {
+      // Migrate keys issued by the previous app backend: verify there, then import with the same expiry.
+      try {
+        const legacy = await fetch("https://phtlqnljsnwzzqcnmnoz.supabase.co/functions/v1/check-key-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: normalizedKey, deviceFingerprint: normalizedFp }),
+        });
+        const lj = await legacy.json().catch(() => ({}));
+        if (legacy.ok && lj?.valid) {
+          const exp = lj.expires_at ?? lj.expiresAt ?? null;
+          await supabase.from("access_keys").insert({
+            key: normalizedKey,
+            label: lj.label || "Migrated",
+            active: true,
+            expires_at: exp,
+            max_devices: 1,
+            device_fingerprints: [normalizedFp],
+            last_seen_at: new Date().toISOString(),
+          });
+          return new Response(JSON.stringify({ valid: true, label: lj.label || "Migrated", expires_at: exp }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      } catch (e) {
+        console.error("legacy key check failed", e);
+      }
       return new Response(JSON.stringify({ valid: false, code: "invalid_key", error: "Invalid access key." }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
