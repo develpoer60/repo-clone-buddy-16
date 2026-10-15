@@ -6,6 +6,50 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+type LegacyResult = {
+  status: "valid" | "device_limit" | "expired" | "deactivated" | "invalid" | "unknown";
+  label?: string;
+  expiresAt: string | null;
+  maxDevices?: number;
+};
+
+// Previous app backend that issued the older paid keys.
+const LEGACY_URL = "https://phtlqnljsnwzzqcnmnoz.supabase.co/functions/v1/check-key-status";
+
+async function legacyCheck(key: string, fp: string): Promise<LegacyResult> {
+  try {
+    const res = await fetch(LEGACY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, deviceFingerprint: fp }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const lj = await res.json().catch(() => ({} as any));
+    const expiresAt = lj?.expires_at ?? lj?.expiresAt ?? null;
+    const maxRaw = Number(lj?.max_devices ?? lj?.maxDevices ?? 0);
+    const maxDevices = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(maxRaw, 20) : undefined;
+    const base = { label: lj?.label, expiresAt, maxDevices };
+    if (res.ok && lj?.valid === true) return { status: "valid", ...base };
+    const code = String(lj?.code || "").toLowerCase();
+    const msg = String(lj?.error || "").toLowerCase();
+    if (code === "device_limit" || /device/.test(msg)) return { status: "device_limit", ...base };
+    if (code === "expired" || /expired/.test(msg)) return { status: "expired", ...base };
+    if (code === "deactivated" || /deactivat|revok/.test(msg)) return { status: "deactivated", ...base };
+    if (code === "invalid_key" || res.status === 404 && /invalid/.test(msg)) return { status: "invalid", ...base };
+    return { status: "unknown", expiresAt: null };
+  } catch {
+    return { status: "unknown", expiresAt: null };
+  }
+}
+
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
