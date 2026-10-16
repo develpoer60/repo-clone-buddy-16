@@ -665,7 +665,7 @@ async function igHtmlProfile(username: string) {
       following: counts ? parseShortCount(counts[2]) : 0,
       postsCount: counts ? parseShortCount(counts[3]) : 0,
     };
-    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl }));
+    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl, desc: counts ? undefined : desc.slice(0, 160), len: html.length }));
     if (!counts && !profile.avatarUrl) return null;
     return profile;
   } catch (e) {
