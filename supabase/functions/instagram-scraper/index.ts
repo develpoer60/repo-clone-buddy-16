@@ -1460,14 +1460,21 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   });
   // Free public-page fallback for when Looter is out of quota or down.
   const htmlPromise = igHtmlProfile(username).catch(() => null);
-  const [fallbackResults, zylaData, alphaData, publicData, looterData, htmlProfile] = await Promise.all([
+  // The public feed still works from the backend and carries the owner's photo.
+  const feedAvatarPromise = igPublicFeedPage(username).then((page) => {
+    const u = page?.items?.[0]?.user;
+    return String(u?.hd_profile_pic_url_info?.url || u?.profile_pic_url || "");
+  }).catch(() => "");
+  const [fallbackResults, zylaData, alphaData, publicData, looterData, htmlProfile, feedAvatar] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
     publicPromise,
     looterPromise,
     htmlPromise,
+    feedAvatarPromise,
   ]);
+  const realAvatar = (v: any) => (v && !/static\.cdninstagram\.com\/rsrc/.test(String(v)) ? String(v) : "");
   const fillProfile = (p: any) => {
     const lp: any = looterData?.profile || {};
     const hp: any = htmlProfile || {};
@@ -1477,7 +1484,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       fullName: realName(lp.fullName) || realName(p.fullName) || realName(hp.fullName) || p.fullName || username,
       bio: lp.bio || p.bio || "",
       // Exact source first, then whatever provider gave media, then public page.
-      avatarUrl: lp.avatarUrl || p.avatarUrl || hp.avatarUrl || "",
+      avatarUrl: realAvatar(lp.avatarUrl) || realAvatar(p.avatarUrl) || realAvatar(feedAvatar) || realAvatar(hp.avatarUrl) || "",
       isVerified: !!(lp.isVerified || p.isVerified),
       followers: lp.followers || p.followers || hp.followers || 0,
       following: lp.following || p.following || hp.following || 0,
