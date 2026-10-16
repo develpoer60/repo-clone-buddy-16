@@ -658,8 +658,8 @@ async function igHtmlProfile(username: string) {
     const counts = decodeHtml(desc).match(countRe) || decodeHtml(html).match(countRe);
     // Some page variants embed exact numbers in JSON; prefer those when present.
     const exactNum = (re: RegExp) => { const m = html.match(re); return m ? Number(m[1]) : 0; };
-    const exactFollowers = exactNum(/"edge_followed_by":\{"count":(\d+)\}/) || exactNum(/"follower_count":(\d+)/);
-    const exactFollowing = exactNum(/"edge_follow":\{"count":(\d+)\}/) || exactNum(/"following_count":(\d+)/);
+    const exactFollowers = exactNum(/"edge_followed_by":\{"count":(\d+)\}/);
+    const exactFollowing = exactNum(/"edge_follow":\{"count":(\d+)\}/);
     const title = meta("og:title");
     const fullName = (title.match(/^(.*?)\s*\(@/) || [])[1] || "";
     const profile = {
