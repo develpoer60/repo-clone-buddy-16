@@ -1435,32 +1435,37 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   // Paginated public feed fills the grid up to 350 real posts (other providers
   // only return ~12 items).
   const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
-  // RapidAPI Looter gives real followers/following/avatar; run it in quick mode too.
+  // RapidAPI Looter gives exact followers/following/avatar; run it in quick mode too.
   const looterPromise = withTimeout(looterProfileOnly(username), 20_000, "looter").catch((e) => {
     console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
     return null;
   });
-  const [fallbackResults, zylaData, alphaData, publicData, looterData] = await Promise.all([
+  // Free public-page fallback for when Looter is out of quota or down.
+  const htmlPromise = igHtmlProfile(username).catch(() => null);
+  const [fallbackResults, zylaData, alphaData, publicData, looterData, htmlProfile] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
     publicPromise,
     looterPromise,
+    htmlPromise,
   ]);
   const fillProfile = (p: any) => {
-    const lp: any = looterData?.profile;
-    if (!lp) return p;
+    const lp: any = looterData?.profile || {};
+    const hp: any = htmlProfile || {};
+    const realName = (v: any) => (v && v !== username ? v : "");
     return {
       ...p,
-      fullName: p.fullName && p.fullName !== username ? p.fullName : (lp.fullName || p.fullName),
-      bio: p.bio || lp.bio,
-      avatarUrl: p.avatarUrl || lp.avatarUrl,
-      isVerified: p.isVerified || lp.isVerified,
-      followers: p.followers || lp.followers,
-      following: p.following || lp.following,
-      postsCount: lp.postsCount || p.postsCount,
-      category: p.category || lp.category,
-      externalUrl: p.externalUrl || lp.externalUrl,
+      fullName: realName(lp.fullName) || realName(p.fullName) || realName(hp.fullName) || p.fullName || username,
+      bio: lp.bio || p.bio || "",
+      // Exact source first, then whatever provider gave media, then public page.
+      avatarUrl: lp.avatarUrl || p.avatarUrl || hp.avatarUrl || "",
+      isVerified: !!(lp.isVerified || p.isVerified),
+      followers: lp.followers || p.followers || hp.followers || 0,
+      following: lp.following || p.following || hp.following || 0,
+      postsCount: lp.postsCount || hp.postsCount || p.postsCount || 0,
+      category: p.category || lp.category || "",
+      externalUrl: p.externalUrl || lp.externalUrl || "",
     };
   };
 
