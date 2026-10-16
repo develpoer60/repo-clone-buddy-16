@@ -66,7 +66,7 @@ const USERNAME_KEY = "ig_connected_username";
 // Bump whenever media caching rules change. Instagram/CDN media URLs are signed
 // and commonly expire within a few hours, so an old cached payload can retain
 // correct profile text while every avatar/thumbnail is already unusable.
-const CACHE_PREFIX = "ig_cache_v25";
+const CACHE_PREFIX = "ig_cache_v26";
 const CACHE_SOFT_TTL_MS = 30 * 60 * 1000; // refresh signed URLs after 30 minutes
 const CACHE_HARD_TTL_MS = 2 * 60 * 60 * 1000; // never reuse expired media all day
 // Edge fn details call ≈ up to 65s; allow margin so client doesn't abort first.

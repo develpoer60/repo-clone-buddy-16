@@ -619,6 +619,69 @@ async function igPublicUser(username: string) {
   }
 }
 
+// ---- Instagram public profile page (free, no key) -------------------------
+// web_profile_info is broken upstream, but the public profile page still
+// carries followers/following/posts and the avatar in its share tags. Counts
+// are the same short form Instagram shows (e.g. 207K, 4,143).
+const decodeHtml = (s: string) =>
+  s.replace(/&amp;/g, "&").replace(/&#064;/g, "@").replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)));
+
+const parseShortCount = (raw: string): number => {
+  const m = raw.trim().replace(/,/g, "").match(/^([\d.]+)\s*([KMB])?$/i);
+  if (!m) return 0;
+  const mult = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || "").toUpperCase() as "K" | "M" | "B"] || 1;
+  return Math.round(Number(m[1]) * mult);
+};
+
+async function igHtmlProfile(username: string) {
+  try {
+    const r = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+      headers: {
+        "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_html_non_ok", username, status: r.status }));
+      return null;
+    }
+    const html = await r.text();
+    const meta = (prop: string) => {
+      const m = html.match(new RegExp(`<meta[^>]+property="${prop}"[^>]+content="([^"]*)"`, "i"));
+      return m ? decodeHtml(m[1]) : "";
+    };
+    const desc = meta("og:description") || (html.match(/<meta[^>]+name="description"[^>]+content="([^"]*)"/i)?.[1] ?? "");
+    const countRe = /([\d.,]+[KMB]?)\s+Followers?,\s*([\d.,]+[KMB]?)\s+Following,\s*([\d.,]+[KMB]?)\s+Posts?/i;
+    const counts = decodeHtml(desc).match(countRe) || decodeHtml(html).match(countRe);
+    // Some page variants embed exact numbers in JSON; prefer those when present.
+    const exactNum = (re: RegExp) => { const m = html.match(re); return m ? Number(m[1]) : 0; };
+    const exactFollowers = exactNum(/"edge_followed_by":\{"count":(\d+)\}/);
+    const exactFollowing = exactNum(/"edge_follow":\{"count":(\d+)\}/);
+    const title = meta("og:title");
+    // When Instagram serves its login wall instead of the profile, the share
+    // image is the generic Instagram logo; never use that as the avatar.
+    const isRealProfilePage = new RegExp(`\\(@${username.replace(/\./g, "\\.")}\\)`, "i").test(title);
+    const fullName = (title.match(/^(.*?)\s*\(@/) || [])[1] || "";
+    const profile = {
+      username,
+      fullName,
+      avatarUrl: isRealProfilePage ? meta("og:image") : "",
+      followers: exactFollowers || (counts ? parseShortCount(counts[1]) : 0),
+      following: exactFollowing || (counts ? parseShortCount(counts[2]) : 0),
+      postsCount: counts ? parseShortCount(counts[3]) : 0,
+    };
+    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl, desc: counts ? undefined : desc.slice(0, 160), len: html.length, hint: counts ? undefined : (html.match(/.{0,80}[Ff]ollow.{0,80}/)?.[0] || "").slice(0, 160) }));
+    if (!profile.followers && !profile.avatarUrl) return null;
+    return profile;
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_html_err", username, err: (e as Error).message }));
+    return null;
+  }
+}
+
 // Shared wall-clock budget for paginated loops so a big clone returns what it
 // has instead of hitting the 150s gateway idle timeout (which returned nothing).
 const PAGINATION_BUDGET_MS = 80_000;
@@ -787,13 +850,17 @@ async function clipsPost(
   const body: Record<string, string> = { username };
   if (cursor) body.cursor = cursor;
   let lastErr = "";
-  for (let attempt = 0; attempt < 1; attempt++) {
+  // The profile route (followers/following/avatar) is small but sometimes
+  // stalls; a second short attempt usually succeeds where one long wait fails.
+  const attempts = endpoint === "profile" ? 2 : 1;
+  const timeoutMs = endpoint === "profile" ? 13_000 : CLIPS_TIMEOUT_MS;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const r = await fetch(`${CLIPS_BASE}/${endpoint}`, {
         method: "POST",
         headers: CLIPS_HEADERS,
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(CLIPS_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await r.text();
       let j: any = null;
@@ -979,6 +1046,11 @@ async function clipsSaverScrape(username: string, pages = 4) {
 
   const profile =
     profileRes.status === "fulfilled" ? clipsProfile(profileRes.value, username) : null;
+  console.log(JSON.stringify({
+    event: "clips_profile", username, status: profileRes.status,
+    err: profileRes.status === "rejected" ? String((profileRes as any).reason?.message || "").slice(0, 200) : undefined,
+    followers: profile?.followers,
+  }));
   const reels = reelsRes.status === "fulfilled" ? reelsRes.value : { reels: [], cursor: "", hasMore: false };
 
   let posts: any[] = [];
@@ -1380,32 +1452,44 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
   // Paginated public feed fills the grid up to 350 real posts (other providers
   // only return ~12 items).
   const publicPromise = lite ? Promise.resolve(null) : instagramPublicScrape(username, requestedItemCount).catch(() => null);
-  // RapidAPI Looter gives real followers/following/avatar; run it in quick mode too.
+  // RapidAPI Looter gives exact followers/following/avatar; run it in quick mode too.
   const looterPromise = withTimeout(looterProfileOnly(username), 20_000, "looter").catch((e) => {
     console.warn(JSON.stringify({ event: "looter_build_failed", username, err: (e as Error).message }));
     return null;
   });
-  const [fallbackResults, zylaData, alphaData, publicData, looterData] = await Promise.all([
+  // Free public-page fallback for when Looter is out of quota or down.
+  const htmlPromise = igHtmlProfile(username).catch(() => null);
+  // The public feed still works from the backend and carries the owner's photo.
+  const feedAvatarPromise = igPublicFeedPage(username).then((page) => {
+    const u = page?.items?.[0]?.user;
+    return String(u?.hd_profile_pic_url_info?.url || u?.profile_pic_url || "");
+  }).catch(() => "");
+  const [fallbackResults, zylaData, alphaData, publicData, looterData, htmlProfile, feedAvatar] = await Promise.all([
     Promise.allSettled(fastFallbacks),
     zylaPromise,
     alphaPromise,
     publicPromise,
     looterPromise,
+    htmlPromise,
+    feedAvatarPromise,
   ]);
+  const realAvatar = (v: any) => (v && !/static\.cdninstagram\.com\/rsrc/.test(String(v)) ? String(v) : "");
   const fillProfile = (p: any) => {
-    const lp: any = looterData?.profile;
-    if (!lp) return p;
+    const lp: any = looterData?.profile || {};
+    const hp: any = htmlProfile || {};
+    const realName = (v: any) => (v && v !== username ? v : "");
     return {
       ...p,
-      fullName: p.fullName && p.fullName !== username ? p.fullName : (lp.fullName || p.fullName),
-      bio: p.bio || lp.bio,
-      avatarUrl: p.avatarUrl || lp.avatarUrl,
-      isVerified: p.isVerified || lp.isVerified,
-      followers: p.followers || lp.followers,
-      following: p.following || lp.following,
-      postsCount: lp.postsCount || p.postsCount,
-      category: p.category || lp.category,
-      externalUrl: p.externalUrl || lp.externalUrl,
+      fullName: realName(lp.fullName) || realName(p.fullName) || realName(hp.fullName) || p.fullName || username,
+      bio: lp.bio || p.bio || "",
+      // Exact source first, then whatever provider gave media, then public page.
+      avatarUrl: realAvatar(lp.avatarUrl) || realAvatar(p.avatarUrl) || realAvatar(feedAvatar) || realAvatar(hp.avatarUrl) || "",
+      isVerified: !!(lp.isVerified || p.isVerified),
+      followers: lp.followers || p.followers || hp.followers || 0,
+      following: lp.following || p.following || hp.following || 0,
+      postsCount: lp.postsCount || hp.postsCount || p.postsCount || 0,
+      category: p.category || lp.category || "",
+      externalUrl: p.externalUrl || lp.externalUrl || "",
     };
   };
 
@@ -1591,7 +1675,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     const items = rapid.items;
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || items.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || items.length }),
       reels: items.filter((x) => x.isVideo),
       posts: items.filter((x) => !x.isVideo),
       highlights: [] as Array<{ id: string; name: string; image: string }>,
@@ -1664,7 +1748,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
 
   return {
     username,
-    profile,
+    profile: fillProfile(profile),
     reels,
     posts,
     highlights: [] as Array<{ id: string; name: string; image: string }>,
