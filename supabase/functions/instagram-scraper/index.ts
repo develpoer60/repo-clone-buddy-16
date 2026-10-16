@@ -661,11 +661,14 @@ async function igHtmlProfile(username: string) {
     const exactFollowers = exactNum(/"edge_followed_by":\{"count":(\d+)\}/);
     const exactFollowing = exactNum(/"edge_follow":\{"count":(\d+)\}/);
     const title = meta("og:title");
+    // When Instagram serves its login wall instead of the profile, the share
+    // image is the generic Instagram logo; never use that as the avatar.
+    const isRealProfilePage = new RegExp(`\\(@${username.replace(/\./g, "\\.")}\\)`, "i").test(title);
     const fullName = (title.match(/^(.*?)\s*\(@/) || [])[1] || "";
     const profile = {
       username,
       fullName,
-      avatarUrl: meta("og:image"),
+      avatarUrl: isRealProfilePage ? meta("og:image") : "",
       followers: exactFollowers || (counts ? parseShortCount(counts[1]) : 0),
       following: exactFollowing || (counts ? parseShortCount(counts[2]) : 0),
       postsCount: counts ? parseShortCount(counts[3]) : 0,
@@ -847,13 +850,17 @@ async function clipsPost(
   const body: Record<string, string> = { username };
   if (cursor) body.cursor = cursor;
   let lastErr = "";
-  for (let attempt = 0; attempt < 1; attempt++) {
+  // The profile route (followers/following/avatar) is small but sometimes
+  // stalls; a second short attempt usually succeeds where one long wait fails.
+  const attempts = endpoint === "profile" ? 2 : 1;
+  const timeoutMs = endpoint === "profile" ? 13_000 : CLIPS_TIMEOUT_MS;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const r = await fetch(`${CLIPS_BASE}/${endpoint}`, {
         method: "POST",
         headers: CLIPS_HEADERS,
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(CLIPS_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await r.text();
       let j: any = null;
