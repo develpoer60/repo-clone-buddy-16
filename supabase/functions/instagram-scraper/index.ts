@@ -1039,6 +1039,12 @@ async function clipsSaverScrape(username: string, pages = 4) {
 
   const profile =
     profileRes.status === "fulfilled" ? clipsProfile(profileRes.value, username) : null;
+  console.log(JSON.stringify({
+    event: "clips_profile", username, status: profileRes.status,
+    err: profileRes.status === "rejected" ? String((profileRes as any).reason?.message || "").slice(0, 200) : undefined,
+    keys: profileRes.status === "fulfilled" ? Object.keys(asObj((profileRes.value as any)?.profile) || {}).slice(0, 40) : undefined,
+    followers: profile?.followers,
+  }));
   const reels = reelsRes.status === "fulfilled" ? reelsRes.value : { reels: [], cursor: "", hasMore: false };
 
   let posts: any[] = [];
