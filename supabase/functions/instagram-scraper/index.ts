@@ -653,20 +653,25 @@ async function igHtmlProfile(username: string) {
       const m = html.match(new RegExp(`<meta[^>]+property="${prop}"[^>]+content="([^"]*)"`, "i"));
       return m ? decodeHtml(m[1]) : "";
     };
-    const desc = meta("og:description");
-    const counts = desc.match(/([\d.,]+[KMB]?)\s+Followers?,\s*([\d.,]+[KMB]?)\s+Following,\s*([\d.,]+[KMB]?)\s+Posts?/i);
+    const desc = meta("og:description") || (html.match(/<meta[^>]+name="description"[^>]+content="([^"]*)"/i)?.[1] ?? "");
+    const countRe = /([\d.,]+[KMB]?)\s+Followers?,\s*([\d.,]+[KMB]?)\s+Following,\s*([\d.,]+[KMB]?)\s+Posts?/i;
+    const counts = decodeHtml(desc).match(countRe) || decodeHtml(html).match(countRe);
+    // Some page variants embed exact numbers in JSON; prefer those when present.
+    const exactNum = (re: RegExp) => { const m = html.match(re); return m ? Number(m[1]) : 0; };
+    const exactFollowers = exactNum(/"edge_followed_by":\{"count":(\d+)\}/) || exactNum(/"follower_count":(\d+)/);
+    const exactFollowing = exactNum(/"edge_follow":\{"count":(\d+)\}/) || exactNum(/"following_count":(\d+)/);
     const title = meta("og:title");
     const fullName = (title.match(/^(.*?)\s*\(@/) || [])[1] || "";
     const profile = {
       username,
       fullName,
       avatarUrl: meta("og:image"),
-      followers: counts ? parseShortCount(counts[1]) : 0,
-      following: counts ? parseShortCount(counts[2]) : 0,
+      followers: exactFollowers || (counts ? parseShortCount(counts[1]) : 0),
+      following: exactFollowing || (counts ? parseShortCount(counts[2]) : 0),
       postsCount: counts ? parseShortCount(counts[3]) : 0,
     };
-    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl, desc: counts ? undefined : desc.slice(0, 160), len: html.length }));
-    if (!counts && !profile.avatarUrl) return null;
+    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl, desc: counts ? undefined : desc.slice(0, 160), len: html.length, hint: counts ? undefined : (html.match(/.{0,80}[Ff]ollow.{0,80}/)?.[0] || "").slice(0, 160) }));
+    if (!profile.followers && !profile.avatarUrl) return null;
     return profile;
   } catch (e) {
     console.warn(JSON.stringify({ event: "ig_html_err", username, err: (e as Error).message }));
