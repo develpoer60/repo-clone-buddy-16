@@ -619,6 +619,61 @@ async function igPublicUser(username: string) {
   }
 }
 
+// ---- Instagram public profile page (free, no key) -------------------------
+// web_profile_info is broken upstream, but the public profile page still
+// carries followers/following/posts and the avatar in its share tags. Counts
+// are the same short form Instagram shows (e.g. 207K, 4,143).
+const decodeHtml = (s: string) =>
+  s.replace(/&amp;/g, "&").replace(/&#064;/g, "@").replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)));
+
+const parseShortCount = (raw: string): number => {
+  const m = raw.trim().replace(/,/g, "").match(/^([\d.]+)\s*([KMB])?$/i);
+  if (!m) return 0;
+  const mult = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || "").toUpperCase() as "K" | "M" | "B"] || 1;
+  return Math.round(Number(m[1]) * mult);
+};
+
+async function igHtmlProfile(username: string) {
+  try {
+    const r = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+      headers: {
+        "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!r.ok) {
+      console.warn(JSON.stringify({ event: "ig_html_non_ok", username, status: r.status }));
+      return null;
+    }
+    const html = await r.text();
+    const meta = (prop: string) => {
+      const m = html.match(new RegExp(`<meta[^>]+property="${prop}"[^>]+content="([^"]*)"`, "i"));
+      return m ? decodeHtml(m[1]) : "";
+    };
+    const desc = meta("og:description");
+    const counts = desc.match(/([\d.,]+[KMB]?)\s+Followers?,\s*([\d.,]+[KMB]?)\s+Following,\s*([\d.,]+[KMB]?)\s+Posts?/i);
+    const title = meta("og:title");
+    const fullName = (title.match(/^(.*?)\s*\(@/) || [])[1] || "";
+    const profile = {
+      username,
+      fullName,
+      avatarUrl: meta("og:image"),
+      followers: counts ? parseShortCount(counts[1]) : 0,
+      following: counts ? parseShortCount(counts[2]) : 0,
+      postsCount: counts ? parseShortCount(counts[3]) : 0,
+    };
+    console.log(JSON.stringify({ event: "ig_html_profile", username, followers: profile.followers, following: profile.following, avatar: !!profile.avatarUrl }));
+    if (!counts && !profile.avatarUrl) return null;
+    return profile;
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_html_err", username, err: (e as Error).message }));
+    return null;
+  }
+}
+
 // Shared wall-clock budget for paginated loops so a big clone returns what it
 // has instead of hitting the 150s gateway idle timeout (which returned nothing).
 const PAGINATION_BUDGET_MS = 80_000;
