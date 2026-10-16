@@ -1651,7 +1651,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     const items = rapid.items;
     return {
       username,
-      profile: { ...profile, postsCount: profile.postsCount || items.length },
+      profile: fillProfile({ ...profile, postsCount: profile.postsCount || items.length }),
       reels: items.filter((x) => x.isVideo),
       posts: items.filter((x) => !x.isVideo),
       highlights: [] as Array<{ id: string; name: string; image: string }>,
@@ -1724,7 +1724,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
 
   return {
     username,
-    profile,
+    profile: fillProfile(profile),
     reels,
     posts,
     highlights: [] as Array<{ id: string; name: string; image: string }>,
