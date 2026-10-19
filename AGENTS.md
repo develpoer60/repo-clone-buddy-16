@@ -1,5 +1,8 @@
 # Project architecture rules
 
+- The existing Vercel deployment uses the external database while the Lovable preview remains managed Cloud; configure Vercel environment variables rather than editing generated client files, so future preview changes cannot silently reverse the production connection.
+- External Telegram deployments must validate `X-Telegram-Bot-Api-Secret-Token` against `TELEGRAM_WEBHOOK_SECRET` and use `PAYMENT_PAGE_URL` for payment links, so admin commands cannot be forged and links remain on the intended deployment.
+
 - Persist reel edits by stable `sourceId`, using the list index only as a fallback, so cloned-media reordering cannot move edits to another reel.
 - Only close media editors after permanent storage succeeds; temporary blob/base64 uploads must never be reported as saved.
 - Persist section image replacements in reel overrides and the reel snapshot, updating the displayed image only after upload and override persistence succeed, so refreshes retain the replacement.

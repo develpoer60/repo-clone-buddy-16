@@ -1,8 +1,9 @@
 # Roadmap
-- [ ] Securely obtain external database PAT and select the user's project (blocked on token)
-- [ ] Set up external tables, permissions, storage and functions without deleting old data
-- [ ] Update existing Vercel deployment and Telegram connection; preserve UI and features
-- [ ] Verify live login, key expiry, /gen, /revoke, clone and edit/save
+- [x] Securely obtain external database PAT and select the user's sole project
+- [x] Set up external tables, permissions, storage and functions without deleting old data
+- [x] Update existing Vercel deployment and Telegram connection; preserve UI and features
+- [x] Verify live login, key expiry, signed /gen and /revoke handlers, clone and edit/save
+- [ ] Confirm commands sent from a human Telegram client arrive end-to-end (requires an admin to send /gen and /revoke in Telegram)
 - [x] Fix scraper provider normalization, merging, ordering, and engagement fields
 - [x] Reduce clone response latency and deploy scraper
 - [x] Optimize active/adjacent video playback and fallback behavior
