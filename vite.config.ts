@@ -26,12 +26,12 @@ export default defineConfig(({ mode }) => ({
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
-          urlPattern: ({ request, url }) => request.mode === "navigate" && url.origin === self.location.origin && !url.pathname.startsWith("/~oauth") && !url.pathname.startsWith("/api/"),
+          urlPattern: ({ request, url, sameOrigin }) => request.mode === "navigate" && sameOrigin && !url.pathname.startsWith("/~oauth") && !url.pathname.startsWith("/api/"),
           handler: "NetworkFirst",
           options: { cacheName: "app-navigation", cacheableResponse: { statuses: [200] } },
         },
         {
-          urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/.*-[\w-]{8,}\.(js|css|woff2?)$/.test(url.pathname),
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.*-[\w-]{8,}\.(js|css|woff2?)$/.test(url.pathname),
           handler: "CacheFirst",
           options: { cacheName: "app-hashed-assets", expiration: { maxEntries: 100, maxAgeSeconds: 2592000 }, cacheableResponse: { statuses: [200] } },
         },
