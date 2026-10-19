@@ -640,7 +640,10 @@ async function igHtmlProfile(username: string) {
   // Retry another public-page variant rather than storing fabricated zeros.
   for (let attempt = 0; attempt < 3; attempt++) {
    try {
-    const r = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+    const profileUrl = attempt === 2
+      ? `https://www-instagram-com.translate.goog/${encodeURIComponent(username)}/?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en`
+      : `https://www.instagram.com/${encodeURIComponent(username)}/${attempt === 1 ? "?hl=en" : ""}`;
+    const r = await fetch(profileUrl, {
       headers: {
         "User-Agent": attempt === 1 ? IG_HEADERS["User-Agent"] : "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
         "Accept-Language": "en-US,en;q=0.9",
