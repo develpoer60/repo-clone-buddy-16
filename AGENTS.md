@@ -1,4 +1,5 @@
 # Project architecture rules
+- Parse public Instagram profile metadata independently of attribute order and retry transient login walls; distinguish missing profile counts from explicitly reported zero and never cache failed zero-follower enrichment as a complete profile.
 - Generate the app-shell worker with vite-plugin-pwa and register only through registerAppWorker; deny dev, preview and iframe registration, use network-first HTML, and never cache OAuth or API calls so installs cannot bypass fresh login checks.
 - Keep Android Digital Asset Links empty until actual package/signing credentials are supplied; serve them as JSON through Vercel headers because guessed fingerprints cannot validate a trusted Android wrapper.
 
