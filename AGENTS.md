@@ -1,7 +1,7 @@
 # Project architecture rules
 - Parse public Instagram profile metadata independently of attribute order and retry transient login walls; distinguish missing profile counts from explicitly reported zero and never cache failed zero-follower enrichment as a complete profile.
 - Generate the app-shell worker with vite-plugin-pwa and register only through registerAppWorker; deny dev, preview and iframe registration, use network-first HTML, and never cache OAuth or API calls so installs cannot bypass fresh login checks.
-- Keep Android Digital Asset Links empty until actual package/signing credentials are supplied; serve them as JSON through Vercel headers because guessed fingerprints cannot validate a trusted Android wrapper.
+- Publish Android Digital Asset Links only with user-supplied package/signing credentials and serve them as JSON through Vercel headers; website association verification does not replace APK device verification.
 
 - The existing Vercel deployment uses the external database while the Lovable preview remains managed Cloud; configure Vercel environment variables rather than editing generated client files, so future preview changes cannot silently reverse the production connection.
 - External Telegram deployments must validate `X-Telegram-Bot-Api-Secret-Token` against `TELEGRAM_WEBHOOK_SECRET` and use `PAYMENT_PAGE_URL` for payment links, so admin commands cannot be forged and links remain on the intended deployment.
