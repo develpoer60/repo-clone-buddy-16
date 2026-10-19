@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Restore missing logo/story photos and other CDN assets on existing Vercel app; verify live home
 - [x] Fix missing followers/following for Whop and verify live clone plus refresh (207K public rounded followers, 107 following, 69 posts; exact-count paid provider remains quota-limited)
 - [x] Prepare manifest, Android icons and production-only service worker for PWABuilder
 - [x] Update the existing GitHub/Vercel app and verify live PWA resources (all HTTP 200; worker active live, absent in preview; JSON association currently empty)
