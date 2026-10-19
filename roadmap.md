@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Fix missing followers/following for Whop and verify the existing live clone flow
 - [x] Prepare manifest, Android icons and production-only service worker for PWABuilder
 - [x] Update the existing GitHub/Vercel app and verify live PWA resources (all HTTP 200; worker active live, absent in preview; JSON association currently empty)
 - [ ] Complete Android Digital Asset Links after the user supplies the actual package name and signing SHA-256
