@@ -1,4 +1,8 @@
 # Roadmap
+- [x] Prepare manifest, Android icons and production-only service worker for PWABuilder
+- [x] Update the existing GitHub/Vercel app and verify live PWA resources (all HTTP 200; worker active live, absent in preview; JSON association currently empty)
+- [ ] Complete Android Digital Asset Links after the user supplies the actual package name and signing SHA-256
+- [x] Deliver PWABuilder packaging and keystore instructions; do not build APK
 - [x] Securely obtain external database PAT and select the user's sole project
 - [x] Set up external tables, permissions, storage and functions without deleting old data
 - [x] Update existing Vercel deployment and Telegram connection; preserve UI and features
