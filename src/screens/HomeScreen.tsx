@@ -194,7 +194,7 @@ const HomeScreen = () => {
   const stories: Story[] = useMemo(() => {
     const pinnedSet = new Set(PINNED_STORY_USERS.map((u) => u.toLowerCase()));
     const own = mockStories.find((s) => s.isOwn);
-    const ownEntry: Story[] = (own ? [own] : []).concat(PINNED_STORY_USERS.map((u) => ({
+    const ownEntry: Story[] = (own ? [own] : []).concat(pinnedOrder.map((u) => ({
       id: `pinned-${u}`,
       username: u,
       avatar: PINNED_STORY_AVATARS[u],
