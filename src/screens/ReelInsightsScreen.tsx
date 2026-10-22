@@ -1216,7 +1216,7 @@ const ReelInsightsScreen = () => {
                       />
                       <button
                         onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Graph middle %", value: String(editRetentionYCenter), onSave: (v) => setEditRetentionYCenter(Math.max(0, v)) }); }}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        className="absolute left-0 top-[38px] w-[46px] h-[24px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
                         aria-label="Edit retention middle percentage"
                       />
                     </>
@@ -1519,14 +1519,14 @@ const ReelInsightsScreen = () => {
                       type="button"
                       variant="ghost"
                       onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Engagement graph top %", value: String(editEngagementYTop), onSave: (v) => setEditEngagementYTop(Math.max(1, v)) }); }}
-                      className="absolute left-0 top-[2px] z-20 w-[46px] h-[26px] p-0 bg-primary/15 rounded"
+                      className="absolute left-0 top-0 z-20 w-[46px] h-[24px] p-0 bg-primary/15 rounded"
                       aria-label="Edit engagement top percentage"
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Engagement graph middle %", value: String(editEngagementYCenter), onSave: (v) => setEditEngagementYCenter(Math.max(0, v)) }); }}
-                      className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-[46px] h-[26px] p-0 bg-primary/15 rounded"
+                      className="absolute left-0 top-[66px] z-20 w-[46px] h-[24px] p-0 bg-primary/15 rounded"
                       aria-label="Edit engagement middle percentage"
                     />
                   </>
