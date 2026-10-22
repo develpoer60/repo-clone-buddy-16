@@ -214,7 +214,7 @@ const HomeScreen = () => {
         poster: s.poster,
       })),
     );
-  }, [discoverStories]);
+  }, [discoverStories, pinnedOrder]);
 
   // Map real Instagram posts → the shape PostCard expects
   const mappedPosts: Post[] = useMemo(
