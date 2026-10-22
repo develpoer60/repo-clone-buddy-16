@@ -296,6 +296,8 @@ const ReelInsightsScreen = () => {
   const [editYTopLabel, setEditYTopLabel] = useState<string>((post as any)?.yTopLabel || "");
   const [editEngagementYCenter, setEditEngagementYCenter] = useState((post as any)?.engagementYCenter ?? 35);
   const [editEngagementYTop, setEditEngagementYTop] = useState((post as any)?.engagementYTop ?? 70);
+  const [editRetentionYCenter, setEditRetentionYCenter] = useState((post as any)?.retentionYCenter ?? 50);
+  const [editRetentionYTop, setEditRetentionYTop] = useState((post as any)?.retentionYTop ?? 100);
 
 
   // Prefer saved viewsOverTime labels (e.g. "0", "12h", "24h") over computed dates
@@ -368,6 +370,7 @@ const ReelInsightsScreen = () => {
       yCenter: editYCenter, yTop: editYTop,
       yCenterLabel: editYCenterLabel, yTopLabel: editYTopLabel,
       engagementYCenter: editEngagementYCenter, engagementYTop: editEngagementYTop,
+      retentionYCenter: editRetentionYCenter, retentionYTop: editRetentionYTop,
       editTypicalTop,
       xDate1: editXDate1, xDate2: editXDate2, xDate3: editXDate3,
       timeRangeMode,
