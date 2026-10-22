@@ -1212,12 +1212,12 @@ const ReelInsightsScreen = () => {
                     <>
                       <button
                         onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Graph top %", value: String(editRetentionYTop), onSave: (v) => setEditRetentionYTop(Math.max(1, v)) }); }}
-                        className="absolute left-0 top-[2px] w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        className={cn("absolute left-0 top-0 w-[46px] h-[24px] rounded z-20", isEditMode ? "bg-primary/15" : "bg-transparent")}
                         aria-label="Edit retention top percentage"
                       />
                       <button
                         onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Graph middle %", value: String(editRetentionYCenter), onSave: (v) => setEditRetentionYCenter(Math.max(0, v)) }); }}
-                        className="absolute left-0 top-[38px] w-[46px] h-[24px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        className={cn("absolute left-0 top-[38px] w-[46px] h-[24px] rounded z-20", isEditMode ? "bg-primary/15" : "bg-transparent")}
                         aria-label="Edit retention middle percentage"
                       />
                     </>
