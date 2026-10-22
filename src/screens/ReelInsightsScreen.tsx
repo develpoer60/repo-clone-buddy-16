@@ -1207,16 +1207,17 @@ const ReelInsightsScreen = () => {
                       <Line type="linear" dataKey="pct" stroke="#E040FB" strokeWidth={5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
-                  {isEditMode && (
+                  {(
+
                     <>
                       <button
-                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Graph top %", value: String(editRetentionYTop), onSave: (v) => setEditRetentionYTop(Math.max(1, v)) }); }}
-                        className="absolute left-0 top-[2px] w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Graph top %", value: String(editRetentionYTop), onSave: (v) => setEditRetentionYTop(Math.max(1, v)) }); }}
+                        className={cn("absolute left-0 top-0 w-[46px] h-[24px] rounded z-20", isEditMode ? "bg-primary/15" : "bg-transparent")}
                         aria-label="Edit retention top percentage"
                       />
                       <button
-                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Graph middle %", value: String(editRetentionYCenter), onSave: (v) => setEditRetentionYCenter(Math.max(0, v)) }); }}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Graph middle %", value: String(editRetentionYCenter), onSave: (v) => setEditRetentionYCenter(Math.max(0, v)) }); }}
+                        className={cn("absolute left-0 top-[38px] w-[46px] h-[24px] rounded z-20", isEditMode ? "bg-primary/15" : "bg-transparent")}
                         aria-label="Edit retention middle percentage"
                       />
                     </>
@@ -1513,20 +1514,21 @@ const ReelInsightsScreen = () => {
                     </ResponsiveContainer>
                   );
                 })()}
-                {isEditMode && (
+                {(
+
                   <>
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Engagement graph top %", value: String(editEngagementYTop), onSave: (v) => setEditEngagementYTop(Math.max(1, v)) }); }}
-                      className="absolute left-0 top-[2px] z-20 w-[46px] h-[26px] p-0 bg-primary/15 rounded"
+                      onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Engagement graph top %", value: String(editEngagementYTop), onSave: (v) => setEditEngagementYTop(Math.max(1, v)) }); }}
+                      className={cn("absolute left-0 top-0 z-20 w-[46px] h-[24px] p-0 rounded", isEditMode ? "bg-primary/15" : "bg-transparent")}
                       aria-label="Edit engagement top percentage"
                     />
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Engagement graph middle %", value: String(editEngagementYCenter), onSave: (v) => setEditEngagementYCenter(Math.max(0, v)) }); }}
-                      className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-[46px] h-[26px] p-0 bg-primary/15 rounded"
+                      onClick={(e) => { e.stopPropagation(); setIsEditMode(true); setEditModal({ label: "Engagement graph middle %", value: String(editEngagementYCenter), onSave: (v) => setEditEngagementYCenter(Math.max(0, v)) }); }}
+                      className={cn("absolute left-0 top-[66px] z-20 w-[46px] h-[24px] p-0 rounded", isEditMode ? "bg-primary/15" : "bg-transparent")}
                       aria-label="Edit engagement middle percentage"
                     />
                   </>
