@@ -659,7 +659,7 @@ const ReelInsightsScreen = () => {
     saveReelsData(freshData);
     try { window.dispatchEvent(new CustomEvent("reel-insights-updated", { detail: { index: postIndex, source: "self-insights", scope: reelsScope } })); } catch {}
     console.log("[InsightsPersist] Saved edits for reel", postIndex);
-  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, viewsGraphImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
+  }, [isMainAccount, postIndex, reelsScope, editViews, editLikes, editComments, editShares, editSaves, editReposts, editFollowerPct, editGenderMale, editViewRate, editStartDate, editDisplayDate, editDuration, editXDate1, editXDate2, editXDate3, customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editRetentionYCenter, editRetentionYTop, editTypicalTop, timeRangeMode, editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve, editWatchTime, editAvgWatchTime, editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions, editProfileVisits, editAudienceText, retentionImageUrl, viewsGraphImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, postImage, postCaption, postVideoUrl]);
 
   // Graph saves must also update the reel payload synchronously. The override
   // store is the primary source, but ReelDetail/Profile refresh their own reel
@@ -1203,10 +1203,24 @@ const ReelInsightsScreen = () => {
                     <LineChart data={editRetentionCurve} margin={{ top: 5, right: 5, left: -5, bottom: 0 }}>
                       <CartesianGrid horizontal={true} vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.3} />
                       <XAxis dataKey="t" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
-                      <YAxis fontSize={10} tickLine={false} axisLine={false} width={46} domain={[0, 100]} ticks={[0, 50, 100]} tickFormatter={(v: number) => v === 0 ? '0' : `${v}%`} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                      <YAxis fontSize={10} tickLine={false} axisLine={false} width={46} domain={[0, editRetentionYTop]} ticks={[0, editRetentionYCenter, editRetentionYTop]} tickFormatter={(v: number) => v === 0 ? '0' : `${v}%`} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                       <Line type="linear" dataKey="pct" stroke="#E040FB" strokeWidth={5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
+                  {isEditMode && (
+                    <>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Graph top %", value: String(editRetentionYTop), onSave: (v) => setEditRetentionYTop(Math.max(1, v)) }); }}
+                        className="absolute left-0 top-[2px] w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        aria-label="Edit retention top percentage"
+                      />
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setEditModal({ label: "Graph middle %", value: String(editRetentionYCenter), onSave: (v) => setEditRetentionYCenter(Math.max(0, v)) }); }}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[46px] h-[26px] bg-[hsl(var(--ig-blue))]/15 rounded z-20"
+                        aria-label="Edit retention middle percentage"
+                      />
+                    </>
+                  )}
                 </div>
               )}
             </div>
