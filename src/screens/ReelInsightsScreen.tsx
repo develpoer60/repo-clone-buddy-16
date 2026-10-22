@@ -1826,8 +1826,8 @@ const ReelInsightsScreen = () => {
           return ok;
         }}
         threeLineScale={retentionEditorMode === "engagement"}
-        yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : 50}
-        yTop={retentionEditorMode === "engagement" ? editEngagementYTop : 100}
+        yCenter={retentionEditorMode === "engagement" ? editEngagementYCenter : editRetentionYCenter}
+        yTop={retentionEditorMode === "engagement" ? editEngagementYTop : editRetentionYTop}
       />
 
       {/* 3 Dot Action Menu */}
