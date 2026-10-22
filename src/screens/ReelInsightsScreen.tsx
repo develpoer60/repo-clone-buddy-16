@@ -409,7 +409,7 @@ const ReelInsightsScreen = () => {
     editStartDate, editDisplayDate, editDuration,
     editWatchTime, editAvgWatchTime,
     editSkipRate, editTypicalSkipRate, editRetentionCurve, editEngagementCurve, typicalRetentionCurve,
-    customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editTypicalTop,
+    customGraphData, editYCenter, editYTop, editYCenterLabel, editYTopLabel, editEngagementYCenter, editEngagementYTop, editRetentionYCenter, editRetentionYTop, editTypicalTop,
     editXDate1, editXDate2, editXDate3, timeRangeMode,
     editSources, editCountries, editAgeGroups, editAccountsReached, editFollows, editInteractions,
     editProfileVisits, editAudienceText, postImage, postVideoUrl, postCaption, retentionImageUrl, viewsGraphImageUrl, sourcesImageUrl, actionsImageUrl, interactionsImageUrl, impactsImageUrl,
@@ -650,6 +650,8 @@ const ReelInsightsScreen = () => {
     (reel as any).yTopLabel = editYTopLabel;
     (reel as any).engagementYCenter = editEngagementYCenter;
     (reel as any).engagementYTop = editEngagementYTop;
+    (reel as any).retentionYCenter = editRetentionYCenter;
+    (reel as any).retentionYTop = editRetentionYTop;
     if (postImage !== undefined) reel.thumbnail = postImage;
     if (postCaption !== undefined) reel.caption = postCaption;
     if (postVideoUrl !== undefined) reel.videoUrl = postVideoUrl;
