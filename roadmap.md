@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Restore failed Insights Content thumbnails using current reel media and video-frame fallback; verify recovery
 - [x] Match October 24 recording: light moving metric/Summary placeholders, simultaneous values, no card-height jump (phone-size presentation checked; actual licensed login not exercised)
 - [x] Restore missing logo/story photos and other CDN assets on existing Vercel app; all six asset URLs load and live home shows logo plus four actual story photos
 - [x] Fix missing followers/following for Whop and verify live clone plus refresh (207K public rounded followers, 107 following, 69 posts; exact-count paid provider remains quota-limited)

@@ -11,6 +11,7 @@
 - Only close media editors after permanent storage succeeds; temporary blob/base64 uploads must never be reported as saved.
 - Persist section image replacements in reel overrides and the reel snapshot, updating the displayed image only after upload and override persistence succeed, so refreshes retain the replacement.
 - Render reel thumbnails through `VideoThumbnail` when a video URL exists so failed image URLs can fall back to a video frame.
+- Refill Insights Content media from current reels by sourceId (index only for legacy rows), keeping transient media out of saved dashboard snapshots so expired thumbnails cannot override refreshed media.
 - Persist the Professional Dashboard overview curve in its own lightweight scoped record, then merge it over the full dashboard snapshot on load, so media-heavy caches cannot block graph saves.
 - Preserve null graph points outside a user's drawn stroke so partial-width curves remain partial after saving.- Rewrite the dashboard overview-graph record on every Insights save, and flush pending edits on unmount, so the graph record merged over the snapshot never restores stale values.
 - Never apply a saved reel override by list index when it carries a different `sourceId`, and never let a saved zero public metric replace a real scraped count, so stale edits cannot show 0 views on cloned reels.
