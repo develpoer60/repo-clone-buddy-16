@@ -16,7 +16,6 @@ import RetentionEditorModal from "@/components/RetentionEditorModal";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { applyOverrideToReel, getOverrideSync, getReelsAccountKey, mergeAndSaveOverride } from "@/lib/reelsDataStore";
 import { getReelGraphVisibility, setReelGraphVisibility } from "@/lib/reelGraphVisibility";
-import { AnimatePresence, motion } from "framer-motion";
 
 // Seeded pseudo-random number generator
 const seededRandom = (seed: number) => {
