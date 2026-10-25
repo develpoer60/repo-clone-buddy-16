@@ -56,7 +56,40 @@ const maskKey = (k: string) =>
 // ---- access-key gate -------------------------------------------------------
 const KEY_CACHE = new Map<string, { ok: boolean; at: number; label?: string }>();
 
+// Keys created by the bot live on the primary key server; fall back to it when
+// the local lookup rejects, so every app URL accepts the same keys.
+const PRIMARY_KEY_SERVER = "https://xkgjifugwislpbczoduy.supabase.co/functions/v1/";
+const PRIMARY_OK = new Map<string, number>();
+
 async function validateAccessKey(
+  key: string,
+  fp: string,
+): Promise<{ ok: boolean; reason?: string; label?: string; keyMasked?: string }> {
+  const local = await validateAccessKeyLocal(key, fp);
+  if (local.ok || !key || !fp) return local;
+  if (SUPABASE_URL_ENV?.includes("xkgjifugwislpbczoduy")) return local;
+  const cacheKey = `${key}::${fp}`;
+  const okAt = PRIMARY_OK.get(cacheKey);
+  if (okAt && Date.now() - okAt < 5 * 60_000) return { ok: true, label: "User", keyMasked: maskKey(key) };
+  try {
+    const r = await fetch(PRIMARY_KEY_SERVER + "check-key-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, deviceFingerprint: fp }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d?.valid !== false) {
+      PRIMARY_OK.set(cacheKey, Date.now());
+      return { ok: true, label: "User", keyMasked: maskKey(key) };
+    }
+    const code = String(d?.code || "");
+    if (["invalid_key", "deactivated", "expired"].includes(code)) return { ok: false, reason: code };
+  } catch (_) { /* keep local result */ }
+  return local;
+}
+
+async function validateAccessKeyLocal(
   key: string,
   fp: string,
 ): Promise<{ ok: boolean; reason?: string; label?: string; keyMasked?: string }> {
