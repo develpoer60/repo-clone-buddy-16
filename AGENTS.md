@@ -23,3 +23,4 @@
 - Requests with `pages: 1` use the scraper's quick mode (no slow enrichers, trimmed items); clones show the quick result first and replace it with the full list in the background.
 - Store the connected account's avatar as a small data URL, because signed CDN avatar links expire and appear broken.
 - Keys imported from the previous backend are flagged `legacy`; the old backend stays the source of truth for their expiry, revocation and extra device slots (rechecked periodically), because their plan details were never copied over.
+- Detect signed media expiry (`exp`/`oe` stamps) on stored reels and in scraper cache payloads; refresh only media links by `sourceId` and never serve expired cached payloads, so cloned thumbnails do not turn into "No preview" hours later.

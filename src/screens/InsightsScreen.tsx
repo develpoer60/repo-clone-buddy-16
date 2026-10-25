@@ -18,7 +18,7 @@ import { getInsightsBackup, setInsightsBackup } from "@/lib/insightsBackup";
 import { useActiveUsernameVersion } from "@/hooks/useActiveUsernameVersion";
 import { getInsightTopReels, formatCompactMetric } from "@/lib/insightTopReels";
 import { loadReelsData } from "@/data/reelInsightsData";
-import { refillContentMedia } from "@/lib/insightsContentMedia";
+import { refillContentMedia, savedContentMatchesReels } from "@/lib/insightsContentMedia";
 import { toast } from "sonner";
 
 const PINK = "#D500F9";
@@ -727,7 +727,7 @@ const InsightsScreen = () => {
   const baseContentItems = useMemo<ContentItemData[]>(() => {
     void usernameVersion;
     const reels = loadReelsData();
-    if (data.contentItems && data.contentItems.length) {
+    if (data.contentItems && data.contentItems.length && savedContentMatchesReels(data.contentItems, reels)) {
       return refillContentMedia(data.contentItems, reels);
     }
     return reels.map((reel, index) => {
