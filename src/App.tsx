@@ -99,6 +99,15 @@ const App = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!authed) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshExpiredReelMedia();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [authed]);
+
 
   useEffect(() => {
     if (!authed) {
