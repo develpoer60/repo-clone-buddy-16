@@ -1642,7 +1642,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       return !s || (x.isVideo && !x.views && !s.views) || (!x.likes && !s.likes);
     });
     if (needsPublic && !lite) {
-      const pub = publicData || (pastDeadline() ? null : await instagramPublicScrape(username, 24)).catch(() => null);
+      const pub = publicData || (pastDeadline() ? null : await instagramPublicScrape(username, 24).catch(() => null));
       collect((pub?.items || []) as any[]);
     }
     let filled = 0;
