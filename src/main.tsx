@@ -11,6 +11,16 @@ import { registerAppWorker } from "./lib/registerAppWorker";
 
 // Anti-inspect protection disabled for Lovable preview compatibility
 
+// iOS home-screen app only: mark html so CSS can respect the notch/status bar
+(() => {
+  try {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = (navigator as any).standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    if (isIOS && standalone) document.documentElement.classList.add("ios-standalone");
+  } catch {}
+})();
+
 // Restore persisted theme (defaults to light if none stored)
 (() => {
   try {
