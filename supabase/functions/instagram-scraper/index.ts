@@ -1527,15 +1527,19 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, label: string): Promise<T> =
 async function igPublicTimelineStats(username: string) {
   const out = new Map<string, { views: number; likes: number; comments: number }>();
   try {
-    const r = await fetch(
-      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
-      { headers: IG_HEADERS, signal: AbortSignal.timeout(8_000) },
-    );
-    if (!r.ok) {
-      console.warn(JSON.stringify({ event: "ig_timeline_stats_non_ok", username, status: r.status }));
-      return out;
+    const url = `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`;
+    const agents = [
+      IG_HEADERS["User-Agent"],
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      "Mozilla/5.0",
+    ];
+    let j: any = null;
+    for (const ua of agents) {
+      const r = await fetch(url, { headers: { ...IG_HEADERS, "User-Agent": ua }, signal: AbortSignal.timeout(6_000) }).catch(() => null);
+      if (r?.ok) { j = await r.json().catch(() => null); if (j?.data?.user) break; }
+      console.warn(JSON.stringify({ event: "ig_timeline_stats_non_ok", username, status: r?.status ?? 0 }));
     }
-    const j = await r.json();
+    if (!j) return out;
     const u = j?.data?.user || {};
     const edges = [
       ...(u.edge_owner_to_timeline_media?.edges || []),
