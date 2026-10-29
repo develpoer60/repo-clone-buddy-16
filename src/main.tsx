@@ -55,6 +55,15 @@ import { registerAppWorker } from "./lib/registerAppWorker";
     };
     sync();
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ["class"] });
+    // Android can fall back to the install color after the app resumes (e.g. returning
+    // from the photo picker), so re-apply the theme color whenever the app comes back.
+    const resync = () => {
+      metas().forEach((m) => { m.content = html.classList.contains("dark") ? "#0c0f14" : "#fefefe"; });
+      requestAnimationFrame(sync);
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
+    window.addEventListener("pageshow", resync);
+    window.addEventListener("focus", resync);
   } catch {}
 })();
 
