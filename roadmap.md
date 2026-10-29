@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Connect ZylaLabs API 12390 and verify profile/reels cloning (blocked: public documentation is inaccessible; need expanded endpoint URL/parameters without credentials, then secure connection approval)
+- [ ] Connect ZylaLabs API 12390 and verify profile/reels cloning (connection linked; real profile/posts/reels HTTP 200; integration and pagination verification in progress)
 - [x] Classify empty scraper results as provider unavailable instead of falsely missing/private; nine focused tests pass and managed function deployed
 - [ ] Restore complete lowtappedd video cloning (blocked: WIG deployment disabled, legacy service removed, ClipsSaver restricted/unresponsive; public page confirms 6,753 followers and 61 posts but exposes no video feed)
 - [x] Restore failed Insights Content thumbnails using current reel media and video-frame fallback; five tests pass and phone-size broken-image fixture recovers (user's actual cloned account and live sites not verified)
