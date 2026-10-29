@@ -33,6 +33,31 @@ import { registerAppWorker } from "./lib/registerAppWorker";
   } catch {}
 })();
 
+// Keep the phone's top status bar matching the app theme (light → white, dark → dark).
+(() => {
+  try {
+    const html = document.documentElement;
+    const metas = () => Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const sync = () => {
+      const color = html.classList.contains("dark") ? "#0c0f13" : "#ffffff";
+      let list = metas();
+      if (list.length === 0) {
+        const m = document.createElement("meta");
+        m.name = "theme-color";
+        document.head.appendChild(m);
+        list = [m];
+      }
+      list.forEach((m) => {
+        m.removeAttribute("media");
+        if (m.content !== color) m.content = color;
+      });
+      html.style.colorScheme = html.classList.contains("dark") ? "dark" : "light";
+    };
+    sync();
+    new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ["class"] });
+  } catch {}
+})();
+
 const bootstrap = async () => {
   void registerAppWorker();
 
