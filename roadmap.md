@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Restore Whop clone after ZylaLabs trial exhaustion (provider HTTP 429 explicitly requires START YOUR PAID PLAN; owner action required)
+- [x] Preserve provider quota/access errors and show their remedy instead of timing out through failed fallback services
 - [x] Connect ZylaLabs API 12390; primary profile/posts/reels integration and nested pagination added; 7 tests pass, lowtappedd returns 6,772 followers and 12 videos with thumbnails (image HTTP 200); deployed to both backends
 - [ ] Verify full licensed clone through the UI (no active preview access session; provider reel continuation currently repeats the first four reels and omits view counts)
 - [x] Classify empty scraper results as provider unavailable instead of falsely missing/private; nine focused tests pass and managed function deployed

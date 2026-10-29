@@ -1,6 +1,10 @@
 export function instagramFailureMessage(status: number, body: string, username: string): string {
   let code = "";
-  try { code = String(JSON.parse(body)?.error || ""); } catch { /* gateway text */ }
+  try {
+    const parsed = JSON.parse(body);
+    code = String(parsed?.error || "");
+    if (code === "provider_request_failed" && typeof parsed.message === "string") return parsed.message;
+  } catch { /* gateway text */ }
   if (code === "account_private") return `Account @${username} is private.`;
   if (code === "account_not_found") return `Account @${username} was not found.`;
   // A gateway 404 or a legacy scraper's ambiguous not_found is not evidence
