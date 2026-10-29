@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Classify empty scraper results as provider unavailable instead of falsely missing/private; nine focused tests pass and managed function deployed
+- [ ] Restore complete lowtappedd video cloning (blocked: WIG deployment disabled, legacy service removed, ClipsSaver restricted/unresponsive; public page confirms 6,753 followers and 61 posts but exposes no video feed)
 - [x] Restore failed Insights Content thumbnails using current reel media and video-frame fallback; five tests pass and phone-size broken-image fixture recovers (user's actual cloned account and live sites not verified)
 - [x] Match October 24 recording: light moving metric/Summary placeholders, simultaneous values, no card-height jump (phone-size presentation checked; actual licensed login not exercised)
 - [x] Restore missing logo/story photos and other CDN assets on existing Vercel app; all six asset URLs load and live home shows logo plus four actual story photos

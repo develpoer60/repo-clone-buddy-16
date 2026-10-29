@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { parseProfileHtml, profileCounts } from "./profileCounts.ts";
+import { unavailableResult } from "./resultStatus.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1982,9 +1983,10 @@ Deno.serve(async (req) => {
     const payload = await runBuild();
 
     if (!payload) {
+      const failure = unavailableResult(raw);
       return json(
-        { error: "not_found", message: `Account @${raw} not found or has no public data.` },
-        404,
+        failure.body,
+        failure.status,
         { "x-trace-id": traceId },
       );
     }
