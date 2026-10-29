@@ -1522,10 +1522,64 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, label: string): Promise<T> =
     new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${label}_timeout`)), ms)),
   ]);
 
+// ZylaLabs omits view counts. Instagram's public profile JSON reports real
+// views/likes/comments for the latest posts, so backfill those by shortcode.
+async function igPublicTimelineStats(username: string) {
+  const out = new Map<string, { views: number; likes: number; comments: number }>();
+  try {
+    const url = `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`;
+    const agents = [
+      IG_HEADERS["User-Agent"],
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      "Mozilla/5.0",
+    ];
+    let j: any = null;
+    for (const ua of agents) {
+      const r = await fetch(url, { headers: { ...IG_HEADERS, "User-Agent": ua }, signal: AbortSignal.timeout(6_000) }).catch(() => null);
+      if (r?.ok) { j = await r.json().catch(() => null); if (j?.data?.user) break; }
+      console.warn(JSON.stringify({ event: "ig_timeline_stats_non_ok", username, status: r?.status ?? 0 }));
+    }
+    if (!j) return out;
+    const u = j?.data?.user || {};
+    const edges = [
+      ...(u.edge_owner_to_timeline_media?.edges || []),
+      ...(u.edge_felix_video_timeline?.edges || []),
+    ];
+    for (const e of edges) {
+      const n = e?.node || {};
+      if (!n.shortcode) continue;
+      out.set(String(n.shortcode), {
+        views: firstNumber(n.video_view_count, n.video_play_count),
+        likes: firstNumber(n.edge_liked_by?.count, n.edge_media_preview_like?.count),
+        comments: firstNumber(n.edge_media_to_comment?.count),
+      });
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ event: "ig_timeline_stats_err", username, err: (e as Error).message }));
+  }
+  return out;
+}
+
+function applyTimelineStats(items: any[], stats: Map<string, { views: number; likes: number; comments: number }>) {
+  let filled = 0;
+  for (const it of items) {
+    const s = stats.get(String(it?.code));
+    if (!s) continue;
+    if (!Number(it.views) && s.views > 0) { it.views = s.views; filled++; }
+    if (!Number(it.likes) && s.likes > 0) { it.likes = s.likes; filled++; }
+    if (!Number(it.comments) && s.comments > 0) { it.comments = s.comments; filled++; }
+  }
+  return filled;
+}
+
 async function buildForUsername(username: string, pages = 4, lite = false) {
   if (ZYLA_CONNECTION_KEY) {
+    const statsPromise = igPublicTimelineStats(username);
     const data = await zylaScrape(username, lite ? 1 : pages).catch(preserveZylaFailure);
     if (data?.profile && data.items.length) {
+      const stats = await statsPromise;
+      const filled = applyTimelineStats(data.items, stats);
+      console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: data.items.length, known: stats.size, filled }));
       const cursor = zylaCursor(data);
       return {
         username, profile: data.profile,
