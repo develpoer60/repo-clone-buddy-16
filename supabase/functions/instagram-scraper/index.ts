@@ -18,6 +18,7 @@
 import { parseProfileHtml, profileCounts } from "./profileCounts.ts";
 import { unavailableResult } from "./resultStatus.ts";
 import { zylaPagination, zylaMedia } from "./zylaPagination.ts";
+import { ZylaProviderError, zylaFailure, preserveZylaFailure } from "./zylaError.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1268,7 +1269,8 @@ async function zylaGet(url: string): Promise<any> {
   const text = await r.text();
   let j: any = null;
   try { j = JSON.parse(text); } catch { j = null; }
-  if (!r.ok || !j) throw new Error(`zyla_status=${r.status} body=${text.slice(0, 160)}`);
+  if (!r.ok || j?.success === false) throw zylaFailure(r.status, j);
+  if (!j) throw new Error(`zyla_status=${r.status}`);
   return j;
 }
 
@@ -1333,6 +1335,7 @@ async function zylaPages(username: string, pages: number, reel: boolean, startCu
       if (!raw.length || !hasMore || seen.has(cursor)) { hasMore = false; break; }
       seen.add(cursor);
     } catch (e) {
+      preserveZylaFailure(e);
       if (!items.length) throw e;
       console.warn(JSON.stringify({ event: "zyla_page_failed", username, page: i }));
       break;
@@ -1344,9 +1347,9 @@ async function zylaPages(username: string, pages: number, reel: boolean, startCu
 async function zylaScrape(username: string, pages = 4) {
   if (!ZYLA_KEY && !ZYLA_CONNECTION_KEY) return null;
   const [profJson, reels, posts] = await Promise.all([
-    zylaGet(`${ZYLA_PROFILE_EP}?username=${encodeURIComponent(username)}`).catch(() => null),
-    zylaPages(username, pages, true).catch(() => null),
-    zylaPages(username, pages, false).catch(() => null),
+    zylaGet(`${ZYLA_PROFILE_EP}?username=${encodeURIComponent(username)}`).catch(preserveZylaFailure),
+    zylaPages(username, pages, true).catch(preserveZylaFailure),
+    zylaPages(username, pages, false).catch(preserveZylaFailure),
   ]);
   const profile = zylaProfile(profJson?.data, username);
   const items = dedupeByCode([...(reels?.items || []), ...(posts?.items || [])]);
@@ -1521,7 +1524,7 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, label: string): Promise<T> =
 
 async function buildForUsername(username: string, pages = 4, lite = false) {
   if (ZYLA_CONNECTION_KEY) {
-    const data = await zylaScrape(username, lite ? 1 : pages).catch(() => null);
+    const data = await zylaScrape(username, lite ? 1 : pages).catch(preserveZylaFailure);
     if (data?.profile && data.items.length) {
       const cursor = zylaCursor(data);
       return {
@@ -1949,6 +1952,7 @@ Deno.serve(async (req) => {
         { "x-trace-id": traceId, "x-cache": "MISS", "x-duration-ms": String(Date.now() - startedAt) },
       );
     } catch (e) {
+      if (e instanceof ZylaProviderError) return json({ error: "provider_request_failed", message: e.message }, e.status, { "x-trace-id": traceId });
       console.warn(JSON.stringify({ event: "paginate_failed", username: raw, err: (e as Error).message }));
       return json({ error: "pagination_failed" }, 502, { "x-trace-id": traceId });
     }
@@ -2035,6 +2039,7 @@ Deno.serve(async (req) => {
     }
     return json(payload, 200, hdr("MISS"));
   } catch (e) {
+    if (e instanceof ZylaProviderError) return json({ error: "provider_request_failed", message: e.message }, e.status, { "x-trace-id": traceId });
     console.error(JSON.stringify({
       t: new Date().toISOString(), level: "error", trace: traceId,
       event: "scrape_failed", username: raw, err: (e as Error).message,
