@@ -1525,7 +1525,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
     if (data?.profile && data.items.length) {
       const cursor = zylaCursor(data);
       return {
-        username, profile: fillProfile(data.profile),
+        username, profile: data.profile,
         reels: data.items.filter((item: any) => item.isVideo),
         posts: data.items.filter((item: any) => !item.isVideo), highlights: [],
         profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
