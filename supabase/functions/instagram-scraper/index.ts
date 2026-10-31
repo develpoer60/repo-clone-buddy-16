@@ -1572,16 +1572,21 @@ function applyTimelineStats(items: any[], stats: Map<string, { views: number; li
   return filled;
 }
 
-// ZylaLabs bills every call. One user search may spend at most one profile
-// call plus the first reels page and the first posts page (3 calls), never the
-// 30+30 pages a "pages" request used to fan out into (61 calls per search).
-const ZYLA_PAGES_PER_SEARCH = 1;
+// ZylaLabs bills every call (~12 items per page). One user search spends at
+// most 4 calls — profile + 2 reels pages + 1 posts page — and returns at most
+// 30 items, never the 30+30 page fan-out that cost 61 calls per search.
+const ZYLA_REEL_PAGES_PER_SEARCH = 2;
+const ZYLA_POST_PAGES_PER_SEARCH = 1;
+const ZYLA_MAX_ITEMS_PER_SEARCH = 30;
 
 async function buildForUsername(username: string, pages = 4, lite = false) {
   if (ZYLA_CONNECTION_KEY) {
     const statsPromise = igPublicTimelineStats(username);
-    const data = await zylaScrape(username, ZYLA_PAGES_PER_SEARCH).catch(preserveZylaFailure);
+    const data = await zylaScrape(username, ZYLA_REEL_PAGES_PER_SEARCH, ZYLA_POST_PAGES_PER_SEARCH).catch(preserveZylaFailure);
     if (data?.profile && data.items.length) {
+      data.items = [...data.items]
+        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
+        .slice(0, ZYLA_MAX_ITEMS_PER_SEARCH);
       const stats = await statsPromise;
       const filled = applyTimelineStats(data.items, stats);
       console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: data.items.length, known: stats.size, filled }));
