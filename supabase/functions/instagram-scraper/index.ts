@@ -1344,12 +1344,12 @@ async function zylaPages(username: string, pages: number, reel: boolean, startCu
   return { items: dedupeByCode(items), cursor: hasMore ? cursor : "", hasMore };
 }
 
-async function zylaScrape(username: string, pages = 4) {
+async function zylaScrape(username: string, pages = 4, postPages = pages) {
   if (!ZYLA_KEY && !ZYLA_CONNECTION_KEY) return null;
   const [profJson, reels, posts] = await Promise.all([
     zylaGet(`${ZYLA_PROFILE_EP}?username=${encodeURIComponent(username)}`).catch(preserveZylaFailure),
     zylaPages(username, pages, true).catch(preserveZylaFailure),
-    zylaPages(username, pages, false).catch(preserveZylaFailure),
+    zylaPages(username, postPages, false).catch(preserveZylaFailure),
   ]);
   const profile = zylaProfile(profJson?.data, username);
   const items = dedupeByCode([...(reels?.items || []), ...(posts?.items || [])]);
