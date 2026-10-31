@@ -9,7 +9,7 @@ describe("estimated views", () => {
     expect(estimateViews("abc123")).toBe(v);
   });
   it("fills reels with 0 views", () => {
-    const r = fillEstimatedViews({ sourceId: "x", insights: { views: 0, likes: 0 } }, 0);
+    const r = fillEstimatedViews<{ sourceId: string; viewsEstimated?: boolean; insights: any }>({ sourceId: "x", insights: { views: 0, likes: 0 } }, 0);
     expect(r.insights.views).toBeGreaterThanOrEqual(8000);
     expect(r.viewsEstimated).toBe(true);
   });
