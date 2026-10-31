@@ -92,32 +92,9 @@ export async function cloneInstagramAccount(
     return data;
   };
 
-  const fullPromise = fetchFull();
-  fullPromise.finally(endPriorityFetch).catch(() => {});
   // One search = one scraper request: no parallel quick request.
-  const quickPromise: Promise<InstaScrapeResult | null> | null = null;
-
-  type Winner = { kind: "full"; data: InstaScrapeResult } | { kind: "quick"; data: InstaScrapeResult | null };
-  const first: Winner = quickPromise
-    ? await Promise.race([
-        fullPromise.then((data) => ({ kind: "full" as const, data })),
-        quickPromise.then((data) => ({ kind: "quick" as const, data })),
-      ])
-    : { kind: "full", data: await fullPromise };
-
-  if (first.kind === "quick" && first.data?.profile?.username && Number(first.data.profile.followers) > 0 && ((first.data.reels?.length || 0) + (first.data.posts?.length || 0) > 0 || !first.data.profile.postsCount)) {
-    applyCloneData(first.data, cloneToken);
-    // Full list continues in the background and replaces the quick preview.
-    fullPromise
-      .then((full) => {
-        if (cloneToken !== activeCloneToken || !full.profile?.username) return;
-        try { applyCloneData(full, cloneToken); } catch {}
-      })
-      .catch(() => {});
-    return first.data;
-  }
-
-  const full = first.kind === "full" ? first.data : await fullPromise;
+  let full: InstaScrapeResult;
+  try { full = await fetchFull(); } finally { endPriorityFetch(); }
   applyCloneData(full, cloneToken);
   return full;
 }
