@@ -189,9 +189,10 @@ function applyCloneData(data: InstaScrapeResult, cloneToken: number) {
   }));
 
   const reelItems: ExtendedPostItem[] = combined.map((m, index) => {
-    // Use ONLY real scraped values — no random fallback. If a field is missing
-    // from the scraper, keep it at 0 so the UI shows the truth.
-    const views = Math.max(0, Number(m.views) || 0);
+    // Real scraped views when present; otherwise an editable ~10K estimate.
+    const realViews = Math.max(0, Number(m.views) || 0);
+    const viewsEstimated = !(realViews > 0);
+    const views = viewsEstimated ? estimateViews(mediaIdentity(m, index), Number(m.likes) || 0) : realViews;
     const likes = Math.max(0, Number(m.likes) || 0);
     const comments = Math.max(0, Number(m.comments) || 0);
     const scrapedShares = Math.max(0, Number(m.shares) || 0);
