@@ -390,7 +390,12 @@ export async function refreshExpiredReelMedia(): Promise<boolean> {
       }
       // Never let a missing count stay 0 when the fresh data has the real one.
       const ins: any = copy.insights;
-      if (!(Number(ins.views) > 0) && Number(m.views) > 0) { ins.views = Number(m.views); if (!(Number(ins.accountsReached) > 0)) ins.accountsReached = Number(m.views); }
+      if ((!(Number(ins.views) > 0) || copy.viewsEstimated) && Number(m.views) > 0) {
+        ins.views = Number(m.views);
+        if (!(Number(ins.accountsReached) > 0) || copy.viewsEstimated) ins.accountsReached = Number(m.views);
+        copy.viewsEstimated = false;
+        changed++;
+      }
       if (!(Number(ins.likes) > 0) && Number(m.likes) > 0) ins.likes = Number(m.likes);
       if (!(Number(ins.comments) > 0) && Number(m.comments) > 0) ins.comments = Number(m.comments);
       return copy;
