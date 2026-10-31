@@ -1572,10 +1572,15 @@ function applyTimelineStats(items: any[], stats: Map<string, { views: number; li
   return filled;
 }
 
+// ZylaLabs bills every call. One user search may spend at most one profile
+// call plus the first reels page and the first posts page (3 calls), never the
+// 30+30 pages a "pages" request used to fan out into (61 calls per search).
+const ZYLA_PAGES_PER_SEARCH = 1;
+
 async function buildForUsername(username: string, pages = 4, lite = false) {
   if (ZYLA_CONNECTION_KEY) {
     const statsPromise = igPublicTimelineStats(username);
-    const data = await zylaScrape(username, lite ? 1 : pages).catch(preserveZylaFailure);
+    const data = await zylaScrape(username, ZYLA_PAGES_PER_SEARCH).catch(preserveZylaFailure);
     if (data?.profile && data.items.length) {
       const stats = await statsPromise;
       const filled = applyTimelineStats(data.items, stats);
