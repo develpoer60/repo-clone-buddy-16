@@ -23,6 +23,7 @@
 - Serve the downloadable 4K tutorial through Lovable Assets, so large media stays off the app bundle and downloads quickly.
 - Cache finished scraper payloads in the `ig_scrape_cache` table and serve them stale-while-revalidate, so app opens and repeat clones never wait on slow providers.
 - Paid scraper calls happen only on a user search/clone (one request per search): `pages: 1` requests are cache-only, the Home feed never fetches, and there are no background, retry or app-open refreshes, because provider calls are billed.
+- A search spends at most one ZylaLabs profile call plus the first reels and posts page (3 calls), ignoring the client `pages` value, because per-page fan-out cost 61 calls per search.
 - Store the connected account's avatar as a small data URL, because signed CDN avatar links expire and appear broken.
 - Keys imported from the previous backend are flagged `legacy`; the old backend stays the source of truth for their expiry, revocation and extra device slots (rechecked periodically), because their plan details were never copied over.
 - Detect signed media expiry (`exp`/`oe` stamps) on stored reels and in scraper cache payloads; refresh only media links by `sourceId` and never serve expired cached payloads, so cloned thumbnails do not turn into "No preview" hours later.
