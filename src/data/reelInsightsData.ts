@@ -1,6 +1,7 @@
 import { getPersistentJson, getPersistentScope, setPersistentJson } from "@/lib/persistentStorage";
 import { idbGetAll, idbSet } from "@/lib/idbBackup";
 import { applySavedOverridesToReels, getCurrentMainReelsAccountKey } from "@/lib/reelsDataStore";
+import { fillEstimatedViews } from "@/lib/estimatedViews";
 
 // Extended PostItem with full insights data
 export interface ReelInsights {

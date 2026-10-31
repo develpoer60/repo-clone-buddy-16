@@ -2,6 +2,7 @@ import { mockAccounts, currentUser, saveProfileOverrides, type PostItem } from "
 import { fetchInstagramData, proxyIgImage, setConnectedUsername, beginPriorityFetch, endPriorityFetch, type InstaScrapeResult } from "@/lib/instagramApi";
 import { saveReelsData, loadReelsData, type ExtendedPostItem } from "@/data/reelInsightsData";
 import { isMediaUrlExpired } from "@/lib/mediaExpiry";
+import { estimateViews } from "@/lib/estimatedViews";
 
 const MAX_REELS = 350;
 let activeCloneToken = 0;
@@ -208,6 +209,7 @@ function applyCloneData(data: InstaScrapeResult, cloneToken: number) {
       videoUrl: m.videoUrl || undefined,
       videoFallbackUrl: m.videoUrl ? (proxyIgImage(m.videoUrl) || undefined) : undefined,
       sourceUsername: p.username,
+      viewsEstimated,
       caption: m.caption || "",
       duration: m.duration ? String(m.duration) : undefined,
       musicTitle: m.code ? `Original audio · ${p.username}` : "",
