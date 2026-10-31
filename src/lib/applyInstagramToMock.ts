@@ -88,27 +88,14 @@ export async function cloneInstagramAccount(
   beginPriorityFetch();
 
   const fetchFull = async (): Promise<InstaScrapeResult> => {
-    let data = await fetchInstagramData(username, "all", { pages: 30, force: options.force });
-    // If the provider answered without view counts for most videos, ask once
-    // more for a fresh copy so the grid does not show 0 on every reel.
-    const videoItems = (data.reels ?? []).filter((m: any) => !!m.videoUrl);
-    const zeroViews = videoItems.filter((m: any) => !(Number(m.views) > 0)).length;
-    if (!options.force && videoItems.length >= 3 && zeroViews / videoItems.length > 0.5) {
-      try {
-        const retry = await fetchInstagramData(username, "all", { pages: 30, force: true });
-        const retryVideos = (retry.reels ?? []).filter((m: any) => !!m.videoUrl);
-        const retryZero = retryVideos.filter((m: any) => !(Number(m.views) > 0)).length;
-        if (retry.profile?.username && retryVideos.length && retryZero < zeroViews) data = retry;
-      } catch {}
-    }
+    const data = await fetchInstagramData(username, "all", { pages: 30, force: options.force });
     return data;
   };
 
   const fullPromise = fetchFull();
   fullPromise.finally(endPriorityFetch).catch(() => {});
-  const quickPromise = options.force
-    ? null
-    : fetchInstagramData(username, "all", { pages: 1 }).catch(() => null);
+  // One search = one scraper request: no parallel quick request.
+  const quickPromise: Promise<InstaScrapeResult | null> | null = null;
 
   type Winner = { kind: "full"; data: InstaScrapeResult } | { kind: "quick"; data: InstaScrapeResult | null };
   const first: Winner = quickPromise
