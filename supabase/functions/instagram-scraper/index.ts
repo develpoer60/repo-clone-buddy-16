@@ -1573,11 +1573,11 @@ function applyTimelineStats(items: any[], stats: Map<string, { views: number; li
 }
 
 // ZylaLabs bills every call (~12 items per page). One user search spends at
-// most 4 calls — profile + 2 reels pages + 1 posts page — and returns at most
-// 30 items, never the 30+30 page fan-out that cost 61 calls per search.
-const ZYLA_REEL_PAGES_PER_SEARCH = 2;
-const ZYLA_POST_PAGES_PER_SEARCH = 1;
-const ZYLA_MAX_ITEMS_PER_SEARCH = 30;
+// most 6 calls — profile + 3 reels pages + 2 posts pages — and returns at most
+// 60 items, never the 30+30 page fan-out that cost 61 calls per search.
+const ZYLA_REEL_PAGES_PER_SEARCH = 3;
+const ZYLA_POST_PAGES_PER_SEARCH = 2;
+const ZYLA_MAX_ITEMS_PER_SEARCH = 60;
 
 async function buildForUsername(username: string, pages = 4, lite = false) {
   if (ZYLA_CONNECTION_KEY) {
