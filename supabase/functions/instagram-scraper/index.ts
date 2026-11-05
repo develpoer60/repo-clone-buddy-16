@@ -1499,6 +1499,36 @@ async function dbCacheGet(key: string): Promise<CacheRec | null> {
   }
 }
 
+/** Recently cloned accounts from the cache (no provider calls), trimmed for the Home feed. */
+async function discoverFromCache(): Promise<any[]> {
+  if (!SUPABASE_URL_ENV || !SUPABASE_SRK) return [];
+  try {
+    const r = await fetch(
+      `${SUPABASE_URL_ENV}/rest/v1/ig_scrape_cache?select=cache_key,payload&order=updated_at.desc&limit=40`,
+      {
+        headers: { apikey: SUPABASE_SRK, Authorization: `Bearer ${SUPABASE_SRK}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(6000),
+      },
+    );
+    if (!r.ok) return [];
+    const rows = await r.json();
+    const seen = new Set<string>();
+    const out: any[] = [];
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const p = row?.payload;
+      const u = String(p?.profile?.username || "").toLowerCase();
+      if (!u || seen.has(u) || p?.profile?.isPrivate) continue;
+      if (!(p.reels?.length || p.posts?.length) || payloadMediaExpired(p)) continue;
+      seen.add(u);
+      out.push({ profile: p.profile, reels: (p.reels || []).slice(0, 6), posts: (p.posts || []).slice(0, 6) });
+      if (out.length >= 20) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 async function dbCacheSet(key: string, payload: unknown) {
   if (!SUPABASE_URL_ENV || !SUPABASE_SRK) return;
   try {
@@ -1980,6 +2010,11 @@ Deno.serve(async (req) => {
   } catch (_) {
     return json({ error: "invalid_json" }, 400, { "x-trace-id": traceId });
   }
+  // ---- Home feed: mix accounts other users already cloned, never calls a provider ----
+  if ((body as any).discover === true) {
+    return json({ accounts: await discoverFromCache() }, 200, { "x-trace-id": traceId, "x-cache": "DISCOVER" });
+  }
+
   const raw = String(body.username || "").trim().replace(/^@/, "").toLowerCase();
   if (!/^[a-z0-9._]{1,40}$/.test(raw)) {
     return json({ error: "invalid_username" }, 400, { "x-trace-id": traceId });
