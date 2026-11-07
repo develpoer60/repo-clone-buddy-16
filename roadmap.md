@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Add notification-only recipient for new public-bot users and verified Instagram/TikTok sales, with totals and duplicate protection; deploy and verify delivery.
 - [x] Add TikTok selection and remote fulfillment to existing public bot; both backends deployed, shared-secret live input validation passes, both product menus/invoices return 200, 24 tests pass, TikTok APK uploaded to same bot. Full TikTok paid delivery/login still requires real purchase; no payment spent or fake paid key minted.
 - [x] Improve public bot menus, purchase/recovery messages and payment return navigation; both backends deployed, live menus return 200, 19 tests pass, actual screenshot paid purchase recovery returns 200 to its owner, Vercel handoff page live. New invoice return accepted in sandbox; installed Android Telegram handoff still needs device check. Existing invoices retain old return URLs.
 - [x] Send the supplied APK document and access key after verified public-bot payment, without a website link; deployed both backends, 14 tests pass and live Telegram APK upload/redelivery confirmed. Real paid checkout and APK installation remain unverified.
