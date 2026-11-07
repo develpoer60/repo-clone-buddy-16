@@ -1,7 +1,7 @@
 import { PUBLIC_PLANS } from './public-payment-plans.ts';
 
 export const BOT_USERNAME = 'Insightseditorall_bot';
-export const BOT_RETURN_URL = 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/public-bot-return';
+export const BOT_RETURN_URL = 'https://seondprojet.vercel.app/payment-return.html';
 export const BOT_HOME = {
   text: '<b>INSIGHT EDITOR</b>\n<i>Your insights. Your style.</i>\n\nAndroid APK + personal access key\nSecure crypto checkout • Automatic delivery\n\n<b>Choose your next step</b>',
   parse_mode: 'HTML',
