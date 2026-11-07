@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Deploy a public OxaPay callback URL for merchant-key setup.
+- [x] Deploy a public OxaPay callback URL for merchant-key setup; live unsigned POST returns 401 and three signature tests pass.
 - [ ] Enable OxaPay invoice verification and atomic key delivery (waiting for merchant credentials and plan prices; callback fails closed until configured).
 - [ ] Restore Whop clone after ZylaLabs trial exhaustion (provider HTTP 429 explicitly requires START YOUR PAID PLAN; owner action required)
 - [ ] Update ZylaLabs connection with the user's new key (connection form rejected the key; waiting for the "Show error" reason from the user)
