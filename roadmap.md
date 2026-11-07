@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Send the supplied APK document and access key after verified public-bot payment, without a website link; deployed both backends, 14 tests pass and live Telegram APK upload/redelivery confirmed. Real paid checkout and APK installation remain unverified.
 - [x] Correct Home/Profile top layout; local presentation checks pass at 320, 360, 375, 390, 430px and landscape, including long usernames, settings taps and simulated iOS inset; actual installed phones and live deployment not verified, no paid scraper calls made.
 - [x] Deploy a public OxaPay callback URL for merchant-key setup; live unsigned POST returns 401 and three signature tests pass.
 - [x] Deploy public bot with four USD plans, OxaPay provider recheck, atomic key creation and /mykey recovery; 12 tests pass, test invoice succeeds and live bot menu delivers.

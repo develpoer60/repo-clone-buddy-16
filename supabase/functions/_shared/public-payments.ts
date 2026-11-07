@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { paymentMatches } from './public-payment-plans.ts';
+import { sendPurchasedApk } from './public-apk-delivery.ts';
 
 function required(name: string) {
   const value = Deno.env.get(name);
@@ -31,7 +32,7 @@ export async function deliverOrder(id: string) {
   if (order.delivered_at) return;
   const { data: access, error: keyError } = await db.from('access_keys').select('key,expires_at').eq('id', order.access_key_id).single();
   if (keyError || !access) throw new Error('Paid access unavailable');
-  await botCall('sendMessage', { chat_id: order.telegram_chat_id, text: `✅ Payment verified!\n\nYour access key:\n${access.key}\n\nValid until: ${access.expires_at ? new Date(access.expires_at).toUTCString() : 'Lifetime'}\n\nOpen: https://seondprojet.vercel.app`, protect_content: true });
+  await sendPurchasedApk(botCall, order.telegram_chat_id, access);
   const { error: saveError } = await db.from('oxapay_orders').update({ delivered_at: new Date().toISOString() }).eq('id', id);
   if (saveError) throw new Error('Delivery status could not be saved');
 }

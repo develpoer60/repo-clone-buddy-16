@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill } from '../_shared/public-payments.ts';
+import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
 
 function secureEqual(a: string | null, b: string) {
   if (!a || a.length !== b.length) return false;
@@ -58,7 +59,8 @@ Deno.serve(async (req: Request) => {
           // Explicit recovery command resends the same key, never generates another.
           const { data: row } = await db.from('oxapay_orders').select('access_key_id').eq('id', order.id).single();
           const { data: key } = await db.from('access_keys').select('key,active,expires_at').eq('id', row?.access_key_id).single();
-          if (key) await botCall('sendMessage', { chat_id: chat, text: `${key.key}\n${key.active ? 'Expiry: ' + (key.expires_at ?? 'Lifetime') : 'Revoked'}`, protect_content: true });
+          if (key?.active) await sendPurchasedApk(botCall, chat, key);
+          else if (key) await botCall('sendMessage', { chat_id: chat, text: `${key.key}\nRevoked`, protect_content: true });
         }
         if (!orders?.length) await botCall('sendMessage', { chat_id: chat, text: 'No paid keys yet. Send /buy to choose a plan.' });
       } else {
