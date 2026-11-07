@@ -1,4 +1,5 @@
 # Project architecture rules
+- Authenticate OxaPay callbacks against exact raw bytes using HMAC-SHA512; never acknowledge paid events until atomic order/key fulfillment is durable, so forged or retried callbacks cannot issue keys or lose purchases.
 - Use the linked ZylaLabs connection for primary profile/posts/reels reads and preserve both nested pagination cursors in a provider-tagged continuation, so quick clones and later pages use the same source without exposing credentials.
 - Treat empty or failed scraper-provider responses as temporary unavailability, not proof of a missing/private Instagram account, so upstream outages cannot mislabel valid usernames.
 - Proxy Lovable Assets paths through an explicit Vercel rewrite before the SPA fallback, so relative CDN pointers remain portable without changing backend settings or duplicating media.
