@@ -164,6 +164,62 @@ export type Database = {
         }
         Relationships: []
       }
+      oxapay_orders: {
+        Row: {
+          access_key_id: string | null
+          amount: number
+          created_at: string
+          currency: string
+          delivered_at: string | null
+          duration_days: number | null
+          id: string
+          payment_url: string | null
+          plan_id: string
+          status: string
+          telegram_chat_id: string
+          telegram_update_id: number
+          track_id: string | null
+        }
+        Insert: {
+          access_key_id?: string | null
+          amount: number
+          created_at?: string
+          currency?: string
+          delivered_at?: string | null
+          duration_days?: number | null
+          id?: string
+          payment_url?: string | null
+          plan_id: string
+          status?: string
+          telegram_chat_id: string
+          telegram_update_id: number
+          track_id?: string | null
+        }
+        Update: {
+          access_key_id?: string | null
+          amount?: number
+          created_at?: string
+          currency?: string
+          delivered_at?: string | null
+          duration_days?: number | null
+          id?: string
+          payment_url?: string | null
+          plan_id?: string
+          status?: string
+          telegram_chat_id?: string
+          telegram_update_id?: number
+          track_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oxapay_orders_access_key_id_fkey"
+            columns: ["access_key_id"]
+            isOneToOne: false
+            referencedRelation: "access_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_user_links: {
         Row: {
           created_at: string
@@ -311,6 +367,15 @@ export type Database = {
     }
     Functions: {
       deactivate_expired_access_keys: { Args: never; Returns: number }
+      fulfill_oxapay_order: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_order_id: string
+          p_track_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
