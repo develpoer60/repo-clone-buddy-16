@@ -1,6 +1,7 @@
 # Roadmap
 - [x] Deploy a public OxaPay callback URL for merchant-key setup; live unsigned POST returns 401 and three signature tests pass.
-- [ ] Enable OxaPay invoice verification and atomic key delivery using the supplied four USD plans; deploy and verify public bot flow.
+- [x] Deploy public bot with four USD plans, OxaPay provider recheck, atomic key creation and /mykey recovery; 12 tests pass, test invoice succeeds and live bot menu delivers.
+- [ ] Verify a real paid purchase from Telegram through key receipt and app login (requires user payment; no money spent in setup tests).
 - [ ] Restore Whop clone after ZylaLabs trial exhaustion (provider HTTP 429 explicitly requires START YOUR PAID PLAN; owner action required)
 - [ ] Update ZylaLabs connection with the user's new key (connection form rejected the key; waiting for the "Show error" reason from the user)
 - [x] Preserve provider quota/access errors and show their remedy instead of timing out through failed fallback services
