@@ -1,4 +1,5 @@
 # Project architecture rules
+- Keep Home/Profile headers in sticky document flow with shrinkable name tracks and safe-area side gutters, so content cannot overlap a mismatched fixed-header spacer on phones.
 - Keep public-bot orders and keys in the external authoritative database; authenticate OxaPay callbacks on raw bytes with HMAC-SHA512, recheck provider amount/currency, and atomically fulfill before acknowledging paid events, so both apps share keys and retries cannot duplicate purchases.
 - Use the linked ZylaLabs connection for primary profile/posts/reels reads and preserve both nested pagination cursors in a provider-tagged continuation, so quick clones and later pages use the same source without exposing credentials.
 - Treat empty or failed scraper-provider responses as temporary unavailability, not proof of a missing/private Instagram account, so upstream outages cannot mislabel valid usernames.
