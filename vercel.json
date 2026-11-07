@@ -14,6 +14,7 @@
     ] }
   ],
   "rewrites": [
+    { "source": "/payments/oxapay/callback", "destination": "https://ircfmtprrwggcbmrvmnt.supabase.co/functions/v1/oxapay-callback" },
     { "source": "/__l5e/assets-v1/:path*", "destination": "https://repo-clone-buddy-16.lovable.app/__l5e/assets-v1/:path*" },
     { "source": "/((?!\\.well-known/|assets/|.*\\.[^/]+$).*)", "destination": "/index.html" }
   ]
