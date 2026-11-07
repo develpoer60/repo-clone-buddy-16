@@ -2,6 +2,26 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable } from '../_shared/public-bot-menu.ts';
+
+async function recoverPurchases(chat: string) {
+  const db = paymentDb();
+  const { data: orders, error } = await db.from('oxapay_orders').select('id,access_key_id').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(10);
+  if (error) throw new Error('Keys unavailable');
+  const ids = (orders ?? []).map(order => order.access_key_id).filter(Boolean);
+  if (!ids.length) {
+    await botCall('sendMessage', { chat_id: chat, text: 'No paid purchases yet. Choose an access plan below.', reply_markup: BOT_PLANS.reply_markup });
+    return;
+  }
+  const { data: keys, error: keyError } = await db.from('access_keys').select('id,key,active,expires_at').in('id', ids);
+  if (keyError) throw new Error('Keys unavailable');
+  for (const order of orders ?? []) {
+    const key = keys?.find(item => item.id === order.access_key_id);
+    if (!key) continue;
+    if (accessIsUsable(key)) await sendPurchasedApk(botCall, chat, key);
+    else await botCall('sendMessage', { chat_id: chat, text: `Access ${key.active ? 'expired' : 'revoked'}. Choose a new plan to continue.`, reply_markup: BOT_PLANS.reply_markup });
+  }
+}
 
 function secureEqual(a: string | null, b: string) {
   if (!a || a.length !== b.length) return false;
@@ -22,15 +42,20 @@ Deno.serve(async (req: Request) => {
     const db = paymentDb();
     const callback = update.callback_query;
     if (callback) {
-      await botCall('answerCallbackQuery', { callback_query_id: callback.id });
+      // Old Telegram buttons can have an expired query id; do not block purchase recovery.
+      await botCall('answerCallbackQuery', { callback_query_id: callback.id }).catch(() => undefined);
       const action = String(callback.data ?? '');
-      if (action.startsWith('check:')) {
+      if (action.startsWith('menu:')) {
+        if (action === 'menu:keys') await recoverPurchases(chat);
+        else await botCall('sendMessage', { chat_id: chat, ...(action === 'menu:plans' ? BOT_PLANS : action === 'menu:help' ? BOT_HELP : BOT_HOME) });
+      } else if (action.startsWith('check:')) {
         const id = action.slice(6);
         if (!/^[a-f0-9-]{36}$/.test(id)) return new Response('ok', { headers: corsHeaders });
         const { data: order } = await db.from('oxapay_orders').select('id').eq('id', id).eq('telegram_chat_id', chat).maybeSingle();
         if (order) {
           const paid = await verifyAndFulfill(id);
           if (!paid) await botCall('sendMessage', { chat_id: chat, text: 'Payment is not confirmed yet. Please check again after confirmation.' });
+          else await botCall('sendMessage', { chat_id: chat, text: 'Payment confirmed. Your purchase is ready.', reply_markup: { inline_keyboard: [[{ text: 'Get my APK & key', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] } });
         }
       } else if (action.startsWith('buy:')) {
         const planId = action.slice(4);
@@ -42,29 +67,20 @@ Deno.serve(async (req: Request) => {
         const existing = order ?? (await db.from('oxapay_orders').select('*').eq('telegram_update_id', update.update_id).single()).data;
         if (!existing) throw new Error('Order missing');
         if (!existing.track_id) {
-          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: 'https://seondprojet.vercel.app/payments/oxapay/callback', return_url: 'https://t.me/Insightseditorall_bot', description: `Insight Editor · ${plan.title}`, sandbox: false });
+          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/oxapay-callback', return_url: BOT_RETURN_URL, description: `Insight Editor · ${plan.title}`, sandbox: false });
           if (!invoice.track_id || typeof invoice.payment_url !== 'string' || !/^https:\/\/(pay\.)?oxapay\.com\//.test(invoice.payment_url)) throw new Error('Invalid invoice response');
           const { error: saved } = await db.from('oxapay_orders').update({ track_id: String(invoice.track_id), payment_url: invoice.payment_url }).eq('id', existing.id);
           if (saved) throw new Error('Invoice save failed');
           existing.payment_url = invoice.payment_url;
         }
-        await botCall('sendMessage', { chat_id: chat, text: `${plan.title} — $${plan.amount}\n\nPay with crypto. Your key arrives after confirmed payment.`, reply_markup: { inline_keyboard: [[{ text: 'Pay securely', url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }]] } });
+        await botCall('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>YOUR ORDER IS READY</b>\n\n<b>${plan.title} · $${plan.amount} USD</b>\nAndroid APK + access key\n\nSecure checkout with OxaPay. Invoice valid for 60 minutes.\nYour purchase arrives after crypto confirmation.`, reply_markup: { inline_keyboard: [[{ text: `Pay $${plan.amount} securely`, url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }, { text: 'Help', callback_data: 'menu:help' }]] } });
       }
     } else if (typeof message.text === 'string') {
       const command = message.text.trim().split(/\s/)[0].split('@')[0];
-      if (command === '/mykey' || command === '/key') {
-        const { data: orders, error } = await db.from('oxapay_orders').select('id').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(10);
-        if (error) throw new Error('Keys unavailable');
-        for (const order of orders ?? []) {
-          // Explicit recovery command resends the same key, never generates another.
-          const { data: row } = await db.from('oxapay_orders').select('access_key_id').eq('id', order.id).single();
-          const { data: key } = await db.from('access_keys').select('key,active,expires_at').eq('id', row?.access_key_id).single();
-          if (key?.active) await sendPurchasedApk(botCall, chat, key);
-          else if (key) await botCall('sendMessage', { chat_id: chat, text: `${key.key}\nRevoked`, protect_content: true });
-        }
-        if (!orders?.length) await botCall('sendMessage', { chat_id: chat, text: 'No paid keys yet. Send /buy to choose a plan.' });
+      if (command === '/mykey' || command === '/key' || (command === '/start' && message.text.trim().split(/\s+/)[1] === 'mykey')) {
+        await recoverPurchases(chat);
       } else {
-        await botCall('sendMessage', { chat_id: chat, text: 'Insight Editor\n\nChoose your access plan:', reply_markup: { inline_keyboard: Object.entries(PUBLIC_PLANS).map(([id, plan]) => [{ text: `${plan.title} — $${plan.amount}`, callback_data: `buy:${id}` }]) } });
+        await botCall('sendMessage', { chat_id: chat, ...(command === '/buy' ? BOT_PLANS : command === '/help' ? BOT_HELP : BOT_HOME) });
       }
     }
     return new Response('ok', { headers: corsHeaders });
