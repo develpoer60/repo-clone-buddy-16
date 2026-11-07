@@ -12,11 +12,14 @@ export function parsePurchase(action: string) {
   return { product: product as Product, plan: plan as keyof typeof PUBLIC_PLANS };
 }
 export async function mintTikTok(order: { id: string; plan_id: string; telegram_chat_id: string }, secret: string, request = fetch) {
-  const response = await request('https://ttttttttttttttttttttttttttt.lovable.app/api/public/bot/tiktok-key', {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try { response = await request('https://ttttttttttttttttttttttttttt.lovable.app/api/public/bot/tiktok-key', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-bot-internal-secret': secret },
     body: JSON.stringify({ product: 'tiktok', order_id: order.id, plan_id: order.plan_id, telegram_chat_id: order.telegram_chat_id }),
-    signal: AbortSignal.timeout(20000),
-  });
+    signal: controller.signal,
+  }); } finally { clearTimeout(timer); }
   if (!response.ok) throw new Error('TikTok fulfillment pending');
   const data = await response.json();
   if (data.product !== 'tiktok' || typeof data.key_code !== 'string' || !/^TT-[A-F0-9]{20}$/.test(data.key_code) || (order.plan_id === 'lifetime' ? data.expires_at !== null : typeof data.expires_at !== 'string' || !Number.isFinite(Date.parse(data.expires_at)))) throw new Error('Invalid TikTok fulfillment');
