@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Correct Home/Profile top layout on narrow and wide phones; verify normal and simulated installed-app safe areas without paid scraper calls.
 - [x] Deploy a public OxaPay callback URL for merchant-key setup; live unsigned POST returns 401 and three signature tests pass.
 - [x] Deploy public bot with four USD plans, OxaPay provider recheck, atomic key creation and /mykey recovery; 12 tests pass, test invoice succeeds and live bot menu delivers.
 - [ ] Verify a real paid purchase from Telegram through key receipt and app login (requires user payment; no money spent in setup tests).
