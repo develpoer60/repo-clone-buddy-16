@@ -4,5 +4,5 @@ export async function verifyOxaPaySignature(body: Uint8Array, signature: string 
     "raw", new TextEncoder().encode(merchantKey), { name: "HMAC", hash: "SHA-512" }, false, ["verify"],
   );
   const bytes = new Uint8Array(signature.match(/.{2}/g)?.map((part) => parseInt(part, 16)) ?? []);
-  return crypto.subtle.verify("HMAC", key, bytes, body);
+  return crypto.subtle.verify("HMAC", key, bytes, new Uint8Array(body));
 }
