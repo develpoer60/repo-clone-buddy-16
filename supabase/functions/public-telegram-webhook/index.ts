@@ -1,21 +1,23 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
-import { paymentDb, botCall, oxaCall, verifyAndFulfill } from '../_shared/public-payments.ts';
+import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
-import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable } from '../_shared/public-bot-menu.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, productPlans } from '../_shared/public-bot-menu.ts';
+import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 
 async function recoverPurchases(chat: string) {
   const db = paymentDb();
-  const { data: orders, error } = await db.from('oxapay_orders').select('id,access_key_id').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(10);
+  const { data: orders, error } = await db.from('oxapay_orders').select('id,access_key_id,product').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(10);
   if (error) throw new Error('Keys unavailable');
   const ids = (orders ?? []).map(order => order.access_key_id).filter(Boolean);
-  if (!ids.length) {
+  if (!orders?.length) {
     await botCall('sendMessage', { chat_id: chat, text: 'No paid purchases yet. Choose an access plan below.', reply_markup: BOT_PLANS.reply_markup });
     return;
   }
-  const { data: keys, error: keyError } = await db.from('access_keys').select('id,key,active,expires_at').in('id', ids);
+  const { data: keys, error: keyError } = ids.length ? await db.from('access_keys').select('id,key,active,expires_at').in('id', ids) : { data: [], error: null };
   if (keyError) throw new Error('Keys unavailable');
   for (const order of orders ?? []) {
+    if (order.product === 'tiktok') { await deliverOrder(order.id, true); continue; }
     const key = keys?.find(item => item.id === order.access_key_id);
     if (!key) continue;
     if (accessIsUsable(key)) await sendPurchasedApk(botCall, chat, key);
@@ -45,9 +47,11 @@ Deno.serve(async (req: Request) => {
       // Old Telegram buttons can have an expired query id; do not block purchase recovery.
       await botCall('answerCallbackQuery', { callback_query_id: callback.id }).catch(() => undefined);
       const action = String(callback.data ?? '');
-      if (action.startsWith('menu:')) {
+      if (action === 'product:instagram' || action === 'product:tiktok') {
+        await botCall('sendMessage', { chat_id: chat, ...productPlans(action === 'product:tiktok' ? 'tiktok' : 'instagram') });
+      } else if (action.startsWith('menu:')) {
         if (action === 'menu:keys') await recoverPurchases(chat);
-        else await botCall('sendMessage', { chat_id: chat, ...(action === 'menu:plans' ? BOT_PLANS : action === 'menu:help' ? BOT_HELP : BOT_HOME) });
+        else await botCall('sendMessage', { chat_id: chat, ...(action === 'menu:help' ? BOT_HELP : BOT_HOME) });
       } else if (action.startsWith('check:')) {
         const id = action.slice(6);
         if (!/^[a-f0-9-]{36}$/.test(id)) return new Response('ok', { headers: corsHeaders });
@@ -58,29 +62,31 @@ Deno.serve(async (req: Request) => {
           else await botCall('sendMessage', { chat_id: chat, text: 'Payment confirmed. Your purchase is ready.', reply_markup: { inline_keyboard: [[{ text: 'Get my APK & key', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] } });
         }
       } else if (action.startsWith('buy:')) {
-        const planId = action.slice(4);
-        if (!(planId in PUBLIC_PLANS)) return new Response('ok', { headers: corsHeaders });
-        const plan = PUBLIC_PLANS[planId as keyof typeof PUBLIC_PLANS];
-        const { data: order, error } = await db.from('oxapay_orders').upsert({ telegram_chat_id: chat, telegram_update_id: update.update_id, plan_id: planId, amount: plan.amount, currency: 'USD', duration_days: plan.days }, { onConflict: 'telegram_update_id', ignoreDuplicates: true }).select('*').maybeSingle();
+        const purchase = parsePurchase(action);
+        if (!purchase) return new Response('ok', { headers: corsHeaders });
+        const { product, plan: planId } = purchase;
+        const plan = PUBLIC_PLANS[planId];
+        const { data: order, error } = await db.from('oxapay_orders').upsert({ product, telegram_chat_id: chat, telegram_update_id: update.update_id, plan_id: planId, amount: plan.amount, currency: 'USD', duration_days: plan.days }, { onConflict: 'telegram_update_id', ignoreDuplicates: true }).select('*').maybeSingle();
         if (error) throw new Error('Order creation failed');
         // On Telegram redelivery use the original order and existing invoice.
         const existing = order ?? (await db.from('oxapay_orders').select('*').eq('telegram_update_id', update.update_id).single()).data;
         if (!existing) throw new Error('Order missing');
+        if (existing.product !== product || existing.plan_id !== planId || existing.telegram_chat_id !== chat) throw new Error('Order conflict');
         if (!existing.track_id) {
-          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/oxapay-callback', return_url: BOT_RETURN_URL, description: `Insight Editor · ${plan.title}`, sandbox: false });
+          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/oxapay-callback', return_url: BOT_RETURN_URL, description: `${PRODUCTS[product].title} · ${plan.title}`, sandbox: false });
           if (!invoice.track_id || typeof invoice.payment_url !== 'string' || !/^https:\/\/(pay\.)?oxapay\.com\//.test(invoice.payment_url)) throw new Error('Invalid invoice response');
           const { error: saved } = await db.from('oxapay_orders').update({ track_id: String(invoice.track_id), payment_url: invoice.payment_url }).eq('id', existing.id);
           if (saved) throw new Error('Invoice save failed');
           existing.payment_url = invoice.payment_url;
         }
-        await botCall('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>YOUR ORDER IS READY</b>\n\n<b>${plan.title} · $${plan.amount} USD</b>\nAndroid APK + access key\n\nSecure checkout with OxaPay. Invoice valid for 60 minutes.\nYour purchase arrives after crypto confirmation.`, reply_markup: { inline_keyboard: [[{ text: `Pay $${plan.amount} securely`, url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }, { text: 'Help', callback_data: 'menu:help' }]] } });
+        await botCall('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>YOUR ORDER IS READY</b>\n\n<b>${PRODUCTS[product].title}</b>\n<b>${plan.title} · $${plan.amount} USD</b>\nAndroid APK + access key\n\nSecure checkout with OxaPay. Invoice valid for 60 minutes.\nYour purchase arrives after crypto confirmation.`, reply_markup: { inline_keyboard: [[{ text: `Pay $${plan.amount} securely`, url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }, { text: 'Help', callback_data: 'menu:help' }]] } });
       }
     } else if (typeof message.text === 'string') {
       const command = message.text.trim().split(/\s/)[0].split('@')[0];
       if (command === '/mykey' || command === '/key' || (command === '/start' && message.text.trim().split(/\s+/)[1] === 'mykey')) {
         await recoverPurchases(chat);
       } else {
-        await botCall('sendMessage', { chat_id: chat, ...(command === '/buy' ? BOT_PLANS : command === '/help' ? BOT_HELP : BOT_HOME) });
+        await botCall('sendMessage', { chat_id: chat, ...(command === '/help' ? BOT_HELP : BOT_HOME) });
       }
     }
     return new Response('ok', { headers: corsHeaders });

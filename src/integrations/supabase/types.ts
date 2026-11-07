@@ -172,9 +172,12 @@ export type Database = {
           currency: string
           delivered_at: string | null
           duration_days: number | null
+          external_key_code: string | null
+          external_key_expires_at: string | null
           id: string
           payment_url: string | null
           plan_id: string
+          product: string
           status: string
           telegram_chat_id: string
           telegram_update_id: number
@@ -187,9 +190,12 @@ export type Database = {
           currency?: string
           delivered_at?: string | null
           duration_days?: number | null
+          external_key_code?: string | null
+          external_key_expires_at?: string | null
           id?: string
           payment_url?: string | null
           plan_id: string
+          product?: string
           status?: string
           telegram_chat_id: string
           telegram_update_id: number
@@ -202,9 +208,12 @@ export type Database = {
           currency?: string
           delivered_at?: string | null
           duration_days?: number | null
+          external_key_code?: string | null
+          external_key_expires_at?: string | null
           id?: string
           payment_url?: string | null
           plan_id?: string
+          product?: string
           status?: string
           telegram_chat_id?: string
           telegram_update_id?: number
@@ -375,6 +384,10 @@ export type Database = {
           p_track_id: string
         }
         Returns: string
+      }
+      save_tiktok_order_key: {
+        Args: { p_expires_at: string; p_key_code: string; p_order_id: string }
+        Returns: undefined
       }
     }
     Enums: {
