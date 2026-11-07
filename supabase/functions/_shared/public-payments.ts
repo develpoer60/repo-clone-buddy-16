@@ -1,0 +1,51 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { paymentMatches } from './public-payment-plans.ts';
+
+function required(name: string) {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error('Payment configuration missing');
+  return value;
+}
+export function paymentDb() { return createClient(required('SUPABASE_URL'), required('SUPABASE_SERVICE_ROLE_KEY')); }
+export async function botCall(method: string, body: Record<string, unknown>) {
+  const response = await fetch(`https://api.telegram.org/bot${required('PUBLIC_TELEGRAM_BOT_TOKEN')}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error('Telegram delivery failed');
+  return result.result;
+}
+export async function oxaCall(path: string, body?: Record<string, unknown>) {
+  const response = await fetch(`https://api.oxapay.com/v1/payment${path}`, {
+    method: body ? 'POST' : 'GET', headers: { merchant_api_key: required('OXAPAY_MERCHANT_API_KEY'), 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await response.json();
+  if (!response.ok || result.status !== 200 || !result.data) throw new Error('Payment provider request failed');
+  return result.data;
+}
+export async function deliverOrder(id: string) {
+  const db = paymentDb();
+  const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', id).single();
+  if (error || !order?.access_key_id) throw new Error('Paid order unavailable');
+  if (order.delivered_at) return;
+  const { data: access, error: keyError } = await db.from('access_keys').select('key,expires_at').eq('id', order.access_key_id).single();
+  if (keyError || !access) throw new Error('Paid access unavailable');
+  await botCall('sendMessage', { chat_id: order.telegram_chat_id, text: `✅ Payment verified!\n\nYour access key:\n${access.key}\n\nValid until: ${access.expires_at ? new Date(access.expires_at).toUTCString() : 'Lifetime'}\n\nOpen: https://seondprojet.vercel.app`, protect_content: true });
+  const { error: saveError } = await db.from('oxapay_orders').update({ delivered_at: new Date().toISOString() }).eq('id', id);
+  if (saveError) throw new Error('Delivery status could not be saved');
+}
+export async function verifyAndFulfill(orderId: string) {
+  const db = paymentDb();
+  const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', orderId).single();
+  if (error || !order?.track_id) throw new Error('Invoice unavailable');
+  if (order.access_key_id) { await deliverOrder(order.id); return true; }
+  const payment = await oxaCall(`/${encodeURIComponent(order.track_id)}`);
+  if (String(payment.status).toLowerCase() !== 'paid') return false;
+  if (!paymentMatches(order, payment) || (payment.order_id && payment.order_id !== order.id)) throw new Error('Payment mismatch');
+  // Atomic locking in the database makes simultaneous callbacks issue only one key.
+  const { error: fulfillError } = await db.rpc('fulfill_oxapay_order', { p_order_id: order.id, p_track_id: order.track_id, p_amount: Number(payment.amount), p_currency: payment.currency });
+  if (fulfillError) throw new Error('Payment fulfillment failed');
+  await deliverOrder(order.id);
+  return true;
+}
