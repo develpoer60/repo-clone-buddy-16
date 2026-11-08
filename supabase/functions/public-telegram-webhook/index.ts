@@ -2,7 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
-import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, productPlans } from '../_shared/public-bot-menu.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 
@@ -88,6 +88,11 @@ Deno.serve(async (req: Request) => {
       }
     } else if (typeof message.text === 'string') {
       const command = message.text.trim().split(/\s/)[0].split('@')[0];
+      if (command === '/start') {
+        // Returning from checkout reopens the chat; the key + APK were already sent on payment.
+        const { data: recent } = await db.from('oxapay_orders').select('created_at').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (isRecentPurchase(recent?.created_at)) return new Response('ok', { headers: corsHeaders });
+      }
       if (command === '/mykey' || command === '/key' || (command === '/start' && message.text.trim().split(/\s+/)[1] === 'mykey')) {
         await recoverPurchases(chat);
       } else {
