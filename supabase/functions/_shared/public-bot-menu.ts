@@ -35,9 +35,9 @@ export function productPlans(product: Product) {
   ] } };
 }
 export const BOT_HELP = {
-  text: '❓ <b>HELP & PAYMENT</b>\n\n📱 <b>Buying access?</b>\nChoose Instagram or TikTok first, then your plan. Each purchase unlocks only the selected app.\n\n💳 <b>Payment pending?</b>\nWait for crypto confirmation, then tap Check payment. Never pay the same invoice twice.\n\n📦 <b>Already paid?</b>\nMy APK & keys resends your purchased APK and original key. Use Copy access key to copy it.\n\n🔑 <b>Use your key</b>\nInstall the purchased Android APK and enter its matching key. Expired or revoked keys cannot unlock the app.\n\n' + OWNER_HELP,
+  text: '❓ <b>HELP & PAYMENT</b>\n\n📱 <b>Buying access?</b>\nChoose Instagram or TikTok first, then your plan. Each purchase unlocks only the selected app.\n\n💳 <b>Payment pending?</b>\nWait for crypto confirmation, then tap Check payment. Never pay the same invoice twice.\n\n📦 <b>Already paid?</b>\nMy APK & keys resends your purchased APK and original key. Use Copy access key to copy it.\n\n🔑 <b>Use your key</b>\nInstall the purchased Android APK and enter its matching key. Expired or revoked keys cannot unlock the app.\n\n📺 <b>New here?</b>\nWatch the short tutorial video for your app below.\n\n' + OWNER_HELP,
   parse_mode: 'HTML',
-  reply_markup: { inline_keyboard: [[{ text: '💬 Contact owner', url: OWNER_URL }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] },
+  reply_markup: { inline_keyboard: [[{ text: '📺 Instagram tutorial', url: TUTORIAL_URLS.instagram }, { text: '📺 TikTok tutorial', url: TUTORIAL_URLS.tiktok }], [{ text: '💬 Contact owner', url: OWNER_URL }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] },
 };
 export function accessIsUsable(access: { active: boolean; expires_at: string | null }, now = Date.now()) {
   return access.active && (access.expires_at === null || Date.parse(access.expires_at) > now);
