@@ -1,6 +1,6 @@
 # Project architecture rules
 - Route paid orders by product; TikTok mints remotely; send matching APK/key only on success.
-- Gate purchased-key fulfillment and delivery on server-rechecked provider identity, exact plan terms and an atomic verification stamp; keep purchase terms immutable and paid RPCs service-only so client flags cannot authorize minting.
+- Require server-rechecked provider identity/plan terms and atomic verification stamps for purchases; immutable terms and service-only RPCs block client minting. Deployment automation uses protected secrets and stops on missing base schema.
 - Keep Home/Profile headers in sticky document flow with shrinkable name tracks and safe-area side gutters, so content cannot overlap a mismatched fixed-header spacer on phones.
 - Use the linked ZylaLabs connection for primary profile/posts/reels reads and preserve both nested pagination cursors in a provider-tagged continuation, so quick clones and later pages use the same source without exposing credentials.
 - Treat empty or failed scraper-provider responses as temporary unavailability, not proof of a missing/private Instagram account, so upstream outages cannot mislabel valid usernames.

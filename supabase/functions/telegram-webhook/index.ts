@@ -85,7 +85,8 @@ Deno.serve(async (req) => {
     // ============== PUBLIC COMMANDS (any user) ==============
     // /start or /buy → send payment page link
     if (text === "/start" || text.startsWith("/buy") || text.startsWith("/pay")) {
-      const payUrl = `https://repo-clone-buddy-16.lovable.app/pay?chat_id=${chatId}`;
+      const payUrl = new URL(Deno.env.get('PAYMENT_PAGE_URL') || 'https://repo-clone-buddy-16.lovable.app/pay');
+      payUrl.searchParams.set('chat_id', String(chatId));
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

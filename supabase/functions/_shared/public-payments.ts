@@ -34,7 +34,7 @@ export async function deliverOrder(id: string, resend = false) {
   if (order.delivered_at && !resend) return;
   if (order.product === 'tiktok') {
     // Requery the original remote order on recovery; never renew a revoked/expired key.
-    const access = await mintTikTok(order, required('BOT_INTERNAL_SECRET'));
+    const access = await mintTikTok(order, required('BOT_INTERNAL_SECRET'), fetch, Deno.env.get('TIKTOK_KEY_ENDPOINT') || undefined);
     const { error: saved } = await db.rpc('save_tiktok_order_key', { p_order_id: id, p_key_code: access.key, p_expires_at: access.expires_at });
     if (saved) throw new Error('TikTok key save failed');
     await sendPurchasedApk(botCall, order.telegram_chat_id, access, 'tiktok');
