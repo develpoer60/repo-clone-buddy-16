@@ -6,5 +6,5 @@ describe('Bot access recovery', () => {
   it('rejects revoked lifetime access', () => expect(accessIsUsable({ active: false, expires_at: null }, now)).toBe(false));
   it('recovers an active lifetime key', () => expect(accessIsUsable({ active: true, expires_at: null }, now)).toBe(true));
   it('recovers a key before its exact expiry', () => expect(accessIsUsable({ active: true, expires_at: '2026-11-07T23:12:01Z' }, now)).toBe(true));
-  it('returns payment navigation through the Telegram handoff', () => expect(new URL(BOT_RETURN_URL).pathname).toBe('/payment-return.html'));
+  it('returns paid buyers directly to the existing Telegram bot', () => expect(BOT_RETURN_URL).toBe('https://t.me/Insightseditorall_bot?start=mykey'));
 });
