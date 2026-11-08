@@ -3,6 +3,9 @@ import { PRODUCTS, type Product } from './public-products.ts';
 export const PUBLIC_APK_FILE_ID = 'BQACAgEAAxkDAAMMau-uysTrJJ-gvyyzv3-j_N4EbBMAAkcKAAItQYFHdZwZX498Yhk9BA';
 
 type BotCall = (method: string, body: Record<string, unknown>) => Promise<unknown>;
+function escapeHtml(value: string) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 export async function sendPurchasedApk(
   call: BotCall,
   chatId: string,
@@ -13,7 +16,8 @@ export async function sendPurchasedApk(
   await call('sendDocument', {
     chat_id: chatId,
     document: PRODUCTS[product].apk,
-    caption: `✅ Payment verified!\n${PRODUCTS[product].title}\n\nYour access key:\n${access.key}\n\nValid until: ${access.expires_at ? new Date(access.expires_at).toUTCString() : 'Lifetime'}`,
-    protect_content: true,
+    parse_mode: 'HTML',
+    caption: `✅ <b>Payment verified!</b>\n${PRODUCTS[product].title}\n\nYour access key:\n<code>${escapeHtml(access.key)}</code>\n\nValid until: ${access.expires_at ? new Date(access.expires_at).toUTCString() : 'Lifetime'}`,
+    reply_markup: { inline_keyboard: [[{ text: '📋 Copy access key', copy_text: { text: access.key } }]] },
   });
 }

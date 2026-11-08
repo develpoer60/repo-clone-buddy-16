@@ -7,9 +7,16 @@ describe('Purchased APK delivery', () => {
     await sendPurchasedApk(call, '123', { key: 'TEST-KEY', expires_at: null });
     expect(call).toHaveBeenCalledExactlyOnceWith('sendDocument', {
       chat_id: '123', document: PUBLIC_APK_FILE_ID,
-      caption: expect.stringContaining('TEST-KEY'), protect_content: true,
+      caption: expect.stringContaining('<code>TEST-KEY</code>'), parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: '📋 Copy access key', copy_text: { text: 'TEST-KEY' } }]] },
     });
     expect(call.mock.calls[0][1].caption).not.toMatch(/https?:\/\//);
+  });
+  it('copies the exact key without surrounding formatting or other text', async () => {
+    const call = vi.fn().mockResolvedValue({ message_id: 1 });
+    await sendPurchasedApk(call, '123', { key: 'TT-0123456789ABCDEF0123', expires_at: null }, 'tiktok');
+    expect(call.mock.calls[0][1].reply_markup.inline_keyboard[0][0].copy_text.text).toBe('TT-0123456789ABCDEF0123');
+    expect(call.mock.calls[0][1].protect_content).not.toBe(true);
   });
   it('does not report success if Telegram rejects the document', async () => {
     const call = vi.fn().mockRejectedValue(new Error('Delivery failed'));
