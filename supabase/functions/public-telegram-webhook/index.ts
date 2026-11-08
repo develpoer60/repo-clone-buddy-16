@@ -2,7 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
-import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, productPlans } from '../_shared/public-bot-menu.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 
