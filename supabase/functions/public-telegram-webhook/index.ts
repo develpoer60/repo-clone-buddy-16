@@ -4,6 +4,7 @@ import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
 import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, productPlans } from '../_shared/public-bot-menu.ts';
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
+import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 
 async function recoverPurchases(chat: string) {
   const db = paymentDb();
@@ -42,6 +43,7 @@ Deno.serve(async (req: Request) => {
     if (!Number.isSafeInteger(update.update_id) || !message || message.chat?.type !== 'private' || sender?.id !== message.chat.id) return new Response('ok', { headers: corsHeaders });
     const chat = String(message.chat.id);
     const db = paymentDb();
+    await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'user', chat);
     const callback = update.callback_query;
     if (callback) {
       // Old Telegram buttons can have an expired query id; do not block purchase recovery.
