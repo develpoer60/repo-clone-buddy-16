@@ -176,6 +176,7 @@ export type Database = {
           external_key_expires_at: string | null
           id: string
           payment_url: string | null
+          payment_verified_at: string | null
           plan_id: string
           product: string
           status: string
@@ -194,6 +195,7 @@ export type Database = {
           external_key_expires_at?: string | null
           id?: string
           payment_url?: string | null
+          payment_verified_at?: string | null
           plan_id: string
           product?: string
           status?: string
@@ -212,6 +214,7 @@ export type Database = {
           external_key_expires_at?: string | null
           id?: string
           payment_url?: string | null
+          payment_verified_at?: string | null
           plan_id?: string
           product?: string
           status?: string
@@ -450,6 +453,17 @@ export type Database = {
           p_amount: number
           p_currency: string
           p_order_id: string
+          p_track_id: string
+        }
+        Returns: string
+      }
+      fulfill_verified_oxapay_order: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_order_id: string
+          p_provider_order_id: string
+          p_provider_status: string
           p_track_id: string
         }
         Returns: string
