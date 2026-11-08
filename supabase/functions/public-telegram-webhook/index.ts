@@ -6,6 +6,7 @@ import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_DEMO, BOT_BOTTOM_MENU, BOT_RETURN_UR
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 import { runBotReporting } from '../_shared/public-bot-background.ts';
+import { paymentCallbackUrl } from '../_shared/deployment-config.ts';
 
 async function recoverPurchases(chat: string) {
   const db = paymentDb();
@@ -81,7 +82,7 @@ Deno.serve(async (req: Request) => {
         if (!existing) throw new Error('Order missing');
         if (existing.product !== product || existing.plan_id !== planId || existing.telegram_chat_id !== chat) throw new Error('Order conflict');
         if (!existing.track_id) {
-          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/oxapay-callback', return_url: BOT_RETURN_URL, description: `${PRODUCTS[product].title} · ${plan.title}`, sandbox: false });
+          const invoice = await oxaCall('/invoice', { amount: plan.amount, currency: 'USD', lifetime: 60, under_paid_coverage: 0, fee_paid_by_payer: 0, mixed_payment: false, order_id: existing.id, callback_url: paymentCallbackUrl(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('OXAPAY_CALLBACK_URL') || (Deno.env.get('SUPABASE_URL')?.includes('ircfmtprrwggcbmrvmnt') ? 'https://xkgjifugwislpbczoduy.supabase.co/functions/v1/oxapay-callback' : undefined)), return_url: BOT_RETURN_URL, description: `${PRODUCTS[product].title} · ${plan.title}`, sandbox: false });
           if (!invoice.track_id || typeof invoice.payment_url !== 'string' || !/^https:\/\/(pay\.)?oxapay\.com\//.test(invoice.payment_url)) throw new Error('Invalid invoice response');
           const { error: saved } = await db.from('oxapay_orders').update({ track_id: String(invoice.track_id), payment_url: invoice.payment_url }).eq('id', existing.id);
           if (saved) throw new Error('Invoice save failed');

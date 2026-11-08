@@ -11,11 +11,13 @@ export function parsePurchase(action: string) {
   if (parts[0] !== 'buy' || parts.length !== 3 || !['instagram', 'tiktok'].includes(product) || !Object.prototype.hasOwnProperty.call(PUBLIC_PLANS, plan)) return null;
   return { product: product as Product, plan: plan as keyof typeof PUBLIC_PLANS };
 }
-export async function mintTikTok(order: { id: string; plan_id: string; telegram_chat_id: string }, secret: string, request = fetch) {
+export async function mintTikTok(order: { id: string; plan_id: string; telegram_chat_id: string }, secret: string, request = fetch, endpoint = 'https://ttttttttttttttttttttttttttt.lovable.app/api/public/bot/tiktok-key') {
+  const target = new URL(endpoint);
+  if (target.protocol !== 'https:' || target.username || target.password) throw new Error('Secure TikTok endpoint required');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   let response: Response;
-  try { response = await request('https://ttttttttttttttttttttttttttt.lovable.app/api/public/bot/tiktok-key', {
+  try { response = await request(target.toString(), {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-bot-internal-secret': secret },
     body: JSON.stringify({ product: 'tiktok', order_id: order.id, plan_id: order.plan_id, telegram_chat_id: order.telegram_chat_id }),
     signal: controller.signal,
