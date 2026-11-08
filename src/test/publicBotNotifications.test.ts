@@ -33,4 +33,13 @@ describe('Notification-only reporting', () => {
   const db={rpc:vi.fn().mockRejectedValue(new Error('offline'))};
   await expect(reportBotEvent(db,vi.fn(),'8766641148','sale','order')).resolves.toBeUndefined();
  });
+ it('reads totals once for a batch while delivering every claimed notification', async () => {
+  const chain:any={update:vi.fn().mockReturnThis(),select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),maybeSingle:vi.fn().mockResolvedValue({data:{telegram_name:'Buyer'}})};
+  const events=['123','456'].map(id=>({event_id:`user:${id}`,claim_token:id,kind:'user',payload:{chat_id:id}}));
+  const db={from:vi.fn().mockReturnValue(chain),rpc:vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({data:events}).mockResolvedValueOnce({data:totals})};
+  const call=vi.fn().mockResolvedValue({});
+  await reportBotEvent(db,call,'8766641148','user','123');
+  expect(db.rpc.mock.calls.filter(([name])=>name==='public_bot_totals')).toHaveLength(1);
+  expect(call).toHaveBeenCalledTimes(2);
+ });
 });
