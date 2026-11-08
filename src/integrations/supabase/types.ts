@@ -296,14 +296,20 @@ export type Database = {
         Row: {
           first_seen_at: string
           telegram_chat_id: string
+          telegram_name: string | null
+          telegram_username: string | null
         }
         Insert: {
           first_seen_at?: string
           telegram_chat_id: string
+          telegram_name?: string | null
+          telegram_username?: string | null
         }
         Update: {
           first_seen_at?: string
           telegram_chat_id?: string
+          telegram_name?: string | null
+          telegram_username?: string | null
         }
         Relationships: []
       }

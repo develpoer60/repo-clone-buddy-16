@@ -29,6 +29,13 @@
       "when": 1794096038626,
       "tag": "0003_public_bot_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794097699668,
+      "tag": "0004_public_bot_buyer_identity",
+      "breakpoints": true
     }
   ]
 }
