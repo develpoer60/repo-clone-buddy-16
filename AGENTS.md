@@ -1,7 +1,6 @@
 # Project architecture rules
 - Route paid orders by product; TikTok mints remotely; send matching APK/key only on success.
 - Keep Home/Profile headers in sticky document flow with shrinkable name tracks and safe-area side gutters, so content cannot overlap a mismatched fixed-header spacer on phones.
-- Keep public-bot orders and keys in the external authoritative database; authenticate OxaPay callbacks on raw bytes with HMAC-SHA512, recheck provider amount/currency, and atomically fulfill before acknowledging paid events, so both apps share keys and retries cannot duplicate purchases.
 - Use the linked ZylaLabs connection for primary profile/posts/reels reads and preserve both nested pagination cursors in a provider-tagged continuation, so quick clones and later pages use the same source without exposing credentials.
 - Treat empty or failed scraper-provider responses as temporary unavailability, not proof of a missing/private Instagram account, so upstream outages cannot mislabel valid usernames.
 - Proxy Lovable Assets paths through an explicit Vercel rewrite before the SPA fallback, so relative CDN pointers remain portable without changing backend settings or duplicating media.
@@ -32,4 +31,3 @@
 - Detect signed media expiry (`exp`/`oe` stamps) on stored reels and in scraper cache payloads; refresh only media links by `sourceId` and never serve expired cached payloads, so cloned thumbnails do not turn into "No preview" hours later.
 - Backfill ZylaLabs items' missing views/likes/comments by shortcode from Instagram's public profile JSON (latest posts only), because ZylaLabs never reports view counts.
 - Fill missing cloned-reel views with a stable per-sourceId estimate (~10K, flagged `viewsEstimated`) that real scraped views or user edits replace, because some providers never report views.
-- Return paid buyers to the bare bot link (no start payload) and keep /start silent shortly after a paid order, because the key + APK are delivered by the payment callback and a returned /start must not re-run the welcome.
