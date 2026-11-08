@@ -18,26 +18,28 @@ export const TUTORIAL_URLS: Record<Product, string> = {
 };
 const OWNER_HELP = `🆘 <b>Need help or facing an issue?</b>\nContact the owner: <a href="${OWNER_URL}">@TheDanielBrooks</a>`;
 export const BOT_HOME = {
-  text: '✨ <b>WELCOME TO INSIGHT EDITOR</b>\n\n📱 <b>Which app would you like?</b>\nChoose Instagram or TikTok below.\n\n1️⃣ Choose your app\n2️⃣ Choose your access plan\n3️⃣ Pay securely with OxaPay\n\n✅ After payment verification, receive your selected app’s APK + access key automatically.\n🔑 Instagram and TikTok have separate keys.\n\n' + OWNER_HELP + '\n\n👇 <b>Choose your app to continue</b>',
+  text: '✨ <b>WELCOME TO INSIGHT EDITOR</b>\n\n▶️ <b>See it before you buy</b>\nWatch your app’s YouTube demo to see the interface and how editing works. The same video is your how-to guide after purchase.\n\n1️⃣ Choose Instagram or TikTok\n2️⃣ Choose your access plan\n3️⃣ Pay securely with OxaPay\n\n✅ After payment verification, receive your selected app’s APK + access key automatically, with its how-to video button.\n🔑 Instagram and TikTok have separate keys.\n\n' + OWNER_HELP + '\n\n👇 <b>Watch a demo or choose your app</b>',
   parse_mode: 'HTML',
   reply_markup: { inline_keyboard: [
     [{ text: '📸 Instagram Editor', callback_data: 'product:instagram' }, { text: '🎵 TikTok Editor', callback_data: 'product:tiktok' }],
+    [{ text: '▶️ YouTube · Instagram demo', url: TUTORIAL_URLS.instagram }],
+    [{ text: '▶️ YouTube · TikTok demo', url: TUTORIAL_URLS.tiktok }],
     [{ text: '📦 My APK & keys', callback_data: 'menu:keys' }, { text: '❓ Help', callback_data: 'menu:help' }],
     [{ text: '💬 Contact owner', url: OWNER_URL }],
   ] },
 };
 export const BOT_PLANS = BOT_HOME;
 export function productPlans(product: Product) {
-  return { ...BOT_PLANS, text: `${product === 'instagram' ? '📸' : '🎵'} <b>${PRODUCTS[product].title.toUpperCase()}</b>\n\n✅ Selected app: <b>${PRODUCTS[product].title}</b>\n📦 Includes this app’s Android APK + access key.\n\n⏳ <b>Choose your access duration</b>\nMonthly = 30 days · Lifetime = no expiry\n💳 Prices below are in USD.\n\n🔒 Delivery starts after payment verification.`, reply_markup: { inline_keyboard: [
+  return { ...BOT_PLANS, text: `${product === 'instagram' ? '📸' : '🎵'} <b>${PRODUCTS[product].title.toUpperCase()}</b>\n\n▶️ <b>Demo & how to use — on YouTube</b>\nSee this app’s interface and how to edit before buying. You can watch the same guide anytime after purchase.\n\n✅ Selected app: <b>${PRODUCTS[product].title}</b>\n📦 Includes this app’s Android APK + access key.\n\n⏳ <b>Choose your access duration</b>\nMonthly = 30 days · Lifetime = no expiry\n💳 Prices below are in USD.\n\n🔒 Delivery starts after payment verification.`, reply_markup: { inline_keyboard: [
+    [{ text: '▶️ YouTube · Demo & how to use', url: TUTORIAL_URLS[product] }],
     ...Object.entries(PUBLIC_PLANS).map(([id, plan]) => [{ text: `${plan.title} — $${plan.amount}`, callback_data: `buy:${product}:${id}` }]),
-    [{ text: '📺 How to use (video)', url: TUTORIAL_URLS[product] }],
     [{ text: '⬅️ Change app', callback_data: 'menu:home' }],
   ] } };
 }
 export const BOT_HELP = {
-  text: '❓ <b>HELP & PAYMENT</b>\n\n📱 <b>Buying access?</b>\nChoose Instagram or TikTok first, then your plan. Each purchase unlocks only the selected app.\n\n💳 <b>Payment pending?</b>\nWait for crypto confirmation, then tap Check payment. Never pay the same invoice twice.\n\n📦 <b>Already paid?</b>\nMy APK & keys resends your purchased APK and original key. Use Copy access key to copy it.\n\n🔑 <b>Use your key</b>\nInstall the purchased Android APK and enter its matching key. Expired or revoked keys cannot unlock the app.\n\n📺 <b>New here?</b>\nWatch the short tutorial video for your app below.\n\n' + OWNER_HELP,
+  text: '❓ <b>HELP & PAYMENT</b>\n\n▶️ <b>Before buying: watch a demo</b>\nChoose your app’s YouTube video below to see its interface and how editing works.\n\n📱 <b>Buying access?</b>\nChoose Instagram or TikTok first, then your plan. Each purchase unlocks only the selected app.\n\n💳 <b>Payment pending?</b>\nWait for crypto confirmation, then tap Check payment. Never pay the same invoice twice.\n\n📦 <b>Already paid?</b>\nMy APK & keys resends your purchased APK and original key. Use Copy access key to copy it.\n\n🔑 <b>After buying: learn how to use it</b>\nInstall your purchased Android APK and enter its matching key. Watch the same YouTube video below for your app’s editing guide, or open it from your APK + key message. Expired or revoked keys cannot unlock the app.\n\n' + OWNER_HELP,
   parse_mode: 'HTML',
-  reply_markup: { inline_keyboard: [[{ text: '📺 Instagram tutorial', url: TUTORIAL_URLS.instagram }, { text: '📺 TikTok tutorial', url: TUTORIAL_URLS.tiktok }], [{ text: '💬 Contact owner', url: OWNER_URL }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] },
+  reply_markup: { inline_keyboard: [[{ text: '▶️ YouTube · Instagram guide', url: TUTORIAL_URLS.instagram }], [{ text: '▶️ YouTube · TikTok guide', url: TUTORIAL_URLS.tiktok }], [{ text: '💬 Contact owner', url: OWNER_URL }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }], [{ text: 'Back to menu', callback_data: 'menu:home' }]] },
 };
 export function accessIsUsable(access: { active: boolean; expires_at: string | null }, now = Date.now()) {
   return access.active && (access.expires_at === null || Date.parse(access.expires_at) > now);
