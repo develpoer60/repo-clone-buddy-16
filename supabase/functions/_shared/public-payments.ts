@@ -54,8 +54,9 @@ export async function verifyAndFulfill(orderId: string) {
   const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', orderId).single();
   if (error || !order?.track_id) throw new Error('Invoice unavailable');
   if (order.status === 'paid') {
+    await deliverOrder(order.id);
     await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
-    await deliverOrder(order.id); return true;
+    return true;
   }
   const payment = await oxaCall(`/${encodeURIComponent(order.track_id)}`);
   if (String(payment.status).toLowerCase() !== 'paid') return false;
@@ -63,7 +64,7 @@ export async function verifyAndFulfill(orderId: string) {
   // Atomic locking in the database makes simultaneous callbacks issue only one key.
   const { error: fulfillError } = await db.rpc('fulfill_oxapay_order', { p_order_id: order.id, p_track_id: order.track_id, p_amount: Number(payment.amount), p_currency: payment.currency });
   if (fulfillError) throw new Error('Payment fulfillment failed');
-  await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
   await deliverOrder(order.id);
+  await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
   return true;
 }

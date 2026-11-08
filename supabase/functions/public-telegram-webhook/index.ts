@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     if (!Number.isSafeInteger(update.update_id) || !message || message.chat?.type !== 'private' || sender?.id !== message.chat.id) return new Response('ok', { headers: corsHeaders });
     const chat = String(message.chat.id);
     const db = paymentDb();
-    await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'user', chat);
+    await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'user', chat, { name: [sender.first_name, sender.last_name].filter(value => typeof value === 'string').join(' ').slice(0, 256), username: typeof sender.username === 'string' ? sender.username.slice(0, 64) : null });
     const callback = update.callback_query;
     if (callback) {
       // Old Telegram buttons can have an expired query id; do not block purchase recovery.
