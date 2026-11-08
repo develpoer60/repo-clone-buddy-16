@@ -12,6 +12,10 @@ export function isRecentPurchase(createdAt: string | null | undefined, now = Dat
   return Number.isFinite(t) && now - t >= 0 && now - t < RECENT_PAID_MS;
 }
 const OWNER_URL = 'https://t.me/TheDanielBrooks';
+export const TUTORIAL_URLS: Record<Product, string> = {
+  instagram: 'https://youtu.be/6fyQY7e4h9o',
+  tiktok: 'https://youtube.com/shorts/KITGjjZQMuQ',
+};
 const OWNER_HELP = `🆘 <b>Need help or facing an issue?</b>\nContact the owner: <a href="${OWNER_URL}">@TheDanielBrooks</a>`;
 export const BOT_HOME = {
   text: '✨ <b>WELCOME TO INSIGHT EDITOR</b>\n\n📱 <b>Which app would you like?</b>\nChoose Instagram or TikTok below.\n\n1️⃣ Choose your app\n2️⃣ Choose your access plan\n3️⃣ Pay securely with OxaPay\n\n✅ After payment verification, receive your selected app’s APK + access key automatically.\n🔑 Instagram and TikTok have separate keys.\n\n' + OWNER_HELP + '\n\n👇 <b>Choose your app to continue</b>',
@@ -26,6 +30,7 @@ export const BOT_PLANS = BOT_HOME;
 export function productPlans(product: Product) {
   return { ...BOT_PLANS, text: `${product === 'instagram' ? '📸' : '🎵'} <b>${PRODUCTS[product].title.toUpperCase()}</b>\n\n✅ Selected app: <b>${PRODUCTS[product].title}</b>\n📦 Includes this app’s Android APK + access key.\n\n⏳ <b>Choose your access duration</b>\nMonthly = 30 days · Lifetime = no expiry\n💳 Prices below are in USD.\n\n🔒 Delivery starts after payment verification.`, reply_markup: { inline_keyboard: [
     ...Object.entries(PUBLIC_PLANS).map(([id, plan]) => [{ text: `${plan.title} — $${plan.amount}`, callback_data: `buy:${product}:${id}` }]),
+    [{ text: '📺 How to use (video)', url: TUTORIAL_URLS[product] }],
     [{ text: '⬅️ Change app', callback_data: 'menu:home' }],
   ] } };
 }
