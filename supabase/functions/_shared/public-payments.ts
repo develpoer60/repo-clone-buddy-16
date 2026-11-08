@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { paymentMatches } from './public-payment-plans.ts';
 import { sendPurchasedApk } from './public-apk-delivery.ts';
 import { mintTikTok } from './public-products.ts';
+import { reportBotEvent } from './public-bot-notifications.ts';
 
 function required(name: string) {
   const value = Deno.env.get(name);
@@ -52,13 +53,17 @@ export async function verifyAndFulfill(orderId: string) {
   const db = paymentDb();
   const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', orderId).single();
   if (error || !order?.track_id) throw new Error('Invoice unavailable');
-  if (order.status === 'paid') { await deliverOrder(order.id); return true; }
+  if (order.status === 'paid') {
+    await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
+    await deliverOrder(order.id); return true;
+  }
   const payment = await oxaCall(`/${encodeURIComponent(order.track_id)}`);
   if (String(payment.status).toLowerCase() !== 'paid') return false;
   if (!paymentMatches(order, payment) || (payment.order_id && payment.order_id !== order.id)) throw new Error('Payment mismatch');
   // Atomic locking in the database makes simultaneous callbacks issue only one key.
   const { error: fulfillError } = await db.rpc('fulfill_oxapay_order', { p_order_id: order.id, p_track_id: order.track_id, p_amount: Number(payment.amount), p_currency: payment.currency });
   if (fulfillError) throw new Error('Payment fulfillment failed');
+  await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
   await deliverOrder(order.id);
   return true;
 }
