@@ -6,9 +6,9 @@ export const PRODUCTS = {
 export type Product = keyof typeof PRODUCTS;
 export function parsePurchase(action: string) {
   const parts = action.split(':');
-  const product = parts.length === 2 ? 'instagram' : parts[1];
-  const plan = parts.length === 2 ? parts[1] : parts[2];
-  if (parts[0] !== 'buy' || !['instagram', 'tiktok'].includes(product) || !Object.prototype.hasOwnProperty.call(PUBLIC_PLANS, plan) || ![2,3].includes(parts.length)) return null;
+  const product = parts[1];
+  const plan = parts[2];
+  if (parts[0] !== 'buy' || parts.length !== 3 || !['instagram', 'tiktok'].includes(product) || !Object.prototype.hasOwnProperty.call(PUBLIC_PLANS, plan)) return null;
   return { product: product as Product, plan: plan as keyof typeof PUBLIC_PLANS };
 }
 export async function mintTikTok(order: { id: string; plan_id: string; telegram_chat_id: string }, secret: string, request = fetch) {

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTS, parsePurchase, mintTikTok } from '../../supabase/functions/_shared/public-products';
 import { sendPurchasedApk } from '../../supabase/functions/_shared/public-apk-delivery';
 describe('Separate purchased products', () => {
-  it('keeps old buttons as Instagram purchases', () => expect(parsePurchase('buy:month')).toEqual({ product: 'instagram', plan: 'month' }));
+  it('never silently purchases Instagram from an old generic plan button', () => expect(parsePurchase('buy:month')).toBeNull());
+  it('selects Instagram only explicitly', () => expect(parsePurchase('buy:instagram:month')).toEqual({ product: 'instagram', plan: 'month' }));
   it('selects TikTok explicitly', () => expect(parsePurchase('buy:tiktok:week')).toEqual({ product: 'tiktok', plan: 'week' }));
   it('rejects unknown products', () => expect(parsePurchase('buy:other:day')).toBeNull());
   it('sends only TikTok APK for TikTok access', async () => {
