@@ -24,9 +24,11 @@ export async function reportBotEvent(db: any, call: (method: string, body: Recor
     }
     const { data: events, error: claimError } = await db.rpc('claim_public_bot_notifications');
     if (claimError) throw new Error('Notification claim failed');
+    // One totals snapshot for the claimed batch, rather than one aggregate per event.
+    const totalsResult = events?.length ? await db.rpc('public_bot_totals') : null;
     for (const event of events ?? []) {
       try {
-        const { data: totals, error: totalsError } = await db.rpc('public_bot_totals');
+        const { data: totals, error: totalsError } = totalsResult ?? { data: null, error: null };
         if (totalsError || !totals) throw new Error('Totals unavailable');
         const { data: user, error: userError } = await db.from('public_bot_users').select('telegram_name,telegram_username').eq('telegram_chat_id', event.payload.chat_id).maybeSingle();
         if (userError) throw new Error('Buyer unavailable');

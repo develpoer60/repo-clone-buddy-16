@@ -2,9 +2,10 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
-import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_RETURN_URL, accessIsUsable, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_DEMO, BOT_BOTTOM_MENU, BOT_RETURN_URL, botCommand, accessIsUsable, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
+import { runBotReporting } from '../_shared/public-bot-background.ts';
 
 async function recoverPurchases(chat: string) {
   const db = paymentDb();
@@ -43,7 +44,8 @@ Deno.serve(async (req: Request) => {
     if (!Number.isSafeInteger(update.update_id) || !message || message.chat?.type !== 'private' || sender?.id !== message.chat.id) return new Response('ok', { headers: corsHeaders });
     const chat = String(message.chat.id);
     const db = paymentDb();
-    await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'user', chat, { name: [sender.first_name, sender.last_name].filter(value => typeof value === 'string').join(' ').slice(0, 256), username: typeof sender.username === 'string' ? sender.username.slice(0, 64) : null });
+    const runtime = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (task: Promise<unknown>) => void } }).EdgeRuntime;
+    await runBotReporting(reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'user', chat, { name: [sender.first_name, sender.last_name].filter(value => typeof value === 'string').join(' ').slice(0, 256), username: typeof sender.username === 'string' ? sender.username.slice(0, 64) : null }), runtime);
     const callback = update.callback_query;
     if (callback) {
       // Old Telegram buttons can have an expired query id; do not block purchase recovery.
@@ -53,7 +55,7 @@ Deno.serve(async (req: Request) => {
         await botCall('sendMessage', { chat_id: chat, ...productPlans(action === 'product:tiktok' ? 'tiktok' : 'instagram') });
       } else if (action.startsWith('menu:')) {
         if (action === 'menu:keys') await recoverPurchases(chat);
-        else await botCall('sendMessage', { chat_id: chat, ...(action === 'menu:help' ? BOT_HELP : BOT_HOME) });
+        else await botCall('sendMessage', { chat_id: chat, ...(action === 'menu:help' ? BOT_HELP : action === 'menu:demo' ? BOT_DEMO : BOT_HOME) });
       } else if (action.startsWith('check:')) {
         const id = action.slice(6);
         if (!/^[a-f0-9-]{36}$/.test(id)) return new Response('ok', { headers: corsHeaders });
@@ -87,7 +89,7 @@ Deno.serve(async (req: Request) => {
         await botCall('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>YOUR ORDER IS READY</b>\n\n<b>${PRODUCTS[product].title}</b>\n<b>${plan.title} · $${plan.amount} USD</b>\nAndroid APK + access key\n\nSecure checkout with OxaPay. Invoice valid for 60 minutes.\nYour purchase arrives after crypto confirmation.`, reply_markup: { inline_keyboard: [[{ text: `Pay $${plan.amount} securely`, url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }, { text: 'Help', callback_data: 'menu:help' }]] } });
       }
     } else if (typeof message.text === 'string') {
-      const command = message.text.trim().split(/\s/)[0].split('@')[0];
+      const command = botCommand(message.text);
       if (command === '/start') {
         // Returning from checkout reopens the chat; the key + APK were already sent on payment.
         const { data: recent } = await db.from('oxapay_orders').select('created_at').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(1).maybeSingle();
@@ -96,7 +98,15 @@ Deno.serve(async (req: Request) => {
       if (command === '/mykey' || command === '/key' || (command === '/start' && message.text.trim().split(/\s+/)[1] === 'mykey')) {
         await recoverPurchases(chat);
       } else {
-        await botCall('sendMessage', { chat_id: chat, ...(command === '/help' ? BOT_HELP : BOT_HOME) });
+        const menu = command === '/help' ? BOT_HELP : command === '/demo' ? BOT_DEMO : BOT_HOME;
+        // Telegram supports only one markup per message: attach the persistent keyboard
+        // separately on entry, retaining the product-choice inline buttons above it.
+        if (command === '/start' || command === '/menu') {
+          await Promise.all([
+            botCall('sendMessage', { chat_id: chat, ...menu }),
+            botCall('sendMessage', { chat_id: chat, text: '✨ Insight Editor · Quick menu', reply_markup: BOT_BOTTOM_MENU }),
+          ]);
+        } else await botCall('sendMessage', { chat_id: chat, ...menu });
       }
     }
     return new Response('ok', { headers: corsHeaders });

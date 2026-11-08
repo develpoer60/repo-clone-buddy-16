@@ -29,6 +29,32 @@ export const BOT_HOME = {
   ] },
 };
 export const BOT_PLANS = BOT_HOME;
+export const BOT_BOTTOM_MENU = {
+  keyboard: [
+    [{ text: '🛍 Buy access' }, { text: '▶️ Demo & how to use' }],
+    [{ text: '📦 My APK & keys' }, { text: '❓ Help' }],
+    [{ text: '🏠 Menu' }],
+  ],
+  resize_keyboard: true,
+  is_persistent: true,
+  input_field_placeholder: 'Choose an option below',
+};
+export function botCommand(text: string) {
+  const shortcuts: Record<string, string> = {
+    '🛍 Buy access': '/buy', '▶️ Demo & how to use': '/demo',
+    '📦 My APK & keys': '/mykey', '❓ Help': '/help', '🏠 Menu': '/menu',
+  };
+  return shortcuts[text.trim()] ?? text.trim().split(/\s/)[0].split('@')[0];
+}
+export const BOT_DEMO = {
+  text: '▶️ <b>YOUTUBE DEMOS & HOW-TO GUIDES</b>\n\n🛍 <b>Before purchase</b>\nSee your app’s interface and how editing works.\n\n📲 <b>After purchase</b>\nUse the same video to learn how to use your editor. Choose the video matching your app below.',
+  parse_mode: 'HTML',
+  reply_markup: { inline_keyboard: [
+    [{ text: '▶️ YouTube · Instagram', url: TUTORIAL_URLS.instagram }],
+    [{ text: '▶️ YouTube · TikTok', url: TUTORIAL_URLS.tiktok }],
+    [{ text: '🛍 Choose app & buy', callback_data: 'menu:home' }],
+  ] },
+};
 export function productPlans(product: Product) {
   return { ...BOT_PLANS, text: `${product === 'instagram' ? '📸' : '🎵'} <b>${PRODUCTS[product].title.toUpperCase()}</b>\n\n▶️ <b>Demo & how to use — on YouTube</b>\nSee this app’s interface and how to edit before buying. You can watch the same guide anytime after purchase.\n\n✅ Selected app: <b>${PRODUCTS[product].title}</b>\n📦 Includes this app’s Android APK + access key.\n\n⏳ <b>Choose your access duration</b>\nMonthly = 30 days · Lifetime = no expiry\n💳 Prices below are in USD.\n\n🔒 Delivery starts after payment verification.`, reply_markup: { inline_keyboard: [
     [{ text: '▶️ YouTube · Demo & how to use', url: TUTORIAL_URLS[product] }],
