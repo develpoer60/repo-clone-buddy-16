@@ -1,9 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { adminWebhookSecret, secureTelegramSecret } from '../_shared/telegram-security.ts';
 
 function generateKey(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -62,7 +59,10 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
+  if (req.method !== 'POST') return new Response('POST required', { status: 405, headers: corsHeaders });
+  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? '';
+  const expectedSecret = await adminWebhookSecret(botToken, Deno.env.get('TELEGRAM_WEBHOOK_SECRET'));
+  if (!secureTelegramSecret(req.headers.get('X-Telegram-Bot-Api-Secret-Token'), expectedSecret)) return new Response('Unauthorized', { status: 401, headers: corsHeaders });
   const adminChatIds = getAdminChatIds();
 
   try {
@@ -73,14 +73,14 @@ Deno.serve(async (req) => {
 
     const update = await req.json();
     const message = update?.message;
-    if (!message?.text) {
+    if (!Number.isSafeInteger(update.update_id) || !message?.text || message.chat?.type !== 'private' || message.from?.id !== message.chat?.id) {
       return new Response("ok", { status: 200 });
     }
 
     const chatId = message.chat.id;
     const text = message.text.trim();
 
-    console.log("Chat ID:", chatId, "Admin IDs:", adminChatIds, "Text:", text);
+    // Do not log key-bearing commands or personal Telegram content.
 
     // ============== PUBLIC COMMANDS (any user) ==============
     // /start or /buy → send payment page link
