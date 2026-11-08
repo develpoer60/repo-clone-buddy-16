@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error Deployment scripts are standalone Node modules.
 import { runtimeFunctions, runtimeSettings, validateSettings } from '../../scripts/deployment-settings.mjs';
 describe('Deployment credential boundaries', () => {
   const env = { SUPABASE_ACCESS_TOKEN: 'fixture', SUPABASE_PROJECT_REF: 'a'.repeat(20), PUBLIC_TELEGRAM_BOT_TOKEN: 'public-fixture', PUBLIC_TELEGRAM_WEBHOOK_SECRET: 'fixture', OXAPAY_MERCHANT_API_KEY: 'fixture' };
