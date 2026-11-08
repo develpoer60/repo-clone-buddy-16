@@ -2,7 +2,15 @@ import { PUBLIC_PLANS } from './public-payment-plans.ts';
 import { PRODUCTS, type Product } from './public-products.ts';
 
 export const BOT_USERNAME = 'Insightseditorall_bot';
-export const BOT_RETURN_URL = `https://t.me/${BOT_USERNAME}?start=mykey`;
+// No ?start payload: reopening an existing chat must not resend /start after payment.
+export const BOT_RETURN_URL = `https://t.me/${BOT_USERNAME}`;
+// Paid within this window → /start stays silent because the key was already delivered.
+export const RECENT_PAID_MS = 90 * 60 * 1000;
+export function isRecentPurchase(createdAt: string | null | undefined, now = Date.now()) {
+  if (!createdAt) return false;
+  const t = Date.parse(createdAt);
+  return Number.isFinite(t) && now - t >= 0 && now - t < RECENT_PAID_MS;
+}
 const OWNER_URL = 'https://t.me/TheDanielBrooks';
 const OWNER_HELP = `🆘 <b>Need help or facing an issue?</b>\nContact the owner: <a href="${OWNER_URL}">@TheDanielBrooks</a>`;
 export const BOT_HOME = {

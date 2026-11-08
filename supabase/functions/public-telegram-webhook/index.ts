@@ -88,6 +88,11 @@ Deno.serve(async (req: Request) => {
       }
     } else if (typeof message.text === 'string') {
       const command = message.text.trim().split(/\s/)[0].split('@')[0];
+      if (command === '/start') {
+        // Returning from checkout reopens the chat; the key + APK were already sent on payment.
+        const { data: recent } = await db.from('oxapay_orders').select('created_at').eq('telegram_chat_id', chat).eq('status', 'paid').order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (isRecentPurchase(recent?.created_at)) return new Response('ok', { headers: corsHeaders });
+      }
       if (command === '/mykey' || command === '/key' || (command === '/start' && message.text.trim().split(/\s+/)[1] === 'mykey')) {
         await recoverPurchases(chat);
       } else {
