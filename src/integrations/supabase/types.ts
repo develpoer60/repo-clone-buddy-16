@@ -262,6 +262,51 @@ export type Database = {
         }
         Relationships: []
       }
+      public_bot_notifications: {
+        Row: {
+          claim_token: string | null
+          claimed_at: string | null
+          created_at: string
+          delivered_at: string | null
+          event_id: string
+          kind: string
+          payload: Json
+        }
+        Insert: {
+          claim_token?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          event_id: string
+          kind: string
+          payload: Json
+        }
+        Update: {
+          claim_token?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          event_id?: string
+          kind?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
+      public_bot_users: {
+        Row: {
+          first_seen_at: string
+          telegram_chat_id: string
+        }
+        Insert: {
+          first_seen_at?: string
+          telegram_chat_id: string
+        }
+        Update: {
+          first_seen_at?: string
+          telegram_chat_id?: string
+        }
+        Relationships: []
+      }
       reels_data: {
         Row: {
           account: string
@@ -375,6 +420,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_public_bot_notifications: {
+        Args: never
+        Returns: {
+          claim_token: string | null
+          claimed_at: string | null
+          created_at: string
+          delivered_at: string | null
+          event_id: string
+          kind: string
+          payload: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "public_bot_notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       deactivate_expired_access_keys: { Args: never; Returns: number }
       fulfill_oxapay_order: {
         Args: {
@@ -384,6 +447,11 @@ export type Database = {
           p_track_id: string
         }
         Returns: string
+      }
+      public_bot_totals: { Args: never; Returns: Json }
+      record_public_bot_event: {
+        Args: { p_id: string; p_kind: string }
+        Returns: undefined
       }
       save_tiktok_order_key: {
         Args: { p_expires_at: string; p_key_code: string; p_order_id: string }
