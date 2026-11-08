@@ -12,7 +12,7 @@ async function recoverPurchases(chat: string) {
   if (error) throw new Error('Keys unavailable');
   const ids = (orders ?? []).map(order => order.access_key_id).filter(Boolean);
   if (!orders?.length) {
-    await botCall('sendMessage', { chat_id: chat, text: 'No paid purchases yet. Choose an access plan below.', reply_markup: BOT_PLANS.reply_markup });
+    await botCall('sendMessage', { chat_id: chat, ...BOT_HOME, text: `📦 <b>No paid purchases yet</b>\n\n${BOT_HOME.text}` });
     return;
   }
   const { data: keys, error: keyError } = ids.length ? await db.from('access_keys').select('id,key,active,expires_at').in('id', ids) : { data: [], error: null };
@@ -65,7 +65,10 @@ Deno.serve(async (req: Request) => {
         }
       } else if (action.startsWith('buy:')) {
         const purchase = parsePurchase(action);
-        if (!purchase) return new Response('ok', { headers: corsHeaders });
+        if (!purchase) {
+          await botCall('sendMessage', { chat_id: chat, ...BOT_HOME });
+          return new Response('ok', { headers: corsHeaders });
+        }
         const { product, plan: planId } = purchase;
         const plan = PUBLIC_PLANS[planId];
         const { data: order, error } = await db.from('oxapay_orders').upsert({ product, telegram_chat_id: chat, telegram_update_id: update.update_id, plan_id: planId, amount: plan.amount, currency: 'USD', duration_days: plan.days }, { onConflict: 'telegram_update_id', ignoreDuplicates: true }).select('*').maybeSingle();
