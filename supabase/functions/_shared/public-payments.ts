@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { paymentMatches } from './public-payment-plans.ts';
+import { verifiedPaymentMatches } from './public-payment-plans.ts';
 import { sendPurchasedApk } from './public-apk-delivery.ts';
 import { mintTikTok } from './public-products.ts';
 import { reportBotEvent } from './public-bot-notifications.ts';
@@ -30,7 +30,7 @@ export async function oxaCall(path: string, body?: Record<string, unknown>) {
 export async function deliverOrder(id: string, resend = false) {
   const db = paymentDb();
   const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', id).single();
-  if (error || !order || order.status !== 'paid') throw new Error('Paid order unavailable');
+  if (error || !order || order.status !== 'paid' || !order.payment_verified_at) throw new Error('Verified paid order unavailable');
   if (order.delivered_at && !resend) return;
   if (order.product === 'tiktok') {
     // Requery the original remote order on recovery; never renew a revoked/expired key.
@@ -53,16 +53,16 @@ export async function verifyAndFulfill(orderId: string) {
   const db = paymentDb();
   const { data: order, error } = await db.from('oxapay_orders').select('*').eq('id', orderId).single();
   if (error || !order?.track_id) throw new Error('Invoice unavailable');
-  if (order.status === 'paid') {
+  if (order.status === 'paid' && order.payment_verified_at) {
     await deliverOrder(order.id);
     await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);
     return true;
   }
   const payment = await oxaCall(`/${encodeURIComponent(order.track_id)}`);
   if (String(payment.status).toLowerCase() !== 'paid') return false;
-  if (!paymentMatches(order, payment) || (payment.order_id && payment.order_id !== order.id)) throw new Error('Payment mismatch');
+  if (!verifiedPaymentMatches(order, payment)) throw new Error('Payment mismatch');
   // Atomic locking in the database makes simultaneous callbacks issue only one key.
-  const { error: fulfillError } = await db.rpc('fulfill_oxapay_order', { p_order_id: order.id, p_track_id: order.track_id, p_amount: Number(payment.amount), p_currency: payment.currency });
+  const { error: fulfillError } = await db.rpc('fulfill_verified_oxapay_order', { p_order_id: order.id, p_track_id: order.track_id, p_amount: Number(payment.amount), p_currency: payment.currency, p_provider_order_id: payment.order_id, p_provider_status: payment.status });
   if (fulfillError) throw new Error('Payment fulfillment failed');
   await deliverOrder(order.id);
   await reportBotEvent(db, botCall, Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'), 'sale', order.id);

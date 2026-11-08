@@ -19,6 +19,7 @@ async function recoverPurchases(chat: string) {
   const { data: keys, error: keyError } = ids.length ? await db.from('access_keys').select('id,key,active,expires_at').in('id', ids) : { data: [], error: null };
   if (keyError) throw new Error('Keys unavailable');
   for (const order of orders ?? []) {
+    if (!await verifyAndFulfill(order.id)) continue;
     if (order.product === 'tiktok') { await deliverOrder(order.id, true); continue; }
     const key = keys?.find(item => item.id === order.access_key_id);
     if (!key) continue;
