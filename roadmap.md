@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Fix purchased Instagram key format rejection and misleading recovery notices; deploy and verify existing paid access without issuing replacement keys.
+- [x] Fix purchased Instagram key format rejection and misleading recovery notices; 10 tests pass, both key endpoints/public bots deployed, existing Vercel site READY, real weekly key opens Home using buyer screenshot device ID; original key remains active with one device and unchanged expiry. Buyer notified. Actual phone reopen remains unverified.
 - [ ] Configure independent hosting after secure target credentials are supplied; previous credential form was cancelled.
 - [ ] Back up project source to Google Drive, excluding credentials, repository metadata, dependencies and generated output; waiting for the user to complete Drive connection. User wants to connect the desired Gmail account from another browser; provide Lovable entry link and restart connection there rather than inventing an OAuth URL.
 - [x] Explore LARPFY source and live site; existing OxaPay checkout found, website APK/key delivery is still manual. Assessment saved in LARPFY_INTEGRATION.md; current bot and LARPFY code unchanged.
