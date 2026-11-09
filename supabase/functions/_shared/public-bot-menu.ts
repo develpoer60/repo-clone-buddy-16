@@ -70,3 +70,8 @@ export const BOT_HELP = {
 export function accessIsUsable(access: { active: boolean; expires_at: string | null }, now = Date.now()) {
   return access.active && (access.expires_at === null || Date.parse(access.expires_at) > now);
 }
+export function accessFailureReason(access: { active: boolean; expires_at: string | null }, now = Date.now()) {
+  // Expiry cleanup also sets active=false; that does not mean admin revocation.
+  if (access.expires_at && Date.parse(access.expires_at) <= now) return 'expired';
+  return access.active ? 'unavailable' : 'revoked';
+}

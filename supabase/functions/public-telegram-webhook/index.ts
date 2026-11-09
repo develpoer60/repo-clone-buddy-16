@@ -2,7 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { PUBLIC_PLANS } from '../_shared/public-payment-plans.ts';
 import { paymentDb, botCall, oxaCall, verifyAndFulfill, deliverOrder } from '../_shared/public-payments.ts';
 import { sendPurchasedApk } from '../_shared/public-apk-delivery.ts';
-import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_DEMO, BOT_BOTTOM_MENU, BOT_RETURN_URL, botCommand, accessIsUsable, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
+import { BOT_HOME, BOT_PLANS, BOT_HELP, BOT_DEMO, BOT_BOTTOM_MENU, BOT_RETURN_URL, botCommand, accessIsUsable, accessFailureReason, isRecentPurchase, productPlans } from '../_shared/public-bot-menu.ts';
 import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 import { runBotReporting } from '../_shared/public-bot-background.ts';
@@ -19,13 +19,18 @@ async function recoverPurchases(chat: string) {
   }
   const { data: keys, error: keyError } = ids.length ? await db.from('access_keys').select('id,key,active,expires_at').in('id', ids) : { data: [], error: null };
   if (keyError) throw new Error('Keys unavailable');
+  const hasActiveInstagram = (keys ?? []).some(key => accessIsUsable(key));
+  let inactiveNoticeSent = false;
   for (const order of orders ?? []) {
     if (!await verifyAndFulfill(order.id)) continue;
     if (order.product === 'tiktok') { await deliverOrder(order.id, true); continue; }
     const key = keys?.find(item => item.id === order.access_key_id);
     if (!key) continue;
     if (accessIsUsable(key)) await sendPurchasedApk(botCall, chat, key);
-    else await botCall('sendMessage', { chat_id: chat, text: `Access ${key.active ? 'expired' : 'revoked'}. Choose a new plan to continue.`, reply_markup: BOT_PLANS.reply_markup });
+    else if (!hasActiveInstagram && !inactiveNoticeSent) {
+      inactiveNoticeSent = true;
+      await botCall('sendMessage', { chat_id: chat, text: `Your previous Instagram access ${accessFailureReason(key)}. Choose a new plan to continue.`, reply_markup: BOT_PLANS.reply_markup });
+    }
   }
 }
 
