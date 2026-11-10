@@ -27,7 +27,9 @@ body {
   overflow-x: clip;
 }
 
-svg, img, video, canvas {
+/* Media can shrink, but SVG icons keep their explicit dimensions. Charts
+   constrain their own plot tracks instead of relying on a global SVG clamp. */
+img, video, canvas {
   max-width: 100%;
 }
 

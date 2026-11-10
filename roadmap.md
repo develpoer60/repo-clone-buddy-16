@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Repair phone Insights chart sizing after the overflow clamp; verify plot/axis/date alignment across narrow phones and landscape without changing saved values or login.
 - [x] Compare old seondprojet main and publish 57 missing source/test/guide files; remote readback verified, 136 tests pass. Generated connections, credentials and existing data preserved. Direct Zyla budget and public discovery boundaries tightened.
 - [x] Publish both protected deployment workflows to old repo main; new token accepted, commit 3cee3f27 published and both remote files verified byte-for-byte. Workflow execution still requires production environment settings; no bot webhook or database was moved.
 - [x] Verify old repo automatic Vercel deployment: first install exposed a stale esbuild binary; clean dependency install correction published, latest Vercel status success. Backend deployment/new paid/device checks remain separate.
