@@ -35,7 +35,6 @@ import {
   saveFeedVideo,
 } from "@/data/mockData";
 import type { FeedVideo, Post, Story } from "@/data/mockData";
-import { loadReelsData } from "@/data/reelInsightsData";
 import {
   useDiscoverFeed,
   useDiscoverStories,
@@ -219,32 +218,7 @@ const HomeScreen = () => {
   }, [discoverStories, pinnedOrder]);
 
   // Map real Instagram posts → the shape PostCard expects
-  const searchedUsername = getConnectedUsername();
-  const searchedPosts: Post[] = useMemo(() => {
-    if (!searchedUsername) return [];
-    const profile = mockAccounts["just4abhii"]?.profile;
-    const username = searchedUsername.replace(/^@/, "");
-    return loadReelsData()
-      .filter((r) => r.thumbnail || r.videoUrl)
-      .map((r, i) => ({
-        id: r.sourceId || `searched_${i}`,
-        username,
-        avatar: profile?.avatar || currentUser.avatar,
-        image: r.thumbnail,
-        caption: r.caption || "",
-        likes: r.insights?.likes ?? 0,
-        comments: r.insights?.comments ?? 0,
-        shares: r.insights?.shares ?? 0,
-        reposts: r.insights?.reposts ?? 0,
-        timeAgo: `${i + 1}d`,
-        isVerified: profile?.isVerified,
-        videoUrl: r.videoUrl,
-        videoFallbackUrl: r.videoFallbackUrl,
-        isVideo: !!r.videoUrl,
-      })) as Post[];
-  }, [searchedUsername]);
-
-  const discoverMapped: Post[] = useMemo(
+  const mappedPosts: Post[] = useMemo(
     () =>
       discoverPosts.map((p: DiscoverPost) => ({
         id: p.id,
@@ -264,8 +238,6 @@ const HomeScreen = () => {
       })),
     [discoverPosts]
   );
-  // Searched account only; fall back to discover mix when nothing was searched.
-  const mappedPosts = searchedPosts.length > 0 ? searchedPosts : discoverMapped;
 
   const videoInputRef = useRef<HTMLInputElement>(null);
 
