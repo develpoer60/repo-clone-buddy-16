@@ -1,4 +1,8 @@
 {
+  "framework": "vite",
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "node scripts/prepare-hosting.mjs && bun run build",
+  "outputDirectory": "dist",
   "headers": [
     { "source": "/.well-known/assetlinks.json", "headers": [
       { "key": "Content-Type", "value": "application/json" },
