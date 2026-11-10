@@ -1,6 +1,6 @@
 # Roadmap
 - [x] Compare old seondprojet main and publish 57 missing source/test/guide files; remote readback verified, 136 tests pass. Generated connections, credentials and existing data preserved. Direct Zyla budget and public discovery boundaries tightened.
-- [ ] Publish the two GitHub deployment workflows to the old repo; saved token has repo scope but lacks workflow scope, and GitHub rejects a tree containing workflows.
+- [x] Publish both protected deployment workflows to old repo main; new token accepted, commit 3cee3f27 published and both remote files verified byte-for-byte. Workflow execution still requires production environment settings; no bot webhook or database was moved.
 - [x] Verify old repo automatic Vercel deployment: first install exposed a stale esbuild binary; clean dependency install correction published, latest Vercel status success. Backend deployment/new paid/device checks remain separate.
 - [x] Fix purchased Instagram key format rejection and misleading recovery notices; 10 tests pass, both key endpoints/public bots deployed, existing Vercel site READY, real weekly key opens Home using buyer screenshot device ID; original key remains active with one device and unchanged expiry. Buyer notified. Actual phone reopen remains unverified.
 - [ ] Configure independent hosting after secure target credentials are supplied; previous credential form was cancelled.
