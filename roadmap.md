@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Compare old seondprojet main and publish 57 missing source/test/guide files; remote readback verified, 136 tests pass. Generated connections, credentials and existing data preserved. Direct Zyla budget and public discovery boundaries tightened.
+- [ ] Publish the two GitHub deployment workflows to the old repo; saved token has repo scope but lacks workflow scope, and GitHub rejects a tree containing workflows.
+- [x] Verify old repo automatic Vercel deployment: first install exposed a stale esbuild binary; clean dependency install correction published, latest Vercel status success. Backend deployment/new paid/device checks remain separate.
 - [x] Fix purchased Instagram key format rejection and misleading recovery notices; 10 tests pass, both key endpoints/public bots deployed, existing Vercel site READY, real weekly key opens Home using buyer screenshot device ID; original key remains active with one device and unchanged expiry. Buyer notified. Actual phone reopen remains unverified.
 - [ ] Configure independent hosting after secure target credentials are supplied; previous credential form was cancelled.
 - [ ] Back up project source to Google Drive, excluding credentials, repository metadata, dependencies and generated output; waiting for the user to complete Drive connection. User wants to connect the desired Gmail account from another browser; provide Lovable entry link and restart connection there rather than inventing an OAuth URL.
