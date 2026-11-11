@@ -50,6 +50,13 @@
       "when": 1794102747188,
       "tag": "0006_tiktok_verified_key_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794364576578,
+      "tag": "0007_telegram_binance_wallet",
+      "breakpoints": true
     }
   ]
 }

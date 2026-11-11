@@ -31,6 +31,7 @@ export const BOT_HOME = {
 export const BOT_PLANS = BOT_HOME;
 export const BOT_BOTTOM_MENU = {
   keyboard: [
+    [{ text: '💰 Wallet' }, { text: '➕ Add Funds' }],
     [{ text: '🛍 Buy access' }, { text: '▶️ Demo & how to use' }],
     [{ text: '📦 My APK & keys' }, { text: '❓ Help' }],
     [{ text: '🏠 Menu' }],

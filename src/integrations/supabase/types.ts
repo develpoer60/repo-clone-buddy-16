@@ -146,6 +146,175 @@ export type Database = {
         }
         Relationships: []
       }
+      bot_wallet_notifications: {
+        Row: {
+          delivered_at: string | null
+          id: string
+          kind: string
+          recipient: string
+          topup_id: string
+        }
+        Insert: {
+          delivered_at?: string | null
+          id?: string
+          kind: string
+          recipient: string
+          topup_id: string
+        }
+        Update: {
+          delivered_at?: string | null
+          id?: string
+          kind?: string
+          recipient?: string
+          topup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_wallet_notifications_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: false
+            referencedRelation: "bot_wallet_topups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bot_wallet_sessions: {
+        Row: {
+          request_id: string | null
+          step: string
+          telegram_chat_id: string
+          updated_at: string
+        }
+        Insert: {
+          request_id?: string | null
+          step: string
+          telegram_chat_id: string
+          updated_at?: string
+        }
+        Update: {
+          request_id?: string | null
+          step?: string
+          telegram_chat_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bot_wallet_settings: {
+        Row: {
+          id: number
+          updated_at: string
+          usdt_rate: number
+        }
+        Insert: {
+          id?: number
+          updated_at?: string
+          usdt_rate?: number
+        }
+        Update: {
+          id?: number
+          updated_at?: string
+          usdt_rate?: number
+        }
+        Relationships: []
+      }
+      bot_wallet_topups: {
+        Row: {
+          amount_paise: number
+          approval_mode: string | null
+          created_at: string
+          credited_at: string | null
+          expected_usdt: number
+          id: string
+          payment_usdt: number
+          provider_verified_at: string | null
+          review_reason: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_id: string | null
+          telegram_chat_id: string
+          update_id: number
+          usdt_rate: number
+        }
+        Insert: {
+          amount_paise: number
+          approval_mode?: string | null
+          created_at?: string
+          credited_at?: string | null
+          expected_usdt: number
+          id?: string
+          payment_usdt: number
+          provider_verified_at?: string | null
+          review_reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_id?: string | null
+          telegram_chat_id: string
+          update_id: number
+          usdt_rate: number
+        }
+        Update: {
+          amount_paise?: number
+          approval_mode?: string | null
+          created_at?: string
+          credited_at?: string | null
+          expected_usdt?: number
+          id?: string
+          payment_usdt?: number
+          provider_verified_at?: string | null
+          review_reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_id?: string | null
+          telegram_chat_id?: string
+          update_id?: number
+          usdt_rate?: number
+        }
+        Relationships: []
+      }
+      bot_wallet_transaction_claims: {
+        Row: {
+          alias: string
+          created_at: string
+          topup_id: string
+        }
+        Insert: {
+          alias: string
+          created_at?: string
+          topup_id: string
+        }
+        Update: {
+          alias?: string
+          created_at?: string
+          topup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_wallet_transaction_claims_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: false
+            referencedRelation: "bot_wallet_topups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bot_wallets: {
+        Row: {
+          balance_paise: number
+          telegram_chat_id: string
+          updated_at: string
+        }
+        Insert: {
+          balance_paise?: number
+          telegram_chat_id: string
+          updated_at?: string
+        }
+        Update: {
+          balance_paise?: number
+          telegram_chat_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ig_scrape_cache: {
         Row: {
           cache_key: string
@@ -446,6 +615,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      credit_bot_wallet: {
+        Args: {
+          p_actor: string
+          p_aliases: string[]
+          p_mode: string
+          p_topup_id: string
+          p_verified?: boolean
+        }
+        Returns: boolean
       }
       deactivate_expired_access_keys: { Args: never; Returns: number }
       fulfill_oxapay_order: {

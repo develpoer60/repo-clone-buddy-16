@@ -7,6 +7,7 @@ import { PRODUCTS, parsePurchase } from '../_shared/public-products.ts';
 import { reportBotEvent } from '../_shared/public-bot-notifications.ts';
 import { runBotReporting } from '../_shared/public-bot-background.ts';
 import { paymentCallbackUrl } from '../_shared/deployment-config.ts';
+import { handleWallet } from '../_shared/binance-wallet.ts';
 
 async function recoverPurchases(chat: string) {
   const db = paymentDb();
@@ -58,6 +59,7 @@ Deno.serve(async (req: Request) => {
       // Old Telegram buttons can have an expired query id; do not block purchase recovery.
       await botCall('answerCallbackQuery', { callback_query_id: callback.id }).catch(() => undefined);
       const action = String(callback.data ?? '');
+      if (await handleWallet(chat, update.update_id, undefined, action)) return new Response('ok', { headers: corsHeaders });
       if (action === 'product:instagram' || action === 'product:tiktok') {
         await botCall('sendMessage', { chat_id: chat, ...productPlans(action === 'product:tiktok' ? 'tiktok' : 'instagram') });
       } else if (action.startsWith('menu:')) {
@@ -96,6 +98,7 @@ Deno.serve(async (req: Request) => {
         await botCall('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>YOUR ORDER IS READY</b>\n\n<b>${PRODUCTS[product].title}</b>\n<b>${plan.title} · $${plan.amount} USD</b>\nAndroid APK + access key\n\nSecure checkout with OxaPay. Invoice valid for 60 minutes.\nYour purchase arrives after crypto confirmation.`, reply_markup: { inline_keyboard: [[{ text: `Pay $${plan.amount} securely`, url: existing.payment_url }], [{ text: 'Check payment', callback_data: `check:${existing.id}` }], [{ text: 'My APK & keys', callback_data: 'menu:keys' }, { text: 'Help', callback_data: 'menu:help' }]] } });
       }
     } else if (typeof message.text === 'string') {
+      if (await handleWallet(chat, update.update_id, message.text)) return new Response('ok', { headers: corsHeaders });
       const command = botCommand(message.text);
       if (command === '/start') {
         // Returning from checkout reopens the chat; the key + APK were already sent on payment.
