@@ -9,12 +9,12 @@ export function parseTransactionId(text: string) {
   const value = text.trim();
   return /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : null;
 }
-export type PayTransaction = { orderId?: string; transactionId?: string; currency?: string; amount?: string; transactionTime?: number; orderType?: string; payerInfo?: { binanceId?: string }; receiverInfo?: { binanceId?: string } };
+export type PayTransaction = { orderId?: string; transactionId?: string; currency?: string; amount?: string; transactionTime?: number; orderType?: string; payerInfo?: { binanceId?: string | number }; receiverInfo?: { binanceId?: string | number } };
 export function eligibleTransaction(tx: PayTransaction, id: string, expected: number, createdAt: string) {
   const amount = Number(tx.amount);
   return (tx.orderId === id || tx.transactionId === id) && tx.currency === 'USDT' &&
     Number.isFinite(amount) && amount > 0 && amount >= expected * 0.99 &&
-    tx.receiverInfo?.binanceId === BINANCE_PAY_ID && !tx.payerInfo?.binanceId &&
+    String(tx.receiverInfo?.binanceId ?? '') === BINANCE_PAY_ID && String(tx.payerInfo?.binanceId ?? '') !== BINANCE_PAY_ID &&
     tx.orderType === 'C2C' && Number.isFinite(tx.transactionTime) &&
     Number(tx.transactionTime) >= Date.parse(createdAt);
 }

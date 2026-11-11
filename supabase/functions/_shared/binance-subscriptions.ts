@@ -6,7 +6,7 @@ import { BINANCE_PAY_ID, binanceSignature, eligibleTransaction, paymentIsBound, 
 import { reportBotEvent } from './public-bot-notifications.ts';
 const say = (chat: string, text: string, reply_markup?: unknown) => botCall('sendMessage', { chat_id: chat, text, ...(reply_markup ? { reply_markup } : {}) });
 const check = (error: unknown) => { if (error) throw new Error('Subscription storage unavailable'); };
-const admins = () => ['TELEGRAM_ADMIN_CHAT_ID_1','TELEGRAM_ADMIN_CHAT_ID_2','TELEGRAM_ADMIN_CHAT_ID_3'].map(n=>Deno.env.get(n)).filter((v): v is string=>Boolean(v));
+const admins = () => Array.from(new Set(['TELEGRAM_ADMIN_CHAT_ID_1','TELEGRAM_ADMIN_CHAT_ID_2','TELEGRAM_ADMIN_CHAT_ID_3'].map(n=>Deno.env.get(n)).filter((v): v is string=>Boolean(v))));
 async function receipts(): Promise<PayTransaction[]> {
  const key=Deno.env.get('BINANCE_API_KEY'), secret=Deno.env.get('BINANCE_API_SECRET');
  if (!key || !secret) throw new Error('Verification unavailable');
@@ -20,14 +20,15 @@ export async function verifyBinanceSubscription(chat: string,id: string) {
  if(o.status==='paid' && o.payment_verified_at){await deliverOrder(id); return;}
  const {data:c,error:ce}=await db.from('binance_checkouts').select('*').eq('order_id',id).single(); check(ce); if(!c || c.status==='rejected') return;
  let tx: PayTransaction | undefined;
- try {tx=(await receipts()).find(t=>eligibleTransaction(t,c.submitted_id,Number(o.amount),c.created_at)&&paymentIsBound(t,Number(c.payment_usdt)));}catch { /* Never mint on provider failure. */ }
+ let matched: PayTransaction | undefined;
+ try {matched=(await receipts()).find(t=>eligibleTransaction(t,c.submitted_id,Number(o.amount),c.created_at));tx=matched && paymentIsBound(matched,Number(c.payment_usdt)) ? matched : undefined;}catch { /* Never mint on provider failure. */ }
  if(tx){
   const aliases=Array.from(new Set([c.submitted_id,tx.orderId,tx.transactionId].filter((v): v is string=>typeof v==='string' && Boolean(v))));
   const {error:fe}=await db.rpc('fulfill_binance_subscription',{p_order_id:id,p_aliases:aliases,p_amount:Number(tx.amount),p_verified:true});
   if(!fe){await deliverOrder(id);await reportBotEvent(db,botCall,Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'),'sale',id);return;}
  }
  const {data:changed,error:re}=await db.from('binance_checkouts').update({status:'review'}).eq('order_id',id).eq('status','pending').select('order_id');check(re);
- await say(chat,'⏳ Payment verification pending. Your selected subscription is reserved; do not pay again.',{inline_keyboard:[[{text:'🔄 Check payment',callback_data:`binance:check:${id}`}],[{text:'💬 Contact owner',url:'https://t.me/TheDanielBrooks'}]]});
+ await say(chat,matched ? `⏳ Binance confirms receipt of ${matched.amount} USDT, but this checkout requested ${Number(c.payment_usdt).toFixed(8)} USDT. The sender must be confirmed by the owner before your subscription can be released. Do not pay again; contact @TheDanielBrooks with your receipt.` : '⏳ Payment verification pending. Your selected subscription is reserved; do not pay again.',{inline_keyboard:[[{text:'🔄 Check payment',callback_data:`binance:check:${id}`}],[{text:'💬 Contact owner',url:'https://t.me/TheDanielBrooks'}]]});
  if(changed?.length) for(const admin of admins()) await say(admin,`Binance subscription · Review required\n${PRODUCTS[o.product as keyof typeof PRODUCTS].title} · ${o.plan_id}\nUser: ${chat}\nOrder: ${id}\nTransaction: ${c.submitted_id}`,{inline_keyboard:[[{text:'Recheck receipt',callback_data:`binance:review:${id}`},{text:'Reject',callback_data:`binance:reject:${id}`}]]}).catch(()=>undefined);
 }
 export async function handleBinanceSubscription(chat:string,updateId:number,text?:string,action?:string):Promise<boolean>{
