@@ -1,4 +1,4 @@
-export const BINANCE_PAY_ID = '1183631033';
+export const BINANCE_PAY_ID = '1213988983';
 export function parseTransactionId(text: string) {
   const value = text.trim();
   return /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : null;
