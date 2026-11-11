@@ -146,6 +146,61 @@ export type Database = {
         }
         Relationships: []
       }
+      binance_checkouts: {
+        Row: {
+          created_at: string
+          order_id: string
+          payment_usdt: number
+          status: string
+          submitted_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          order_id: string
+          payment_usdt: number
+          status?: string
+          submitted_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          order_id?: string
+          payment_usdt?: number
+          status?: string
+          submitted_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "binance_checkouts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "oxapay_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      binance_subscription_claims: {
+        Row: {
+          alias: string
+          order_id: string
+        }
+        Insert: {
+          alias: string
+          order_id: string
+        }
+        Update: {
+          alias?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "binance_subscription_claims_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "oxapay_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bot_wallet_notifications: {
         Row: {
           delivered_at: string | null
@@ -344,6 +399,7 @@ export type Database = {
           external_key_code: string | null
           external_key_expires_at: string | null
           id: string
+          payment_provider: string
           payment_url: string | null
           payment_verified_at: string | null
           plan_id: string
@@ -363,6 +419,7 @@ export type Database = {
           external_key_code?: string | null
           external_key_expires_at?: string | null
           id?: string
+          payment_provider?: string
           payment_url?: string | null
           payment_verified_at?: string | null
           plan_id: string
@@ -382,6 +439,7 @@ export type Database = {
           external_key_code?: string | null
           external_key_expires_at?: string | null
           id?: string
+          payment_provider?: string
           payment_url?: string | null
           payment_verified_at?: string | null
           plan_id?: string
@@ -627,6 +685,15 @@ export type Database = {
         Returns: boolean
       }
       deactivate_expired_access_keys: { Args: never; Returns: number }
+      fulfill_binance_subscription: {
+        Args: {
+          p_aliases: string[]
+          p_amount: number
+          p_order_id: string
+          p_verified: boolean
+        }
+        Returns: string
+      }
       fulfill_oxapay_order: {
         Args: {
           p_amount: number

@@ -1,0 +1,1 @@
+- Route Binance subscription checkout through provider-tagged shared purchase records and a service-only atomic receipt-claim RPC before existing product delivery, so repeated receipts cannot mint twice and recovery works across providers; preserve legacy wallet data without exposing funding flows.

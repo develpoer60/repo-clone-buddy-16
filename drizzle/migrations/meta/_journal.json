@@ -57,6 +57,13 @@
       "when": 1794364576578,
       "tag": "0007_telegram_binance_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794365880095,
+      "tag": "0008_binance_subscription_checkout",
+      "breakpoints": true
     }
   ]
 }
