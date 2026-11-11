@@ -2,7 +2,7 @@ import { paymentDb, botCall, deliverOrder } from './public-payments.ts';
 import { PUBLIC_PLANS } from './public-payment-plans.ts';
 import { PRODUCTS, parsePurchase } from './public-products.ts';
 import { BOT_HOME, BOT_BOTTOM_MENU } from './public-bot-menu.ts';
-import { BINANCE_PAY_ID, binanceSignature, eligibleTransaction, paymentIsBound, parseTransactionId, type PayTransaction } from './binance-wallet-policy.ts';
+import { BINANCE_PAY_ID, binanceSignature, eligibleTransaction, parseTransactionId, type PayTransaction } from './binance-wallet-policy.ts';
 import { reportBotEvent } from './public-bot-notifications.ts';
 const say = (chat: string, text: string, reply_markup?: unknown) => botCall('sendMessage', { chat_id: chat, text, ...(reply_markup ? { reply_markup } : {}) });
 const check = (error: unknown) => { if (error) throw new Error('Subscription storage unavailable'); };
@@ -21,14 +21,14 @@ export async function verifyBinanceSubscription(chat: string,id: string) {
  const {data:c,error:ce}=await db.from('binance_checkouts').select('*').eq('order_id',id).single(); check(ce); if(!c || c.status==='rejected') return;
  let tx: PayTransaction | undefined;
  let matched: PayTransaction | undefined;
- try {matched=(await receipts()).find(t=>eligibleTransaction(t,c.submitted_id,Number(o.amount),c.created_at));tx=matched && paymentIsBound(matched,Number(c.payment_usdt)) ? matched : undefined;}catch { /* Never mint on provider failure. */ }
+ try {const list=await receipts();tx=list.find(t=>eligibleTransaction(t,c.submitted_id,Number(o.amount),c.created_at));matched=tx ?? list.find(t=>t.orderId===c.submitted_id||t.transactionId===c.submitted_id);}catch { /* Never mint on provider failure. */ }
  if(tx){
   const aliases=Array.from(new Set([c.submitted_id,tx.orderId,tx.transactionId].filter((v): v is string=>typeof v==='string' && Boolean(v))));
   const {error:fe}=await db.rpc('fulfill_binance_subscription',{p_order_id:id,p_aliases:aliases,p_amount:Number(tx.amount),p_verified:true});
   if(!fe){await deliverOrder(id);await reportBotEvent(db,botCall,Deno.env.get('PUBLIC_BOT_NOTIFICATION_CHAT_ID'),'sale',id);return;}
  }
  const {data:changed,error:re}=await db.from('binance_checkouts').update({status:'review'}).eq('order_id',id).eq('status','pending').select('order_id');check(re);
- await say(chat,matched ? `⏳ Binance confirms receipt of ${matched.amount} USDT, but this checkout requested ${Number(c.payment_usdt).toFixed(8)} USDT. The sender must be confirmed by the owner before your subscription can be released. Do not pay again; contact @TheDanielBrooks with your receipt.` : '⏳ Payment verification pending. Your selected subscription is reserved; do not pay again.',{inline_keyboard:[[{text:'🔄 Check payment',callback_data:`binance:check:${id}`}],[{text:'💬 Contact owner',url:'https://t.me/TheDanielBrooks'}]]});
+ await say(chat,matched ? `⏳ Binance shows ${matched.amount} ${matched.currency ?? ''} for this transaction, but this plan costs ${Number(o.amount)} USDT. Contact @TheDanielBrooks with your receipt; do not pay again.` : '⏳ Payment verification pending. Your selected subscription is reserved; do not pay again.',{inline_keyboard:[[{text:'🔄 Check payment',callback_data:`binance:check:${id}`}],[{text:'💬 Contact owner',url:'https://t.me/TheDanielBrooks'}]]});
  if(changed?.length) for(const admin of admins()) await say(admin,`Binance subscription · Review required\n${PRODUCTS[o.product as keyof typeof PRODUCTS].title} · ${o.plan_id}\nUser: ${chat}\nOrder: ${id}\nTransaction: ${c.submitted_id}`,{inline_keyboard:[[{text:'Recheck receipt',callback_data:`binance:review:${id}`},{text:'Reject',callback_data:`binance:reject:${id}`}]]}).catch(()=>undefined);
 }
 export async function handleBinanceSubscription(chat:string,updateId:number,text?:string,action?:string):Promise<boolean>{
@@ -49,10 +49,10 @@ export async function handleBinanceSubscription(chat:string,updateId:number,text
   if(!o){const {data,error}=await db.from('oxapay_orders').insert({telegram_chat_id:chat,telegram_update_id:updateId,product:p.product,plan_id:p.plan,amount:plan.amount,currency:'USD',duration_days:plan.days,payment_provider:'binance'}).select('*').single();check(error);o=data;}
   if(!o||o.telegram_chat_id!==chat||o.product!==p.product||o.plan_id!==p.plan||o.payment_provider!=='binance')throw new Error('Order conflict');
   const {data:old,error:oe}=await db.from('binance_checkouts').select('*').eq('order_id',o.id).maybeSingle();check(oe);let c=old;
-  if(!c){for(let i=0;i<5;i++){const amount=plan.amount+(crypto.getRandomValues(new Uint32Array(1))[0]%900000+1)/1e8;const {data,error}=await db.from('binance_checkouts').insert({order_id:o.id,payment_usdt:Number(amount.toFixed(8))}).select('*').single();if(!error){c=data;break;}if(error.code!=='23505')check(error);} }
-  if(!c)throw new Error('Unable to reserve receipt amount');
+  if(!c){const {data,error}=await db.from('binance_checkouts').insert({order_id:o.id,payment_usdt:plan.amount}).select('*').single();check(error);c=data;}
+  if(!c)throw new Error('Unable to create Binance checkout');
   if(!o.track_id){const {error}=await db.from('oxapay_orders').update({track_id:`binance:${o.id}`}).eq('id',o.id).is('track_id',null);check(error);}
-  await say(chat,`💳 Binance Pay\n${PRODUCTS[p.product].title} · ${plan.title}\nPlan price: $${plan.amount}\n\nSend exactly ${Number(c.payment_usdt).toFixed(8)} USDT\nBinance Pay ID: ${BINANCE_PAY_ID}\n\nAfter payment, tap “Submit transaction ID”. Your matching APK + access key will arrive after verification.`,{inline_keyboard:[[{text:'📋 Copy Pay ID',copy_text:{text:BINANCE_PAY_ID}},{text:'📋 Copy USDT amount',copy_text:{text:Number(c.payment_usdt).toFixed(8)}}],[{text:'✅ Submit transaction ID',callback_data:`binance:submit:${o.id}`}],[{text:'⬅️ Choose payment method',callback_data:`buy:${p.product}:${p.plan}`}]]});return true;
+  await say(chat,`💳 Binance Pay\n${PRODUCTS[p.product].title} · ${plan.title}\n\nSend: ${plan.amount} USDT\nBinance Pay ID: ${BINANCE_PAY_ID}\n\nAfter payment, tap “Submit transaction ID”. Your matching APK + access key will arrive after verification.`,{inline_keyboard:[[{text:'📋 Copy Pay ID',copy_text:{text:BINANCE_PAY_ID}},{text:'📋 Copy amount',copy_text:{text:String(plan.amount)}}],[{text:'✅ Submit transaction ID',callback_data:`binance:submit:${o.id}`}],[{text:'⬅️ Choose payment method',callback_data:`buy:${p.product}:${p.plan}`}]]});return true;
  }
  if(action?.startsWith('binance:submit:')){
   const id=action.split(':')[2];if(!/^[a-f0-9-]{36}$/.test(id))return true;

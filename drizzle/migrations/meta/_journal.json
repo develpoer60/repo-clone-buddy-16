@@ -64,6 +64,13 @@
       "when": 1794365880095,
       "tag": "0008_binance_subscription_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794366977676,
+      "tag": "0010_binance_plan_price_receipts",
+      "breakpoints": true
     }
   ]
 }

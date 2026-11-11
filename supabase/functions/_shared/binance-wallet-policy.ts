@@ -1,27 +1,18 @@
 export const BINANCE_PAY_ID = '1183631033';
-export const DEFAULT_USDT_RATE = 90;
-export function parseRupees(text: string) {
-  if (!/^\d+(\.\d{1,2})?$/.test(text.trim())) return null;
-  const paise = Math.round(Number(text) * 100);
-  return Number.isSafeInteger(paise) && paise >= 1000 && paise <= 100000000 ? paise : null;
-}
 export function parseTransactionId(text: string) {
   const value = text.trim();
   return /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : null;
 }
 export type PayTransaction = { orderId?: string; transactionId?: string; currency?: string; amount?: string; transactionTime?: number; orderType?: string; payerInfo?: { binanceId?: string | number }; receiverInfo?: { binanceId?: string | number } };
-export function eligibleTransaction(tx: PayTransaction, id: string, expected: number, createdAt: string) {
+// Plans are priced in USD and paid in USDT: the received USDT amount is compared
+// directly with the plan price (99% tolerance), with no INR conversion.
+export function eligibleTransaction(tx: PayTransaction, id: string, planUsd: number, createdAt: string) {
   const amount = Number(tx.amount);
   return (tx.orderId === id || tx.transactionId === id) && tx.currency === 'USDT' &&
-    Number.isFinite(amount) && amount > 0 && amount >= expected * 0.99 &&
+    Number.isFinite(amount) && amount > 0 && amount >= planUsd * 0.99 &&
     String(tx.receiverInfo?.binanceId ?? '') === BINANCE_PAY_ID && String(tx.payerInfo?.binanceId ?? '') !== BINANCE_PAY_ID &&
     tx.orderType === 'C2C' && Number.isFinite(tx.transactionTime) &&
     Number(tx.transactionTime) >= Date.parse(createdAt);
-}
-// A user-supplied public receipt ID does not prove ownership. Each request receives
-// a unique exact USDT amount; non-exact payments require human ownership review.
-export function paymentIsBound(tx: PayTransaction, paymentUsdt: number) {
-  return Math.round(Number(tx.amount) * 1e8) === Math.round(paymentUsdt * 1e8);
 }
 export async function binanceSignature(query: string, secret: string) {
   const encoder = new TextEncoder();
