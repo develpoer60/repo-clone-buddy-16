@@ -64,6 +64,6 @@ export async function handleBinanceSubscription(chat:string,updateId:number,text
  const {data:o}=await db.from('oxapay_orders').select('id').eq('id',s.request_id).eq('telegram_chat_id',chat).eq('payment_provider','binance').maybeSingle();
  if(text==='/cancel'||!o){await db.from('bot_wallet_sessions').delete().eq('telegram_chat_id',chat);await botCall('sendMessage',{chat_id:chat,...BOT_HOME});return true;}
  const receipt=parseTransactionId(text);if(!receipt){await say(chat,'Send a valid Binance transaction ID.');return true;}
- const {error:se}=await db.from('binance_checkouts').update({submitted_id:receipt}).eq('order_id',o.id).is('submitted_id',null);check(se);await verifyBinanceSubscription(chat,o.id);
+ const {error:se}=await db.from('binance_checkouts').update({submitted_id:receipt,status:'pending'}).eq('order_id',o.id).in('status',['pending','review']);check(se);await verifyBinanceSubscription(chat,o.id);
  await db.from('bot_wallet_sessions').delete().eq('telegram_chat_id',chat).eq('request_id',o.id);return true;
 }
