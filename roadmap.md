@@ -74,3 +74,5 @@
 - [x] Add a 60-second how-to video beneath the access-key field
 - [x] Add an easy 4K download beneath the how-to video
 - [x] Match the highlighted Overview heading, filter, graph, and next-section gaps to the October 9 real screenshot
+
+- [x] Website deployed to VPS 87.232.72.88 (old nginx setup backed up on VPS)
