@@ -33,7 +33,8 @@ product's APK/key delivery. Report anything not verified.
 The VPS package-only job checks Instagram `main` and `drive-source-backup` (newest
 commit date wins), TikTok `main`, and hashes both VPS app directories every five
 minutes. A source revision or deployed-file hash change rebuilds the relevant ZIP
-and replaces the Drive `latest-code` file, plus a daily snapshot. It does not
+and replaces the same Drive `latest-code` file. Only the two product ZIPs are kept;
+no dated copies or combined archives are created. It does not
 deploy or restart apps. Drive updates follow the next successful check/upload;
 network errors are logged in `/root/backups/source-packages/refresh.log`.
 This project's GitHub workflow transfers the current checkout on a main-branch push
@@ -49,7 +50,8 @@ Lovable changes still must reach a monitored repository or the configured backup
 workflow; this job cannot read unpublished editor changes.
 On a new server, provision rclone's `gdrive` remote privately; a ZIP does not include it.
 
-Existing VPS backup jobs are retained. New source snapshots have separate 14-day
-retention under `deployment-packages/history`; `latest-code` is never purged.
+The old combined daily archive schedule is disabled at the owner's request.
+Its script/settings remain backed up locally; old Drive duplicates go to Trash.
+The remaining five-minute job updates only the two product ZIPs.
 The current migrations do not bootstrap a complete new Instagram database:
 restore the authoritative private schema/data/storage first, or retain that backend.

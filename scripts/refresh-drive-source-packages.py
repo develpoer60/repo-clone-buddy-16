@@ -16,6 +16,7 @@ import urllib.request
 
 ROOT = Path('/root/backups/source-packages')
 DEST = 'gdrive:vps-backups/deployment-packages'
+LATEST = DEST + '/latest-code'
 spec = importlib.util.spec_from_file_location('policy', Path(__file__).with_name('source-package-policy.py'))
 policy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
@@ -87,21 +88,10 @@ def run(force=False):
                 guide = (ROOT / f'{product}-START-HERE.md').read_text()
                 guide += '\n\nVPS-DEPLOYED/ is the latest credential-free VPS file snapshot, not editable repository source. Keep it separate; never overwrite source with compiled files. Secrets and customer data are excluded.\n'
                 count = policy.package(source, output, product, revision, guide)
-                for folder in ['latest-code', 'history/' + today]:
-                    subprocess.run(['rclone', 'copyto', str(output), f'{DEST}/{folder}/{output.name}', '--checksum'], check=True, timeout=300)
+                subprocess.run(['rclone', 'copyto', str(output), f'{LATEST}/{output.name}', '--checksum'], check=True, timeout=300)
                 state[product] = {'remote_revision': remote, 'source_revision': revision, 'branch': branch, 'vps_hash': deployed_hash, 'day': today, 'files': count}
                 state_file.write_text(json.dumps(state, indent=2))
                 print(f'{product}: {count} source files uploaded')
-        # Retention is scoped to this job's dated history only. Never delete older backups elsewhere.
-        listing = subprocess.check_output(['rclone', 'lsjson', DEST + '/history', '--dirs-only'], text=True)
-        cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date()
-        for item in json.loads(listing):
-            try:
-                day = datetime.date.fromisoformat(item['Name'])
-            except ValueError:
-                continue
-            if day < cutoff:
-                subprocess.run(['rclone', 'purge', DEST + '/history/' + item['Name']], check=True, timeout=120)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
