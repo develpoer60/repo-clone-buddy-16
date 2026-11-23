@@ -358,7 +358,7 @@ html.ios-standalone body::before {
   position: fixed;
   top: 0; left: 0; right: 0;
   height: var(--app-top);
-  background: #000; /* matches the black theme-color status bar */
+  background: hsl(var(--background));
   z-index: 9999;
   pointer-events: none;
 }
