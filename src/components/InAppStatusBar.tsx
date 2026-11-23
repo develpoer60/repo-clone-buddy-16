@@ -66,23 +66,28 @@ export default function InAppStatusBar() {
 
   if (!show) return null;
   const pct = battery ? Math.round(battery.level * 100) : null;
+  const level = (pct ?? 100) / 100;
   return (
     <div
       aria-hidden
-      className="fixed left-0 right-0 top-0 z-[2147483647] flex h-[26px] items-center justify-between px-5 text-[13px] font-semibold"
-      style={{ top: 0, background: "#000", color: "#fff", pointerEvents: "none" }}
+      className="fixed left-0 right-0 top-0 z-[2147483647] flex h-[26px] items-center justify-between px-[18px]"
+      style={{ top: 0, background: "#1c1c1e", color: "#fff", pointerEvents: "none", fontFamily: "Roboto, 'Google Sans', system-ui, sans-serif" }}
     >
-      <span className="tabular-nums">{formatStatusTime(now)}</span>
-      <span className="flex items-center gap-1.5">
-        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor" opacity={online ? 1 : 0.35}>
-          <rect x="0" y="8" width="3" height="4" rx="0.5" /><rect x="4.3" y="5.5" width="3" height="6.5" rx="0.5" />
-          <rect x="8.6" y="3" width="3" height="9" rx="0.5" /><rect x="12.9" y="0" width="3" height="12" rx="0.5" />
+      <span className="tabular-nums text-[14px] font-semibold tracking-[0.2px]">{formatStatusTime(now)}</span>
+      <span className="flex items-center gap-[5px]" style={{ opacity: online ? 1 : 0.4 }}>
+        <span className="flex flex-col items-center leading-none">
+          <span className="text-[7px] font-bold">5G</span>
+          <svg width="5" height="6" viewBox="0 0 5 6" fill="currentColor"><path d="M2.5 0 5 2.4H0z"/><path d="M2.5 6 0 3.6h5z"/></svg>
+        </span>
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor">
+          <rect x="0" y="9" width="2.4" height="2" rx="0.6"/><rect x="3.6" y="7" width="2.4" height="4" rx="0.6"/>
+          <rect x="7.2" y="5" width="2.4" height="6" rx="0.6"/><rect x="10.8" y="2.5" width="2.4" height="8.5" rx="0.6"/>
+          <rect x="14.4" y="0" width="2.4" height="11" rx="0.6"/>
         </svg>
-        {pct !== null && <span className="tabular-nums text-[12px]">{pct}%</span>}
-        <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
-          <rect x="0.5" y="0.5" width="18" height="10" rx="2.5" stroke="currentColor" opacity="0.6" />
-          <rect x="19.5" y="3.5" width="2" height="4" rx="1" fill="currentColor" opacity="0.6" />
-          <rect x="2" y="2" width={Math.max(1, 15 * ((pct ?? 100) / 100))} height="7" rx="1.5" fill={battery?.charging ? "#34c759" : "currentColor"} />
+        <svg width="9" height="14" viewBox="0 0 9 14" fill="none">
+          <rect x="2.75" y="0" width="3.5" height="1.5" rx="0.5" fill="currentColor" opacity="0.55"/>
+          <rect x="0.5" y="1.5" width="8" height="12" rx="1.6" fill="currentColor" opacity="0.35"/>
+          <rect x="0.5" y={1.5 + 12 * (1 - level)} width="8" height={12 * level} rx="1.6" fill={battery?.charging ? "#34c759" : "currentColor"}/>
         </svg>
       </span>
     </div>
