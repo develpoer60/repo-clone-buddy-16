@@ -20,6 +20,7 @@ import { parseProfileHtml, profileCounts } from "./profileCounts.ts";
 import { unavailableResult } from "./resultStatus.ts";
 import { zylaPagination, zylaMedia } from "./zylaPagination.ts";
 import { ZylaProviderError, zylaFailure, preserveZylaFailure } from "./zylaError.ts";
+import { mapApifyDataset } from "./apifyMapper.ts";
 import { SEARCH_REEL_PAGES, SEARCH_POST_PAGES, SEARCH_MAX_ITEMS, PUBLIC_DISCOVER_USERNAMES, discoverAllowed, cacheOnlyRequest } from "./searchPolicy.ts";
 
 const corsHeaders = {
@@ -1162,6 +1163,37 @@ async function wigScrape(username: string) {
 const ZYLA_KEY = Deno.env.get("ZYLALABS_API_KEY") ?? "";
 const ZYLA_CONNECTION_KEY = Deno.env.get("UDC_ZYLALABS_INSTAGRAM_MEDIA_API_KEY") ?? "";
 const ZYLA_GATEWAY_KEY = Deno.env.get("LOVABLE_API_KEY") ?? "";
+const APIFY_CONNECTION_KEY = Deno.env.get("APIFY_API_KEY") ?? "";
+const APIFY_GATEWAY_URL = "https://connector-gateway.lovable.dev/apify";
+const APIFY_TIMEOUT_MS = 38_000;
+
+async function apifyScrape(username: string) {
+  if (!APIFY_CONNECTION_KEY || !ZYLA_GATEWAY_KEY) return null;
+  const res = await fetch(
+    `${APIFY_GATEWAY_URL}/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=35&memory=256`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${ZYLA_GATEWAY_KEY}`,
+        "X-Connection-Api-Key": APIFY_CONNECTION_KEY,
+      },
+      body: JSON.stringify({ usernames: [username] }),
+      signal: AbortSignal.timeout(APIFY_TIMEOUT_MS),
+    },
+  );
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => "");
+    console.warn(JSON.stringify({ event: "apify_failed", username, status: res.status, body: errBody.slice(0, 300) }));
+    return null;
+  }
+  const dataset = await res.json().catch(() => null);
+  const mapped = mapApifyDataset(dataset, username);
+  if (!mapped) return null;
+  if (!mapped.items.length && mapped.profile.postsCount > 0 && !mapped.profile.isPrivate) return null;
+  return mapped;
+}
 const ZYLA_BASE = `${ZYLA_CONNECTION_KEY ? "https://connector-gateway.lovable.dev/udc_zylalabs_instagram_media" : "https://zylalabs.com"}/api/12390/instagram+profile+and+media+data+api`;
 const ZYLA_PROFILE_EP = `${ZYLA_BASE}/23416/get+profile+details`;
 const ZYLA_POSTS_EP = `${ZYLA_BASE}/23417/get+profile+posts+list`;
@@ -1515,6 +1547,29 @@ function applyTimelineStats(items: any[], stats: Map<string, { views: number; li
 // most 6 calls — profile + 3 reels pages + 2 posts pages — and returns at most
 // 60 items, never the 30+30 page fan-out that cost 61 calls per search.
 async function buildForUsername(username: string, pages = 4, lite = false) {
+  if (APIFY_CONNECTION_KEY && ZYLA_GATEWAY_KEY) {
+    const statsPromise = igPublicTimelineStats(username);
+    const apifyData = await apifyScrape(username).catch((e) => {
+      console.warn(JSON.stringify({ event: "apify_error", username, err: (e as Error).message }));
+      return null;
+    });
+    if (apifyData?.profile && (apifyData.items.length || apifyData.profile.postsCount === 0)) {
+      const items = [...apifyData.items]
+        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
+        .slice(0, SEARCH_MAX_ITEMS);
+      const stats = await boundedEnrichment(statsPromise, new Map<string, { views: number; likes: number; comments: number }>());
+      const filled = applyTimelineStats(items, stats);
+      console.log(JSON.stringify({ event: "apify_stats_backfill", username, items: items.length, known: stats.size, filled }));
+      return {
+        username, profile: apifyData.profile,
+        reels: items.filter((item: any) => item.isVideo),
+        posts: items.filter((item: any) => !item.isVideo), highlights: [],
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        reelsHasMore: false, reelsNextCursor: "",
+        postsHasMore: false, postsNextCursor: "",
+      };
+    }
+  }
   if (ZYLA_CONNECTION_KEY || ZYLA_KEY) {
     const statsPromise = igPublicTimelineStats(username);
     const data = await zylaScrape(username, SEARCH_REEL_PAGES, SEARCH_POST_PAGES).catch(preserveZylaFailure);
