@@ -1194,7 +1194,8 @@ async function apifyScrape(username: string) {
   if (!mapped.items.length && mapped.profile.postsCount > 0 && !mapped.profile.isPrivate) return null;
   return mapped;
 }
-const ZYLA_BASE = `${ZYLA_CONNECTION_KEY ? "https://connector-gateway.lovable.dev/udc_zylalabs_instagram_media" : "https://zylalabs.com"}/api/12390/instagram+profile+and+media+data+api`;
+const USE_DIRECT_ZYLA = Boolean(ZYLA_KEY);
+const ZYLA_BASE = `${USE_DIRECT_ZYLA ? "https://zylalabs.com" : "https://connector-gateway.lovable.dev/udc_zylalabs_instagram_media"}/api/12390/instagram+profile+and+media+data+api`;
 const ZYLA_PROFILE_EP = `${ZYLA_BASE}/23416/get+profile+details`;
 const ZYLA_POSTS_EP = `${ZYLA_BASE}/23417/get+profile+posts+list`;
 const ZYLA_REELS_EP = `${ZYLA_BASE}/23418/get+profile+reels+list`;
@@ -1202,9 +1203,9 @@ const ZYLA_TIMEOUT_MS = 15_000;
 
 async function zylaGet(url: string): Promise<any> {
   const r = await fetch(url, {
-    headers: ZYLA_CONNECTION_KEY
-      ? { Accept: "application/json", Authorization: `Bearer ${ZYLA_GATEWAY_KEY}`, "X-Connection-Api-Key": ZYLA_CONNECTION_KEY }
-      : { Accept: "application/json", Authorization: `Bearer ${ZYLA_KEY}` },
+    headers: USE_DIRECT_ZYLA
+      ? { Accept: "application/json", Authorization: `Bearer ${ZYLA_KEY}` }
+      : { Accept: "application/json", Authorization: `Bearer ${ZYLA_GATEWAY_KEY}`, "X-Connection-Api-Key": ZYLA_CONNECTION_KEY },
     signal: AbortSignal.timeout(ZYLA_TIMEOUT_MS),
   });
   const text = await r.text();
@@ -1547,8 +1548,33 @@ function applyTimelineStats(items: any[], stats: Map<string, { views: number; li
 // most 6 calls — profile + 3 reels pages + 2 posts pages — and returns at most
 // 60 items, never the 30+30 page fan-out that cost 61 calls per search.
 async function buildForUsername(username: string, pages = 4, lite = false) {
-  if (APIFY_CONNECTION_KEY && ZYLA_GATEWAY_KEY) {
-    const statsPromise = igPublicTimelineStats(username);
+  const hasZyla = Boolean(ZYLA_KEY || ZYLA_CONNECTION_KEY);
+  const hasApify = Boolean(APIFY_CONNECTION_KEY && ZYLA_GATEWAY_KEY);
+  const statsPromise = (hasZyla || hasApify) ? igPublicTimelineStats(username) : null;
+  if (hasZyla) {
+    const data = await zylaScrape(username, SEARCH_REEL_PAGES, SEARCH_POST_PAGES).catch((e) => {
+      console.warn(JSON.stringify({ event: "zyla_primary_failed", username, err: (e as Error)?.message ?? String(e) }));
+      return null;
+    });
+    if (data?.profile && (data.items.length || data.profile.postsCount === 0)) {
+      data.items = [...data.items]
+        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
+        .slice(0, SEARCH_MAX_ITEMS);
+      const stats = await boundedEnrichment(statsPromise!, new Map<string, { views: number; likes: number; comments: number }>());
+      const filled = applyTimelineStats(data.items, stats);
+      console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: data.items.length, known: stats.size, filled }));
+      return {
+        username, profile: data.profile,
+        reels: data.items.filter((item: any) => item.isVideo),
+        posts: data.items.filter((item: any) => !item.isVideo), highlights: [],
+        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
+        reelsHasMore: false, reelsNextCursor: "",
+        postsHasMore: false, postsNextCursor: "",
+      };
+    }
+    if (hasApify) console.log(JSON.stringify({ event: "zyla_fallback_to_apify", username }));
+  }
+  if (hasApify) {
     const apifyData = await apifyScrape(username).catch((e) => {
       console.warn(JSON.stringify({ event: "apify_error", username, err: (e as Error).message }));
       return null;
@@ -1557,7 +1583,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       const items = [...apifyData.items]
         .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
         .slice(0, SEARCH_MAX_ITEMS);
-      const stats = await boundedEnrichment(statsPromise, new Map<string, { views: number; likes: number; comments: number }>());
+      const stats = await boundedEnrichment(statsPromise!, new Map<string, { views: number; likes: number; comments: number }>());
       const filled = applyTimelineStats(items, stats);
       console.log(JSON.stringify({ event: "apify_stats_backfill", username, items: items.length, known: stats.size, filled }));
       return {
@@ -1570,29 +1596,7 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       };
     }
   }
-  if (ZYLA_CONNECTION_KEY || ZYLA_KEY) {
-    const statsPromise = igPublicTimelineStats(username);
-    const data = await zylaScrape(username, SEARCH_REEL_PAGES, SEARCH_POST_PAGES).catch(preserveZylaFailure);
-    if (data?.profile && data.items.length) {
-      data.items = [...data.items]
-        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
-        .slice(0, SEARCH_MAX_ITEMS);
-      const stats = await boundedEnrichment(statsPromise, new Map<string, { views: number; likes: number; comments: number }>());
-      const filled = applyTimelineStats(data.items, stats);
-      console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: data.items.length, known: stats.size, filled }));
-      return {
-        username, profile: data.profile,
-        reels: data.items.filter((item: any) => item.isVideo),
-        posts: data.items.filter((item: any) => !item.isVideo), highlights: [],
-        profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
-        reelsHasMore: false, reelsNextCursor: "",
-        postsHasMore: false, postsNextCursor: "",
-      };
-    }
-    // A configured primary that returned no usable media is unavailable.
-    // Do not spend another multi-provider timeout (or billed fallback calls).
-    return null;
-  }
+  if (hasZyla || hasApify) return null;
   const requestedItemCount = lite ? 24 : 350;
   if (!lite) paginationDeadline = Date.now() + PAGINATION_BUDGET_MS;
   // Start every real provider together. Keep a settled handler attached from
