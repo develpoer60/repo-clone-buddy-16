@@ -1260,20 +1260,28 @@ function zylaItem(p: any, idx: number, reel = false) {
   };
 }
 
-async function zylaPages(username: string, pages: number, reel: boolean, startCursor = "") {
+async function zylaPages(username: string, pages: number, reel: boolean, startCursor = "", maxItems = 0) {
   const items: any[] = [];
   let cursor = startCursor;
   let hasMore = false;
   const seen = new Set<string>();
+  const seenCodes = new Set<string>();
+  const deadline = Date.now() + 45_000;
   for (let i = 0; i < pages; i++) {
+    if (i > 0 && Date.now() > deadline) break;
     try {
       const page = await zylaGet(`${reel ? ZYLA_REELS_EP : ZYLA_POSTS_EP}?username=${encodeURIComponent(username)}${cursor ? `&nextCursor=${encodeURIComponent(cursor)}` : ""}`);
       const raw = page?.data?.items;
       if (!Array.isArray(raw)) throw new Error("zyla_invalid_media_response");
-      items.push(...raw.map((p: any, idx: number) => zylaItem(p, items.length + idx, reel)));
+      const mapped = raw.map((p: any, idx: number) => zylaItem(p, items.length + idx, reel));
+      for (const it of mapped) {
+        if (it.code) seenCodes.add(it.code);
+        items.push(it);
+      }
       const next = zylaPagination(page);
       cursor = next.cursor;
       hasMore = next.hasMore;
+      if (maxItems > 0 && seenCodes.size >= maxItems) break;
       if (!raw.length || !hasMore || seen.has(cursor)) { hasMore = false; break; }
       seen.add(cursor);
     } catch (e) {
@@ -1290,8 +1298,8 @@ async function zylaScrape(username: string, pages = 4, postPages = pages) {
   if (!ZYLA_KEY && !ZYLA_CONNECTION_KEY) return null;
   const [profJson, reels, posts] = await Promise.all([
     zylaGet(`${ZYLA_PROFILE_EP}?username=${encodeURIComponent(username)}`).catch(preserveZylaFailure),
-    zylaPages(username, pages, true).catch(preserveZylaFailure),
-    zylaPages(username, postPages, false).catch(preserveZylaFailure),
+    zylaPages(username, pages, true, "", SEARCH_MAX_ITEMS).catch(preserveZylaFailure),
+    zylaPages(username, postPages, false, "", 30).catch(preserveZylaFailure),
   ]);
   const profile = zylaProfile(profJson?.data, username);
   const items = dedupeByCode([...(reels?.items || []), ...(posts?.items || [])]);
@@ -1557,16 +1565,18 @@ async function buildForUsername(username: string, pages = 4, lite = false) {
       return null;
     });
     if (data?.profile && (data.items.length || data.profile.postsCount === 0)) {
-      data.items = [...data.items]
-        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0))
-        .slice(0, SEARCH_MAX_ITEMS);
+      const sorted = [...data.items]
+        .sort((a: any, b: any) => (Number(b.takenAt) || 0) - (Number(a.takenAt) || 0));
+      const reels = sorted.filter((item: any) => item.isVideo).slice(0, SEARCH_MAX_ITEMS);
+      const posts = sorted.filter((item: any) => !item.isVideo).slice(0, 30);
+      const combined = [...reels, ...posts];
       const stats = await boundedEnrichment(statsPromise!, new Map<string, { views: number; likes: number; comments: number }>());
-      const filled = applyTimelineStats(data.items, stats);
-      console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: data.items.length, known: stats.size, filled }));
+      const filled = applyTimelineStats(combined, stats);
+      console.log(JSON.stringify({ event: "zyla_stats_backfill", username, items: combined.length, reels: reels.length, known: stats.size, filled }));
       return {
         username, profile: data.profile,
-        reels: data.items.filter((item: any) => item.isVideo),
-        posts: data.items.filter((item: any) => !item.isVideo), highlights: [],
+        reels,
+        posts, highlights: [],
         profileOk: true, reelsOk: true, postsOk: true, highlightsOk: true,
         reelsHasMore: false, reelsNextCursor: "",
         postsHasMore: false, postsNextCursor: "",

@@ -1,5 +1,5 @@
 // Fixed, server-owned budgets apply equally to direct and connector credentials.
-export const SEARCH_REEL_PAGES = 3;
+export const SEARCH_REEL_PAGES = 15;
 export const SEARCH_POST_PAGES = 2;
 export const SEARCH_MAX_ITEMS = 60;
 export function cacheOnlyRequest(body: { pages?: number; background?: boolean }): boolean {

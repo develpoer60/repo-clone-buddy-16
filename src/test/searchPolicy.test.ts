@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SEARCH_REEL_PAGES, SEARCH_POST_PAGES, SEARCH_MAX_ITEMS, discoverAllowed } from '../../supabase/functions/instagram-scraper/searchPolicy';
 describe('Paid search and public discovery boundaries', () => {
-  it('limits a search to six profile/media calls', () => {
-    expect(1 + SEARCH_REEL_PAGES + SEARCH_POST_PAGES).toBe(6);
+  it('allows enough reel pages to collect 50-60 videos while capping total calls', () => {
+    expect(SEARCH_REEL_PAGES).toBe(15);
+    expect(1 + SEARCH_REEL_PAGES + SEARCH_POST_PAGES).toBe(18);
   });
   it('limits cloned items to sixty', () => expect(SEARCH_MAX_ITEMS).toBe(60));
   it('mixes any public account searched by users into Home', () => {
