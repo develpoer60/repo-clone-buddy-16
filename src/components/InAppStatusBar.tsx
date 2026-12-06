@@ -70,7 +70,7 @@ export default function InAppStatusBar() {
   return (
     <div
       aria-hidden
-      className="fixed left-0 right-0 top-0 z-[2147483647] flex h-[26px] items-center justify-between px-[18px]"
+      className="app-statusbar-overlay fixed left-0 right-0 top-0 z-[2147483647] flex h-[26px] items-center justify-between px-[18px]"
       style={{ top: 0, background: "hsl(var(--background))", color: "hsl(var(--foreground))", pointerEvents: "none", fontFamily: "Roboto, 'Google Sans', system-ui, sans-serif" }}
     >
       <span className="tabular-nums text-[14px] font-semibold tracking-[0.2px]">{formatStatusTime(now)}</span>
