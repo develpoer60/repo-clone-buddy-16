@@ -346,10 +346,8 @@ img, video, canvas {
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
-/* Respect the phone status bar / notch across mobile browsers, PWAs, and APKs.
-   When an immersive APK hides the OS bar, the in-app bar takes the same space. */
+/* Respect the phone's real status bar / notch across mobile browsers, PWAs, and APKs. */
 :root { --app-top: env(safe-area-inset-top, 0px); }
-html.ios-standalone.app-statusbar { --app-top: max(26px, env(safe-area-inset-top, 0px)); }
 body {
   padding-top: var(--app-top);
 }
@@ -364,6 +362,6 @@ body::before {
 }
 .sticky.top-0 { top: var(--app-top); }
 .sticky.top-\[50px\] { top: calc(50px + var(--app-top)); }
-.fixed.top-0:not(.inset-0):not(.app-statusbar-overlay) { top: var(--app-top); }
+.fixed.top-0:not(.inset-0) { top: var(--app-top); }
 .fixed.inset-0 { padding-top: var(--app-top); }
 .fixed.bottom-0 { padding-bottom: env(safe-area-inset-bottom, 0px); }
