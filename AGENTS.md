@@ -32,3 +32,4 @@
 - Detect signed media expiry (`exp`/`oe` stamps) on stored reels and in scraper cache payloads; refresh only media links by `sourceId` and never serve expired cached payloads, so cloned thumbnails do not turn into "No preview" hours later.
 - Backfill ZylaLabs items' missing views/likes/comments by shortcode from Instagram's public profile JSON (latest posts only), because ZylaLabs never reports view counts.
 - Fill missing cloned-reel views with a stable per-sourceId estimate (~10K, flagged `viewsEstimated`) that real scraped views or user edits replace, because some providers never report views.
+- The VPS TikTok app stores keys in the `tiktok` schema of the external database (admin client uses `db.schema='tiktok'`) and the bot mints TikTok keys via `TIKTOK_KEY_ENDPOINT` on the VPS, because its old Lovable Cloud database is unavailable and must not collide with Instagram's `public.access_keys`.
