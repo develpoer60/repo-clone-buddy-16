@@ -1,7 +1,8 @@
+import { runtimeSetting } from './runtime-setting.ts';
 import { PUBLIC_PLANS } from './public-payment-plans.ts';
 import { PRODUCTS, type Product } from './public-products.ts';
 
-export const BOT_USERNAME = 'Insightseditorall_bot';
+export const BOT_USERNAME = runtimeSetting('PUBLIC_BOT_USERNAME', 'Insightseditorall_bot').replace(/^@/, '');
 // No ?start payload: reopening an existing chat must not resend /start after payment.
 export const BOT_RETURN_URL = `https://t.me/${BOT_USERNAME}`;
 // Paid within this window → /start stays silent because the key was already delivered.

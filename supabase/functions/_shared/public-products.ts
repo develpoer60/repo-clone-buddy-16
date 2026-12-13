@@ -1,7 +1,8 @@
+import { runtimeSetting } from './runtime-setting.ts';
 import { PUBLIC_PLANS } from './public-payment-plans.ts';
 export const PRODUCTS = {
-  instagram: { title: 'Instagram Editor', apk: 'BQACAgEAAxkDAAMMau-uysTrJJ-gvyyzv3-j_N4EbBMAAkcKAAItQYFHdZwZX498Yhk9BA' },
-  tiktok: { title: 'TikTok Editor', apk: 'BQACAgEAAxkDAAMVau-28Ta0vNxfXqSyxEKheKQc48gAAlIKAAItQYFH-UODyW9h7I89BA' },
+  instagram: { title: 'Instagram Editor', apk: runtimeSetting('INSTAGRAM_APK_FILE_ID', 'BQACAgEAAxkDAAMMau-uysTrJJ-gvyyzv3-j_N4EbBMAAkcKAAItQYFHdZwZX498Yhk9BA') },
+  tiktok: { title: 'TikTok Editor', apk: runtimeSetting('TIKTOK_APK_FILE_ID', 'BQACAgEAAxkDAAMVau-28Ta0vNxfXqSyxEKheKQc48gAAlIKAAItQYFH-UODyW9h7I89BA') },
 } as const;
 export type Product = keyof typeof PRODUCTS;
 export function parsePurchase(action: string) {
