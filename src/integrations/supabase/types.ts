@@ -19,7 +19,7 @@ export type Database = {
           active: boolean
           created_at: string
           device_fingerprints: string[] | null
-          device_last_seen: Json
+          device_last_seen: NonNullable<Json>
           expires_at: string | null
           id: string
           key: string
@@ -32,11 +32,12 @@ export type Database = {
           telegram_chat_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
           device_fingerprints?: string[] | null
-          device_last_seen?: Json
+          device_last_seen?: NonNullable<Json>
           expires_at?: string | null
           id?: string
           key: string
@@ -53,7 +54,7 @@ export type Database = {
           active?: boolean
           created_at?: string
           device_fingerprints?: string[] | null
-          device_last_seen?: Json
+          device_last_seen?: NonNullable<Json>
           expires_at?: string | null
           id?: string
           key?: string
@@ -84,6 +85,7 @@ export type Database = {
           telegram_sent: boolean
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           access_key?: string | null
           admin_chat_ids?: string[]
@@ -127,6 +129,7 @@ export type Database = {
           updated_at: string
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           alerted_urgent?: boolean
           alerted_warning?: boolean
@@ -157,6 +160,7 @@ export type Database = {
           status: string
           submitted_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           order_id: string
@@ -186,6 +190,7 @@ export type Database = {
           alias: string
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           alias: string
           order_id: string
@@ -212,6 +217,7 @@ export type Database = {
           recipient: string
           topup_id: string
         }
+        ComputedFields: never
         Insert: {
           delivered_at?: string | null
           id?: string
@@ -243,6 +249,7 @@ export type Database = {
           telegram_chat_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           request_id?: string | null
           step: string
@@ -263,6 +270,7 @@ export type Database = {
           updated_at: string
           usdt_rate: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           updated_at?: string
@@ -293,6 +301,7 @@ export type Database = {
           update_id: number
           usdt_rate: number
         }
+        ComputedFields: never
         Insert: {
           amount_paise: number
           approval_mode?: string | null
@@ -335,6 +344,7 @@ export type Database = {
           created_at: string
           topup_id: string
         }
+        ComputedFields: never
         Insert: {
           alias: string
           created_at?: string
@@ -361,6 +371,7 @@ export type Database = {
           telegram_chat_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance_paise?: number
           telegram_chat_id: string
@@ -376,17 +387,18 @@ export type Database = {
       ig_scrape_cache: {
         Row: {
           cache_key: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           cache_key?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -412,6 +424,7 @@ export type Database = {
           telegram_update_id: number
           track_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_key_id?: string | null
           amount: number
@@ -473,6 +486,7 @@ export type Database = {
           telegram_chat_id: string | null
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -503,8 +517,9 @@ export type Database = {
           delivered_at: string | null
           event_id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           claim_token?: string | null
           claimed_at?: string | null
@@ -512,7 +527,7 @@ export type Database = {
           delivered_at?: string | null
           event_id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           claim_token?: string | null
@@ -521,7 +536,7 @@ export type Database = {
           delivered_at?: string | null
           event_id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -532,6 +547,7 @@ export type Database = {
           telegram_name: string | null
           telegram_username: string | null
         }
+        ComputedFields: never
         Insert: {
           first_seen_at?: string
           telegram_chat_id: string
@@ -550,15 +566,16 @@ export type Database = {
         Row: {
           account: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           post_index: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           post_index: number
           updated_at?: string
@@ -566,7 +583,7 @@ export type Database = {
         Update: {
           account?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           post_index?: number
           updated_at?: string
@@ -579,17 +596,18 @@ export type Database = {
           expires_at: string
           hits: number
           pages: number
-          payload: Json
+          payload: NonNullable<Json>
           stored_at: string
           type: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           expires_at: string
           hits?: number
           pages?: number
-          payload: Json
+          payload: NonNullable<Json>
           stored_at?: string
           type: string
           username: string
@@ -599,7 +617,7 @@ export type Database = {
           expires_at?: string
           hits?: number
           pages?: number
-          payload?: Json
+          payload?: NonNullable<Json>
           stored_at?: string
           type?: string
           username?: string
@@ -622,6 +640,7 @@ export type Database = {
           telegram_chat_id: string | null
           telegram_sent: boolean
         }
+        ComputedFields: never
         Insert: {
           amount_paise?: number | null
           created_at?: string
@@ -660,7 +679,7 @@ export type Database = {
     }
     Functions: {
       claim_public_bot_notifications: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           claim_token: string | null
           claimed_at: string | null
@@ -668,7 +687,7 @@ export type Database = {
           delivered_at: string | null
           event_id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
         }[]
         SetofOptions: {
           from: "*"
@@ -687,7 +706,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      deactivate_expired_access_keys: { Args: never; Returns: number }
+      deactivate_expired_access_keys: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       fulfill_binance_subscription: {
         Args: {
           p_aliases: string[]
@@ -721,7 +743,7 @@ export type Database = {
         Args: { p_device_fp: string; p_key: string }
         Returns: Json
       }
-      public_bot_totals: { Args: never; Returns: Json }
+      public_bot_totals: { Args: Record<PropertyKey, never>; Returns: Json }
       record_public_bot_event: {
         Args: { p_id: string; p_kind: string }
         Returns: undefined
